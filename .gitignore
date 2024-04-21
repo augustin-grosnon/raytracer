@@ -4,3 +4,5 @@ vgcore*
 *.out
 *.o
 *.log
+raytracer
+*.ppm
