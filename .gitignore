@@ -1,0 +1,6 @@
+.idea
+.vscode
+vgcore*
+*.out
+*.o
+*.log
