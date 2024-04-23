@@ -1,34 +1,32 @@
 ##
 ## EPITECH PROJECT, 2024
-## B-NWP-400-STG-4-1-myteams-noe.tritsch
+## strace
 ## File description:
 ## Makefile
 ##
 
+SRC	=	Src/main.cpp
 
-SRC		=	src/Main.cpp \
-			src/Image.cpp \
-			src/Vector3D.cpp \
-			src/Point3D.cpp \
-			src/Color.cpp \
-			src/Ray.cpp
+OBJ = $(SRC:.cpp=.o)
 
-OBJ		=	$(SRC:.cpp=.o)
+NAME	=	raytracer
 
-NAME	=   raytracer
-
-CPPFLAGS	=	-Wall -Wextra
+CPPFLAGS	=	-g -std=c++20 -I./Includes -I./External -O3
 
 all: $(NAME)
 
-$(NAME): $(OBJ)
-	g++ $(OBJ) -o $(NAME) $(CFLAGS)
+$(NAME):	$(OBJ)
+	g++ $(OBJ) -o $(NAME) $(CPPFLAGS)
+
+%.o:	%.cpp
+	g++ -c $< -o $@ $(CPPFLAGS)
 
 clean:
 	rm -f $(OBJ)
 
 fclean: clean
 	rm -f $(NAME)
+	rm -rf lib
 
 re: fclean all
 
