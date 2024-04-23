@@ -34,9 +34,9 @@ namespace Math {
 
         double length() const;
         double lengthSquared() const;
-        double dot(const Point3D &v);
+        double dot(const Point3D &v) const;
         Point3D cross(const Point3D &v);
-        Point3D unitVector(const Point3D &v);
+        Point3D unitVector();
 
     private:
         double _x;

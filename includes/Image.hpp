@@ -11,10 +11,29 @@
     #include "Color.hpp"
     #include "Ray.hpp"
 
+static double hit_sphere(const Math::Point3D &center, double radius, const RayTracer::Ray &r)
+{
+    Math::Point3D temp = center - r.getOrigin();        // it's a vector but there's a problem of vector/point
+    Math::Vector3D oc(temp.x(), temp.y(), temp.z());    // compatibility with operator overloading
+    auto a = r.getDirection().dot(r.getDirection());
+    auto b = -2.0 * r.getDirection().dot(oc);
+    auto c = oc.dot(oc) - radius * radius;
+    auto discriminant = b * b - 4 * a * c;
+
+    if (discriminant < 0)
+        return -1.0;
+    return (-b - std::sqrt(discriminant)) / (2.0 * a);
+}
+
 static Color ray_color(const RayTracer::Ray &r)
 {
-    Math::Vector3D unitDirection(r.getDirection());
+    double t = hit_sphere(Math::Point3D(0, 0, -1), 0.5, r);
+    if (t > 0.0) {
+        Math::Point3D N = (r.at(t) - Math::Vector3D(0, 0, -1)).unitVector(); // vector/point compat problem
+        return 0.5 * Color(N.x() + 1, N.y() + 1, N.z() + 1);
+    }
 
+    Math::Vector3D unitDirection(r.getDirection());
     double a = 0.5 * (unitDirection.y() + 1.0);
     return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0);
 }

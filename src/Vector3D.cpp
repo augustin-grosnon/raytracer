@@ -79,7 +79,7 @@ namespace Math {
         return _x * _x + _y * _y + _z * _z;
     }
 
-    double Vector3D::dot(const Vector3D &v)
+    double Vector3D::dot(const Vector3D &v) const
     {
         return _x * v._x + _y * v._y + _z * v._z;
     }
@@ -93,8 +93,8 @@ namespace Math {
         );
     }
 
-    Vector3D Vector3D::unitVector(const Vector3D &v)
+    Vector3D Vector3D::unitVector()
     {
-        return v / v.length();
+        return *this / length();
     }
 }

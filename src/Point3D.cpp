@@ -79,7 +79,7 @@ namespace Math {
         return _x * _x + _y * _y + _z * _z;
     }
 
-    double Point3D::dot(const Point3D &v)
+    double Point3D::dot(const Point3D &v) const
     {
         return _x * v._x + _y * v._y + _z * v._z;
     }
@@ -93,8 +93,8 @@ namespace Math {
         );
     }
 
-    Point3D Point3D::unitVector(const Point3D &v)
+    Point3D Point3D::unitVector()
     {
-        return v / v.length();
+        return *this / length();
     }
 }
