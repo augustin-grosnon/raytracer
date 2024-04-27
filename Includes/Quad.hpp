@@ -13,6 +13,11 @@
 
 class Quad : public Hittable {
     public:
+        enum class Type {
+            STANDARD,
+            LIGHT
+        };
+
         Quad(const Point3 &Q, const Vec3 &u, const Vec3 &v, std::shared_ptr<Material> mat)
             : Q(Q), u(u), v(v), mat(mat)
         {
@@ -99,7 +104,7 @@ class Quad : public Hittable {
         double area;
 };
 
-std::shared_ptr<HittableList> box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat)
+static std::shared_ptr<HittableList> box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat)
 {
     auto sides = std::make_shared<HittableList>();
 

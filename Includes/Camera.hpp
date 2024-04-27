@@ -14,8 +14,8 @@
 class Camera {
     public:
         double aspectRatio = 1.0f;
-        size_t imageWidth = 100;
-        size_t samplesPerPixel = 10;
+        int imageWidth = 100;
+        int samplesPerPixel = 10;
         int maxDepth = 10;
         Color background;
 
@@ -27,14 +27,39 @@ class Camera {
         double defocusAngle = 0;
         double focusDist = 10;
 
+        float progress = 0.0f;
+
+        void displayProgressBar()
+        {
+            static const int barWidth = 100;
+
+            std::clog << "[";
+            int pos = barWidth * progress;
+            for (int i = 0; i < barWidth; i += 1) {
+                if (i < pos)
+                    std::clog << "=";
+                if (i == pos)
+                    std::clog << ">";
+                if (i > pos)
+                    std::clog << " ";
+            }
+            std::clog << "] " << int(progress * 100.0) << " %\r";
+            std::clog.flush();
+        }
+
         void render(const Hittable &world, const Hittable &lights) {
             initialize();
 
             std::cout << "P3\n" << imageWidth << ' ' << imageHeight << "\n255\n";
 
+            const double total = imageHeight * imageWidth;
             for (size_t j = 0; j < imageHeight; ++j) {
                 for (size_t i = 0; i < imageWidth; ++i) {
-                    std::clog << "\rPixels remaining: " << (imageHeight - j - 1) * imageWidth + (imageWidth - i) << " " << std::flush;
+                    const int remaining = (imageHeight - j - 1) * imageWidth + (imageWidth - i);
+                    progress = (total - remaining) / total;
+                    displayProgressBar();
+                    //std::clog << "\rPixels remaining: " << (imageHeight - j - 1) * imageWidth + (imageWidth - i) << " " << std::flush;
+
                     Color pixelColor(0, 0, 0);
                     for (int sJ = 0; sJ < sqrtSpp; sJ++) {
                         for (int sI = 0; sI < sqrtSpp; sI++) {
@@ -45,7 +70,9 @@ class Camera {
                     writeColor(std::cout, pixelSamplesScale * pixelColor);
                 }
             }
-            std::clog << "\rDone.                         " << std::endl;
+            progress = 1.0f;
+            displayProgressBar();
+            std::clog << std::endl << "\rDone." << std::endl;
         }
 
     private:

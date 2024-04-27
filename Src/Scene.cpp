@@ -8,28 +8,24 @@
 #include "Camera.hpp"
 #include "../Includes/Factory.hpp"
 #include "../Includes/Sphere.hpp"
+#include "Quad.hpp"
 #include "../Includes/Scene.hpp"
 
-Scene::Scene()
-    : types {
-        "TypeNone",
-        "TypeInt",
-        "TypeInt64",
-        "TypeFloat",
-        "TypeString",
-        "TypeBoolean",
-        "TypeGroup",
-        "TypeArray",
-        "TypeList"
-    },
-    glass(std::move(createMaterial<Dielectric>(1.5))) {}
+Scene::Scene() {}
 
 Scene::~Scene() {}
+
+void Scene::render()
+{
+    camera.render(world, lights);
+}
 
 void Scene::parseElementPerName(const libconfig::Setting &element)
 {
      const std::string name(element.getName());
 
+     if (name == "image")
+         registerImage(element);
      if (name == "camera")
          registerCamera(element);
      if (name == "primitives")
@@ -38,8 +34,6 @@ void Scene::parseElementPerName(const libconfig::Setting &element)
 
 void Scene::parseElementType(const libconfig::Setting &element)
 {
-    std::string typeStr = types[element.getType()];
-
     switch (element.getType()) {
         case libconfig::Setting::TypeInt:
             //std::cout << element.getName() << " is int" << std::endl;
@@ -76,16 +70,19 @@ void Scene::parseRecursive(const libconfig::Setting &root)
     }
 }
 
-void Scene::parse()
+bool Scene::parse()
 {
     try {
-        cfg.readFile("./scenes/demo_sphere.cfg");
+        cfg.readFile("./scenes/config.cfg");
     } catch (const libconfig::FileIOException &exception) {
         std::cerr << "Couldn't open scene file" << std::endl;
+        return true;
     } catch (const libconfig::ParseException &exception) {
         std::cerr << "Couldn't parse scene file: " <<
             exception.getFile() << ":" << exception.getLine() << " - " <<
             exception.getError() << std::endl;
+        return true;
     }
     parseRecursive(cfg.getRoot());
+    return false;
 }

@@ -11,32 +11,38 @@
     #include <iostream>
     #include <array>
     #include <memory>
+    #include <unordered_map>
 
 class Scene {
 public:
     Scene();
     ~Scene();
 
-    void parse();
+    bool parse();
+    void render();
 
     Camera &getCamera() { return camera; }
     HittableList &getWorld() { return world; }
+    HittableList &getLights() { return lights; }
 
 private:
-    std::array<std::string, 9> types;
     libconfig::Config cfg;
     Camera camera;
     HittableList world;
+    HittableList lights;
 
-    std::shared_ptr<Dielectric> glass;
+    std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
 
     void parseRecursive(const libconfig::Setting &root);
     void parseElementType(const libconfig::Setting &element);
     void parseElementPerName(const libconfig::Setting &element);
 
+    void registerImage(const libconfig::Setting &image);
     void registerCamera(const libconfig::Setting &camera);
     void registerPrimitives(const libconfig::Setting &primitives);
+    bool registerMaterial(const std::string &mat);
     void registerSphere(const libconfig::Setting &sphere);
+    void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_SCENE_HPP
