@@ -24,6 +24,8 @@ void Scene::registerImage(const libconfig::Setting &image)
     background.lookupValue("g", g);
     background.lookupValue("b", b);
     camera.background = Color(r, g, b);
+
+    std::clog << "imageWidth = " << camera.imageWidth << " ; samplesPerPixel = " << camera.samplesPerPixel << " ; maxDepth = " << camera.maxDepth << std::endl;
 }
 
 void Scene::registerCamera(const libconfig::Setting &cameraLib)
@@ -105,7 +107,7 @@ void Scene::registerSphere(const libconfig::Setting &sphere)
     sphere.lookupValue("material", mat);
     if (registerMaterial(mat))
         return;
-    world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[mat])); // TODO: how to set material?
+    world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[mat]));
 }
 
 void Scene::registerQuad(const libconfig::Setting &quad, Quad::Type type)
