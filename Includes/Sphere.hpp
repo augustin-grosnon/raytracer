@@ -65,11 +65,11 @@ class Sphere : public Hittable {
 
         double pdfValue(const Point3 &origin, const Vec3 &direction) const override {
             HitRecord rec;
-            if (!this->hit(Ray(origin, direction), Interval(0.001, infinity), rec))
+            if (!this->hit(Ray(origin, direction), Interval(0.001, Math::infinity), rec))
                 return 0;
 
             auto cos_theta_max = sqrt(1 - radius*radius/(center1 - origin).lengthSquared());
-            auto solid_angle = 2*pi*(1-cos_theta_max);
+            auto solid_angle = 2*Math::pi*(1-cos_theta_max);
 
             return  1 / solid_angle;
         }
@@ -96,18 +96,18 @@ class Sphere : public Hittable {
 
         static void getSphereUv(const Point3 &p, double &u, double &v) {
             auto theta = acos(-p.y());
-            auto phi = atan2(-p.z(), p.x()) + pi;
+            auto phi = atan2(-p.z(), p.x()) + Math::pi;
 
-            u = phi / (2*pi);
-            v = theta / pi;
+            u = phi / (2*Math::pi);
+            v = theta / Math::pi;
         }
 
         static Vec3 randomToSphere(double radius, double distanceSquared) {
-            auto r1 = randomDouble();
-            auto r2 = randomDouble();
+            auto r1 = Math::randomDouble();
+            auto r2 = Math::randomDouble();
             auto z = 1 + r2*(sqrt(1-radius*radius/distanceSquared) - 1);
 
-            auto phi = 2*pi*r1;
+            auto phi = 2*Math::pi*r1;
             auto x = cos(phi)*sqrt(1-z*z);
             auto y = sin(phi)*sqrt(1-z*z);
 

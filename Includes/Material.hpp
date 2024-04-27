@@ -7,7 +7,7 @@
 
 #ifndef MATERIAL_HPP_
     #define MATERIAL_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Pdf.hpp"
     #include "Texture.hpp"
 
@@ -60,7 +60,7 @@ class Lambertian : public Material {
 
         double scatteringPdf(const Ray & rIn, const HitRecord &rec, const Ray &scattered) const {
             auto cosTheta = dot(rec.normal, unitVector(scattered.direction()));
-            return cosTheta < 0 ? 0 : cosTheta / pi;
+            return cosTheta < 0 ? 0 : cosTheta / Math::pi;
         }
 
     private:
@@ -105,7 +105,7 @@ class Dielectric : public Material {
             bool cannotRefract = ri * sinTheta > 1.0;
             Vec3 direction;
 
-            if (cannotRefract || reflectance(cosTheta, ri) > randomDouble())
+            if (cannotRefract || reflectance(cosTheta, ri) > Math::randomDouble())
                 direction = reflect(unitDirection, rec.normal);
             else
                 direction = refract(unitDirection, rec.normal, ri);
@@ -154,7 +154,7 @@ class Isotropic : public Material {
 
         double scatteringPdf(const Ray &rIn, const HitRecord& rec, const Ray &scattered)
         const override {
-            return 1 / (4 * pi);
+            return 1 / (4 * Math::pi);
         }
 
     private:

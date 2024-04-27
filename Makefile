@@ -5,7 +5,14 @@
 ## Makefile
 ##
 
-SRC	=	Src/main.cpp
+SRC	=	Src/main.cpp \
+		Src/Scene.cpp \
+		Src/SceneSpecificValueRegister.cpp \
+		Src/Math.cpp \
+		Src/Interval.cpp \
+		Src/Vec3.cpp \
+		Src/Aabb.cpp \
+		Src/Color.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
@@ -16,7 +23,7 @@ CPPFLAGS	=	-g -std=c++20 -I./Includes -I./External -O3
 all: $(NAME)
 
 $(NAME):	$(OBJ)
-	g++ $(OBJ) -o $(NAME) $(CPPFLAGS)
+	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) -lconfig++
 
 %.o:	%.cpp
 	g++ -c $< -o $@ $(CPPFLAGS)

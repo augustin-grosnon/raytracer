@@ -12,8 +12,6 @@
     #pragma warning (push, 0)
 #endif
 
-    #define STB_IMAGE_IMPLEMENTATION
-    #define STBI_FAILURE_USERMSG
     #include "stb_image.hpp"
     #include <cstdlib>
     #include <iostream>
@@ -41,11 +39,11 @@ class RtwImage {
 
     ~RtwImage() {
         delete[] bdata;
-        STBI_FREE(fdata);
     }
 
     bool load(const std::string& filename) {
         auto n = bytes_per_pixel;
+        std::clog << "filename = " << filename << std::endl;
         fdata = stbi_loadf(filename.c_str(), &image_width, &image_height, &n, bytes_per_pixel);
         if (fdata == nullptr) return false;
 

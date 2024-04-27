@@ -7,12 +7,13 @@
 
 #ifndef INTERVAL_HPP_
     #define INTERVAL_HPP_
+    #include "Math.hpp"
 
 class Interval {
   public:
     double min, max;
 
-    Interval() : min(+infinity), max(-infinity) {}
+    Interval() : min(+Math::infinity), max(-Math::infinity) {}
 
     Interval(double min, double max) : min(min), max(max) {}
 
@@ -50,15 +51,7 @@ class Interval {
     static const Interval universe;
 };
 
-const Interval Interval::empty = Interval(+infinity, -infinity);
-const Interval Interval::universe = Interval(-infinity, +infinity);
-
-Interval operator+(const Interval &ival, double displacement) {
-    return Interval(ival.min + displacement, ival.max + displacement);
-}
-
-Interval operator+(double displacement, const Interval &ival) {
-    return ival + displacement;
-}
+Interval operator+(const Interval &ival, double displacement);
+Interval operator+(double displacement, const Interval &ival);
 
 #endif /* !INTERVAL_HPP_ */

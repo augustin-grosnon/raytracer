@@ -7,7 +7,7 @@
 
 #ifndef HITTABLELIST_HPP_
     #define HITTABLELIST_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Aabb.hpp"
     #include "Hittable.hpp"
     #include <vector>
@@ -58,7 +58,7 @@ class HittableList : public Hittable {
 
         Vec3 random(const Point3 &origin) const override {
             auto int_size = int(objects.size());
-            return objects[randomInt(0, int_size-1)]->random(origin);
+            return objects[Math::randomInt(0, int_size-1)]->random(origin);
         }
 
     private:

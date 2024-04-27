@@ -7,7 +7,7 @@
 
 #ifndef BVHNODE_HPP_
     #define BVHNODE_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Aabb.hpp"
     #include "Hittable.hpp"
     #include "HittableList.hpp"

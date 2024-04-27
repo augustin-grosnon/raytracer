@@ -7,7 +7,7 @@
 
 #ifndef PERLIN_HPP_
     #define PERLIN_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
 
 class Perlin {
   public:
@@ -90,7 +90,7 @@ class Perlin {
 
     static void permute(int *p, int n) {
         for (int i = n-1; i > 0; i--) {
-            int target = randomInt(0, i);
+            int target = Math::randomInt(0, i);
             int tmp = p[i];
             p[i] = p[target];
             p[target] = tmp;

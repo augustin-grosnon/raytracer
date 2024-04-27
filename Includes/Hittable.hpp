@@ -7,7 +7,7 @@
 
 #ifndef HITTABLE_HPP_
     #define HITTABLE_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Aabb.hpp"
 
 class Material;
@@ -75,13 +75,13 @@ class Translate : public Hittable {
 class RotateY : public Hittable {
     public:
         RotateY(std::shared_ptr<Hittable> object, double angle) : object(object) {
-            auto radians = degreesToRadians(angle);
+            auto radians = Math::degreesToRadians(angle);
             sinTheta = sin(radians);
             cosTheta = cos(radians);
             bbox = object->boundingBox();
 
-            Point3 min( infinity,  infinity,  infinity);
-            Point3 max(-infinity, -infinity, -infinity);
+            Point3 min( Math::infinity,  Math::infinity,  Math::infinity);
+            Point3 max(-Math::infinity, -Math::infinity, -Math::infinity);
 
             for (int i = 0; i < 2; i++) {
                 for (int j = 0; j < 2; j++) {

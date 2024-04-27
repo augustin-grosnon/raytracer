@@ -7,7 +7,7 @@
 
 #ifndef CONSTANTMEDIUM_HPP_
     #define CONSTANTMEDIUM_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
     #include "Texture.hpp"
@@ -26,7 +26,7 @@ class ConstantMedium : public Hittable {
 
         bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override {
             const bool enableDebug = false;
-            const bool debugging = enableDebug && randomDouble() < 0.00001;
+            const bool debugging = enableDebug && Math::randomDouble() < 0.00001;
 
             HitRecord rec1;
             HitRecord rec2;
@@ -34,7 +34,7 @@ class ConstantMedium : public Hittable {
             if (!boundary->hit(r, Interval::universe, rec1))
                 return false;
 
-            if (!boundary->hit(r, Interval(rec1.t+0.0001, infinity), rec2))
+            if (!boundary->hit(r, Interval(rec1.t+0.0001, Math::infinity), rec2))
                 return false;
 
             if (debugging) std::clog << "\ntMin=" << rec1.t << ", tMax=" << rec2.t << '\n';
@@ -50,7 +50,7 @@ class ConstantMedium : public Hittable {
 
             auto rayLength = r.direction().length();
             auto distanceInsideBoundary = (rec2.t - rec1.t) * rayLength;
-            auto hitDistance = negInvDensity * log(randomDouble());
+            auto hitDistance = negInvDensity * log(Math::randomDouble());
 
             if (hitDistance > distanceInsideBoundary)
                 return false;

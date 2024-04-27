@@ -7,7 +7,7 @@
 
 #ifndef CAMERA_HPP_
     #define CAMERA_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
 
@@ -75,7 +75,7 @@ class Camera {
 
             center = lookfrom;
 
-            auto theta = degreesToRadians(vfov);
+            auto theta = Math::degreesToRadians(vfov);
             auto h = tan(theta/2);
             auto viewportHeight = 2 * h * focusDist;
             auto viewportWidth = viewportHeight * (double(imageWidth) / imageHeight);
@@ -93,7 +93,7 @@ class Camera {
             auto viewportUpperLeft = center - (focusDist * w) - viewportU / 2 - viewportV / 2;
             pixel00Loc = viewportUpperLeft + 0.5 * (pixelDeltaU + pixelDeltaV);
 
-            auto defocusRadius = focusDist * tan(degreesToRadians(defocusAngle / 2));
+            auto defocusRadius = focusDist * tan(Math::degreesToRadians(defocusAngle / 2));
             defocusDiskU = u * defocusRadius;
             defocusDiskV = v * defocusRadius;
         }
@@ -106,20 +106,20 @@ class Camera {
 
             auto rayOrigin = (defocusAngle <= 0) ? center : defocusDiskSample();
             auto rayDirection = pixelSample - rayOrigin;
-            auto rayTime = randomDouble();
+            auto rayTime = Math::randomDouble();
 
             return Ray(rayOrigin, rayDirection, rayTime);
         }
 
         Vec3 sampleSquareStratified(int sI, int sJ) const {
-            auto px = ((sI + randomDouble()) * recipSqrtSpp) - 0.5;
-            auto py = ((sJ + randomDouble()) * recipSqrtSpp) - 0.5;
+            auto px = ((sI + Math::randomDouble()) * recipSqrtSpp) - 0.5;
+            auto py = ((sJ + Math::randomDouble()) * recipSqrtSpp) - 0.5;
 
             return Vec3(px, py, 0);
         }
 
         Vec3 sampleSquare() const {
-            return Vec3(randomDouble() - 0.5, randomDouble() - 0.5, 0);
+            return Vec3(Math::randomDouble() - 0.5, Math::randomDouble() - 0.5, 0);
         }
 
         Vec3 sampleDisk(double radius) const {
@@ -137,7 +137,7 @@ class Camera {
 
             HitRecord rec;
 
-            if (!world.hit(r, Interval(0.001, infinity), rec))
+            if (!world.hit(r, Interval(0.001, Math::infinity), rec))
                 return background;
 
             ScatterRecord srec;

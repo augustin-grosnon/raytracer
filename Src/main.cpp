@@ -5,9 +5,11 @@
 ** main
 */
 
-#include "utils.hpp"
-#include "BvhNode.hpp"
 #include "Camera.hpp"
+#include "../Includes/Factory.hpp"
+#include "../Includes/Sphere.hpp"
+#include "../Includes/Scene.hpp"
+#include "BvhNode.hpp"
 #include "ConstantMedium.hpp"
 #include "Hittable.hpp"
 #include "HittableList.hpp"
@@ -15,11 +17,14 @@
 #include "Quad.hpp"
 #include "Sphere.hpp"
 #include "Texture.hpp"
-#include "../Includes/Factory.hpp"
 
 int main(void)
 {
-    HittableList world;
+    Scene scene;
+
+    scene.parse();
+
+    HittableList &world = scene.getWorld();
 
     auto red = createMaterial<Lambertian>(Color(.65, .05, .05));
     auto yellow = createMaterial<Lambertian>(Color(1, 1, 0.5));
@@ -41,7 +46,7 @@ int main(void)
     box1 = std::make_shared<Translate>(box1, Vec3(265,0,295));
     world.add(box1);
 
-    world.add(createHittable<Sphere>(Point3(190,90,190), 90, glass));
+    //world.add(createHittable<Sphere>(Point3(190,90,190), 90, glass));
 
     HittableList lights;
     //auto m = std::shared_ptr<Material>();
@@ -54,11 +59,11 @@ int main(void)
     //boxLight = std::make_shared<Translate>(box1, Vec3(265,0,295));
     //lights.add(boxLight);
 
-    Camera cam;
+    Camera &cam = scene.getCamera();
 
     cam.aspectRatio      = 1.0;
-    cam.imageWidth       = 1920;
-    cam.samplesPerPixel  = 1000;
+    cam.imageWidth       = 200;
+    cam.samplesPerPixel  = 200;
     cam.maxDepth         = 50;
     cam.background       = Color(0,0,0);
 

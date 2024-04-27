@@ -7,7 +7,7 @@
 
 #ifndef PDF_HPP_
     #define PDF_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "HittableList.hpp"
     #include "Onb.hpp"
 
@@ -25,7 +25,7 @@ class CosinePdf : public Pdf {
 
         double value(const Vec3 &direction) const override {
             auto cosine_theta = dot(unitVector(direction), uvw.w());
-            return fmax(0, cosine_theta/pi);
+            return fmax(0, cosine_theta/Math::pi);
         }
 
         Vec3 generate() const override {
@@ -41,7 +41,7 @@ class SpherePdf : public Pdf {
         SpherePdf() { }
 
         double value(const Vec3 &direction) const override {
-            return 1/ (4 * pi);
+            return 1/ (4 * Math::pi);
         }
 
         Vec3 generate() const override {
@@ -81,7 +81,7 @@ class MixturePdf : public Pdf {
         }
 
         Vec3 generate() const override {
-            if (randomDouble() < 0.5)
+            if (Math::randomDouble() < 0.5)
                 return p[0]->generate();
             else
                 return p[1]->generate();

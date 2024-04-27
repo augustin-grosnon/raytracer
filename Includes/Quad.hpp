@@ -7,7 +7,7 @@
 
 #ifndef QUAD_HPP_
     #define QUAD_HPP_
-    #include "utils.hpp"
+    #include "Math.hpp"
     #include "Hittable.hpp"
     #include "HittableList.hpp"
 
@@ -73,7 +73,7 @@ class Quad : public Hittable {
 
         double pdfValue(const Point3 &origin, const Vec3 &direction) const override {
             HitRecord rec;
-            if (!this->hit(Ray(origin, direction), Interval(0.001, infinity), rec))
+            if (!this->hit(Ray(origin, direction), Interval(0.001, Math::infinity), rec))
                 return 0;
 
             auto distance_squared = rec.t * rec.t * direction.lengthSquared();
@@ -83,7 +83,7 @@ class Quad : public Hittable {
         }
 
         Vec3 random(const Point3 &origin) const override {
-            auto p = Q + (randomDouble() * u) + (randomDouble() * v);
+            auto p = Q + (Math::randomDouble() * u) + (Math::randomDouble() * v);
             return p - origin;
         }
 

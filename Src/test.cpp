@@ -17,7 +17,7 @@
 #include "Sphere.hpp"
 #include "Texture.hpp"
 
-void finalScene(int image_width, int samples_per_pixel, int max_depth)
+void finalScene(int image_width, int samples_per_Math::pixel, int max_depth)
 {
     // ! ground start
     HittableList boxes1;
@@ -106,7 +106,7 @@ void finalScene(int image_width, int samples_per_pixel, int max_depth)
 
     cam.aspectRatio      = 1.0;
     cam.imageWidth       = image_width;
-    cam.samplesPerPixel = samples_per_pixel;
+    cam.samplesPerPixel = samples_per_Math::pixel;
     cam.maxDepth         = max_depth;
     cam.background        = Color(0,0,0);
 
