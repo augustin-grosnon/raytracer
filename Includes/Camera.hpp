@@ -10,6 +10,9 @@
     #include "Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
+    #include <thread>
+    #include <sstream>
+    #include <iomanip>
 
 class Camera {
     public:
@@ -27,52 +30,84 @@ class Camera {
         double defocusAngle = 0;
         double focusDist = 10;
 
-        float progress = 0.0f;
-
-        void displayProgressBar()
+        void displayProgressBar(std::atomic_ulong &pixelsProcessed)
         {
-            static const int barWidth = 100;
-
-            std::clog << "[";
-            int pos = barWidth * progress;
-            for (int i = 0; i < barWidth; i += 1) {
+            double progress = static_cast<double>(pixelsProcessed.load(std::memory_order_relaxed)) / (imageWidth * imageHeight) * 100;
+            int barWidth = 100;
+            std::stringstream progressBar;
+            progressBar << "\rProgress: [";
+            int pos = barWidth * progress / 100;
+            for (int i = 0; i < barWidth; ++i) {
                 if (i < pos)
-                    std::clog << "=";
-                if (i == pos)
-                    std::clog << ">";
-                if (i > pos)
-                    std::clog << " ";
+                    progressBar << "=";
+                else if (i == pos)
+                    progressBar << ">";
+                else
+                    progressBar << " ";
             }
-            std::clog << "] " << int(progress * 100.0) << " %\r";
-            std::clog.flush();
+            progressBar << "] " << std::fixed << std::setprecision(2) << progress << "%    " << std::flush;
+            std::clog << progressBar.str();
         }
 
-        void render(const Hittable &world, const Hittable &lights) {
+        void render(const Hittable &world, const Hittable &lights)
+        {
             initialize();
 
             std::cout << "P3\n" << imageWidth << ' ' << imageHeight << "\n255\n";
 
-            const double total = imageHeight * imageWidth;
+            const size_t numThreads = std::thread::hardware_concurrency();
+            std::vector<std::thread> threads(numThreads);
+            std::atomic<size_t> row(0);
+            std::atomic<size_t> pixelsProcessed(0);
+
+            std::vector<std::vector<Color>> threadPixelBuffer(numThreads, std::vector<Color>(imageWidth * imageHeight));
+
+            auto renderRow = [&](size_t threadIndex) {
+                while (true) {
+                    size_t j = row.fetch_add(1, std::memory_order_relaxed);
+
+                    if (j >= imageHeight)
+                        break;
+
+                    for (size_t i = 0; i < imageWidth; ++i) {
+                        Color pixelColor(0, 0, 0);
+                        for (int sJ = 0; sJ < sqrtSpp; ++sJ) {
+                            for (int sI = 0; sI < sqrtSpp; ++sI) {
+                                Ray r = getRay(i, j, sI, sJ);
+                                pixelColor += rayColor(r, maxDepth, world, lights);
+                            }
+                        }
+                        threadPixelBuffer[threadIndex][j * imageWidth + i] = pixelColor;
+                        pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
+                    }
+
+                    if (j % 10 == 0)
+                        displayProgressBar(pixelsProcessed);
+                }
+            };
+
+            for (size_t t = 0; t < numThreads; ++t)
+                threads[t] = std::thread(renderRow, t);
+
+            for (auto &thread : threads)
+                if (thread.joinable())
+                    thread.join();
+
+            displayProgressBar(pixelsProcessed);
+
+            std::vector<Color> combinedPixelBuffer(imageWidth * imageHeight);
+            for (size_t t = 0; t < numThreads; ++t)
+                for (size_t i = 0; i < imageWidth * imageHeight; ++i)
+                    combinedPixelBuffer[i] += threadPixelBuffer[t][i];
+
             for (size_t j = 0; j < imageHeight; ++j) {
                 for (size_t i = 0; i < imageWidth; ++i) {
-                    const int remaining = (imageHeight - j - 1) * imageWidth + (imageWidth - i);
-                    progress = (total - remaining) / total;
-                    displayProgressBar();
-                    //std::clog << "\rPixels remaining: " << (imageHeight - j - 1) * imageWidth + (imageWidth - i) << " " << std::flush;
-
-                    Color pixelColor(0, 0, 0);
-                    for (int sJ = 0; sJ < sqrtSpp; sJ++) {
-                        for (int sI = 0; sI < sqrtSpp; sI++) {
-                            Ray r = getRay(i, j, sI, sJ);
-                            pixelColor += rayColor(r, maxDepth, world, lights);
-                        }
-                    }
+                    const Color &pixelColor = combinedPixelBuffer[j * imageWidth + i];
                     writeColor(std::cout, pixelSamplesScale * pixelColor);
                 }
             }
-            progress = 1.0f;
-            displayProgressBar();
-            std::clog << std::endl << "\rDone." << std::endl;
+
+            std::clog << std::endl << "Done." << std::endl;
         }
 
     private:

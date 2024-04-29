@@ -14,12 +14,18 @@ double Math::degreesToRadians(double degrees)
 
 double Math::randomDouble()
 {
-    return rand() / (RAND_MAX + 1.0);
+    static thread_local std::random_device rd;
+    static thread_local std::mt19937 generator(rd());
+    std::uniform_real_distribution<double> distribution(0.0, 1.0);
+    return distribution(generator);
 }
 
 double Math::randomDouble(double min, double max)
 {
-    return min + (max - min) * randomDouble();
+    static thread_local std::random_device rd;
+    static thread_local std::mt19937 generator(rd());
+    std::uniform_real_distribution<double> distribution(min, max);
+    return distribution(generator);
 }
 
 int Math::randomInt(int min, int max)
