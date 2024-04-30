@@ -12,7 +12,8 @@ SRC	=	Src/main.cpp \
 		Src/Interval.cpp \
 		Src/Vec3.cpp \
 		Src/Aabb.cpp \
-		Src/Color.cpp
+		Src/Color.cpp \
+		Src/Math/Matrix/Matrix.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
