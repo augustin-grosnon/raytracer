@@ -34,8 +34,10 @@ public:
     void applyReflectionYZ();
     void applyReflectionZX();
 
+    float data[4][4] = {0}; // yes it's public, it will be private one day, don't worry
+
     private:
-        float data[4][4] = {0};
+
     };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_MATRIX_HPP

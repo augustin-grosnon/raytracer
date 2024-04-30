@@ -11,11 +11,13 @@
     #include <iostream>
     #include "Math.hpp"
 
+class Matrix;
+
 class Vec3 {
     public:
-        double e[3];
+        double e[4];
 
-        Vec3() : e{0, 0, 0} {}
+        Vec3() : e{0, 0, 0, 1} {}
         Vec3(double e0, double e1, double e2) : e{e0, e1, e2} {};
         ~Vec3() {};
 
@@ -32,6 +34,11 @@ class Vec3 {
         double z() const
         {
             return e[2];
+        }
+
+        double w() const
+        {
+            return e[3];
         }
 
         Vec3 operator-() const
@@ -102,6 +109,7 @@ Vec3 operator-(const Vec3 &u, const Vec3 &v);
 Vec3 operator*(const Vec3 &u, const Vec3 &v);
 Vec3 operator*(double t, const Vec3 &v);
 Vec3 operator*(const Vec3 &v, double t);
+Vec3 operator*(const Vec3 &v, const Matrix &matrix);
 Vec3 operator/(const Vec3 &v, double t);
 double dot(const Vec3 &u, const Vec3 &v);
 Vec3 cross(const Vec3 &u, const Vec3 &v);

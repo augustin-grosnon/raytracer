@@ -6,6 +6,7 @@
 */
 
 #include "Vec3.hpp"
+#include "../Includes/Math/Matrix/Matrix.hpp"
 
 std::ostream &operator<<(std::ostream &out, const Vec3 &v)
 {
@@ -35,6 +36,17 @@ Vec3 operator*(double t, const Vec3 &v)
 Vec3 operator*(const Vec3 &v, double t)
 {
     return t * v;
+}
+
+Vec3 operator*(const Vec3 &v, const Matrix &m)
+{
+    Vec3 temp;
+
+    temp[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
+    temp[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
+    temp[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
+    temp[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
+    return temp;
 }
 
 Vec3 operator/(const Vec3 &v, double t)
