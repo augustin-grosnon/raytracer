@@ -18,7 +18,7 @@ public:
     Scene();
     ~Scene();
 
-    bool parse();
+    bool parse(const std::string &sceneFilepath);
     void render();
 
     Camera &getCamera() { return camera; }

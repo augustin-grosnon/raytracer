@@ -70,10 +70,10 @@ void Scene::parseRecursive(const libconfig::Setting &root)
     }
 }
 
-bool Scene::parse()
+bool Scene::parse(const std::string &sceneFilepath)
 {
     try {
-        cfg.readFile("./scenes/config.cfg");
+        cfg.readFile(sceneFilepath.c_str());
     } catch (const libconfig::FileIOException &exception) {
         std::cerr << "Couldn't open scene file" << std::endl;
         return true;

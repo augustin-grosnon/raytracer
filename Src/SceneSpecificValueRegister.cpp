@@ -24,8 +24,6 @@ void Scene::registerImage(const libconfig::Setting &image)
     background.lookupValue("g", g);
     background.lookupValue("b", b);
     camera.background = Color(r, g, b);
-
-    std::clog << "imageWidth = " << camera.imageWidth << " ; samplesPerPixel = " << camera.samplesPerPixel << " ; maxDepth = " << camera.maxDepth << std::endl;
 }
 
 void Scene::registerCamera(const libconfig::Setting &cameraLib)
@@ -40,6 +38,12 @@ void Scene::registerCamera(const libconfig::Setting &cameraLib)
             element.lookupValue("y", y);
             element.lookupValue("z", z);
             camera.lookfrom = Point3(x, y, z);
+        }
+        if (name == "observation_position") {
+            element.lookupValue("x", x);
+            element.lookupValue("y", y);
+            element.lookupValue("z", z);
+            camera.lookat = Point3(x, y, z);
         }
         if (name == "rotation") {
             element.lookupValue("x", x);
