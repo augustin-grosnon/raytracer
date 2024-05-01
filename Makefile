@@ -36,6 +36,10 @@ SRC	=	Src/main.cpp \
 		Src/Pdf/MixturePdf.cpp	\
 		Src/Perlin.cpp	\
 		Src/Ray.cpp	\
+		Src/Texture/CheckerTexture.cpp	\
+		Src/Texture/ImageTexture.cpp	\
+		Src/Texture/NoiseTexture.cpp	\
+		Src/Texture/SolidColor.cpp
 
 OBJ = $(SRC:.cpp=.o)
 

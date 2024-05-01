@@ -7,6 +7,7 @@
 
 #include "Lambertian.hpp"
 #include "CosinePdf.hpp"
+#include "SolidColor.hpp"
 
 namespace rtx
 {

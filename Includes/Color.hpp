@@ -11,7 +11,7 @@
 
 namespace rtx
 {
-    using Color = Vec3;
+    using Color = Vec3; // TODO: bad practice, create a Color class
 
     double linearToGamma(double linearComponent);
     void writeColor(std::ostream &out, const Color &pixelColor);

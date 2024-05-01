@@ -63,7 +63,7 @@ namespace rtx
     Vec3 operator*(const Vec3 &v, const Matrix &matrix);
     Vec3 operator/(const Vec3 &v, double t);
 
-    using Point3 = Vec3; // TODO: separate these two classes
+    using Point3 = Vec3; // TODO: bad practice, create a point3 class
 };
 
 #endif /* !VEC3_HPP_ */

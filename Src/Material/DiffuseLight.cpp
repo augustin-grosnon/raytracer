@@ -6,6 +6,7 @@
 */
 
 #include "DiffuseLight.hpp"
+#include "SolidColor.hpp"
 
 namespace rtx
 {

@@ -7,6 +7,7 @@
 
 #include "Isotropic.hpp"
 #include "SpherePdf.hpp"
+#include "SolidColor.hpp"
 
 namespace rtx
 {
