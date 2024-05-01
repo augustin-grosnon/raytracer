@@ -15,7 +15,8 @@ SRC	=	Src/main.cpp \
 		Src/Math/Interval.cpp \
 		Src/Color.cpp \
 		Src/BvhNode.cpp	\
-		Src/Camera.cpp
+		Src/Camera.cpp	\
+		Src/Hittable/ConstantMedium.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
