@@ -5,7 +5,7 @@
 ** Math.cpp
 */
 
-#include "../Includes/Math.hpp"
+#include "Math/Math.hpp"
 
 double Math::degreesToRadians(double degrees)
 {

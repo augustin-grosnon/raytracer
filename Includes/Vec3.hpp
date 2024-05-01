@@ -9,7 +9,7 @@
     #define VEC3_HPP_
     #include <cmath>
     #include <iostream>
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
 
 class Matrix;
 

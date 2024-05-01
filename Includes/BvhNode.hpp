@@ -7,7 +7,7 @@
 
 #ifndef BVHNODE_HPP_
     #define BVHNODE_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Aabb.hpp"
     #include "Hittable.hpp"
     #include "HittableList.hpp"
@@ -57,6 +57,30 @@ class BvhNode : public Hittable {
         }
 
         Aabb boundingBox() const override { return bbox; }
+
+        double pdfValue(const Point3 &origin, const Vec3 &direction) const override
+        {
+            if (!bbox.hit(Ray(origin, direction), Interval(0, Math::infinity)))
+                return 0.0;
+
+            double pdfLeft = left->pdfValue(origin, direction);
+            double pdfRight = right->pdfValue(origin, direction);
+
+            double pdfTotal = pdfLeft + pdfRight;
+            return pdfTotal * 0.5;
+        }
+
+        Vec3 random(const Point3 &origin) const override
+        {
+            if (!bbox.hit(Ray(origin, Vec3(1, 0, 0)), Interval(0, Math::infinity)))
+                return Vec3(0, 1, 0);
+
+            if (Math::randomDouble() < 0.5) {
+                return left->random(origin);
+            } else {
+                return right->random(origin);
+            }
+        }
 
     private:
         std::shared_ptr<Hittable> left;

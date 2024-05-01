@@ -7,7 +7,7 @@
 
 #ifndef QUAD_HPP_
     #define QUAD_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "HittableList.hpp"
 

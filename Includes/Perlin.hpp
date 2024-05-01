@@ -7,7 +7,7 @@
 
 #ifndef PERLIN_HPP_
     #define PERLIN_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
 
 class Perlin {
   public:

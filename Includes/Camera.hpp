@@ -7,7 +7,7 @@
 
 #ifndef CAMERA_HPP_
     #define CAMERA_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
     #include <thread>

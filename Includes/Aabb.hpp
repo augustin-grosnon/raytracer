@@ -7,7 +7,7 @@
 
 #ifndef AABB_HPP_
     #define AABB_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Interval.hpp"
     #include "Vec3.hpp"
     #include "Ray.hpp"

@@ -7,7 +7,7 @@
 
 #ifndef ONB_HPP_
     #define ONB_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
 
 class Onb {
     public:

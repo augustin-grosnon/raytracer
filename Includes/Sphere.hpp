@@ -68,18 +68,18 @@ class Sphere : public Hittable {
             if (!this->hit(Ray(origin, direction), Interval(0.001, Math::infinity), rec))
                 return 0;
 
-            auto cos_theta_max = sqrt(1 - radius*radius/(center1 - origin).lengthSquared());
-            auto solid_angle = 2*Math::pi*(1-cos_theta_max);
+            auto cosThetaMax = sqrt(1 - radius*radius/(center1 - origin).lengthSquared());
+            auto solidAngle = 2 * Math::pi * (1 - cosThetaMax);
 
-            return  1 / solid_angle;
+            return  1 / solidAngle;
         }
 
         Vec3 random(const Point3 &origin) const override {
             Vec3 direction = center1 - origin;
-            auto distance_squared = direction.lengthSquared();
+            auto distanceSquared = direction.lengthSquared();
             Onb uvw;
             uvw.buildFromW(direction);
-            return uvw.local(randomToSphere(radius, distance_squared));
+            return uvw.local(randomToSphere(radius, distanceSquared));
         }
 
     private:

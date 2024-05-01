@@ -7,7 +7,7 @@
 
 #ifndef CONSTANTMEDIUM_HPP_
     #define CONSTANTMEDIUM_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
     #include "Texture.hpp"
@@ -72,6 +72,30 @@ class ConstantMedium : public Hittable {
         }
 
         Aabb boundingBox() const override { return boundary->boundingBox(); }
+
+        double pdfValue(const Point3 &origin, const Vec3 &direction) const override
+        {
+            const Aabb& bbox = boundary->boundingBox();
+
+            double volume = bbox.x.size() * bbox.y.size() * bbox.z.size();
+
+            return 1.0 / volume;
+        }
+
+        Vec3 random(const Point3 &origin) const override {
+            const Aabb& bbox = boundary->boundingBox();
+
+            Point3 minCorner = Point3(bbox.x.min, bbox.y.min, bbox.z.min);
+            Point3 maxCorner = Point3(bbox.x.max, bbox.y.max, bbox.z.max);
+
+            double x = Math::randomDouble(minCorner.x(), maxCorner.x());
+            double y = Math::randomDouble(minCorner.y(), maxCorner.y());
+            double z = Math::randomDouble(minCorner.z(), maxCorner.z());
+
+            return Vec3(x, y, z);
+        }
+
+
 
     private:
         std::shared_ptr<Hittable> boundary;

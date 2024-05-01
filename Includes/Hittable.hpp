@@ -7,7 +7,7 @@
 
 #ifndef HITTABLE_HPP_
     #define HITTABLE_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Aabb.hpp"
 
 class Material;
@@ -36,13 +36,17 @@ class Hittable {
 
         virtual Aabb boundingBox() const = 0;
 
-        virtual double pdfValue(const Point3 &origin, const Vec3 &direction) const {
-            return 0.0;
-        }
+        // virtual double pdfValue(const Point3 &origin, const Vec3 &direction) const {
+        //     return 0.0;
+        // }
 
-        virtual Vec3 random(const Point3 &origin) const {
-            return Vec3(1,0,0);
-        }
+        // virtual Vec3 random(const Point3 &origin) const {
+        //     return Vec3(1,0,0);
+        // }
+
+        virtual double pdfValue(const Point3 &origin, const Vec3 &direction) const = 0;
+
+        virtual Vec3 random(const Point3 &origin) const = 0;
 };
 
 class Translate : public Hittable {
@@ -65,6 +69,16 @@ class Translate : public Hittable {
         }
 
         Aabb boundingBox() const override { return bbox; }
+
+        double pdfValue(const Point3 &origin, const Vec3 &direction) const override
+        {
+            return object->pdfValue(origin - offset, direction);
+        }
+
+        Vec3 random(const Point3 &origin) const override
+        {
+            return object->random(origin - offset);
+        }
 
     private:
         std::shared_ptr<Hittable> object;
@@ -137,11 +151,35 @@ class RotateY : public Hittable {
 
         Aabb boundingBox() const override { return bbox; }
 
+        double pdfValue(const Point3 &origin, const Vec3 &direction) const override
+        {
+            return object->pdfValue(rotate(origin), rotate(direction));
+        }
+
+        Vec3 random(const Point3 &origin) const override
+        {
+            return object->random(rotate(origin));
+        }
+
     private:
         std::shared_ptr<Hittable> object;
         double sinTheta;
         double cosTheta;
         Aabb bbox;
+
+        Point3 rotate(const Point3 &p) const
+        {
+            double x =  cosTheta*p.x() + sinTheta*p.z();
+            double z = -sinTheta*p.x() + cosTheta*p.z();
+            return Point3(x, p.y(), z);
+        }
+
+        // Vec3 rotate(const Vec3 &v) const
+        // {
+        //     double x =  cosTheta*v.x() + sinTheta*v.z();
+        //     double z = -sinTheta*v.x() + cosTheta*v.z();
+        //     return Vec3(x, v.y(), z);
+        // }
 };
 
 #endif /* !HITTABLE_HPP_ */

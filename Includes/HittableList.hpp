@@ -7,7 +7,7 @@
 
 #ifndef HITTABLELIST_HPP_
     #define HITTABLELIST_HPP_
-    #include "Math.hpp"
+    #include "Math/Math.hpp"
     #include "Aabb.hpp"
     #include "Hittable.hpp"
     #include <vector>
