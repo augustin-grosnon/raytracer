@@ -32,6 +32,7 @@ SRC	=	Src/main.cpp \
 		Src/Pdf/SpherePdf.cpp	\
 		Src/Pdf/HittablePdf.cpp	\
 		Src/Pdf/MixturePdf.cpp	\
+		Src/Perlin.cpp	\
 
 OBJ = $(SRC:.cpp=.o)
 
