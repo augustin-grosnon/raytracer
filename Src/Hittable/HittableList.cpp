@@ -1,0 +1,66 @@
+/*
+** EPITECH PROJECT, 2024
+** B-OOP-400-STG-4-1-raytracer-florent.guittre
+** File description:
+** HittableList
+*/
+
+#include "HittableList.hpp"
+
+namespace raytracer
+{
+    HittableList::HittableList(std::shared_ptr<Hittable> object)
+    {
+        objects.push_back(object);
+    }
+
+    void HittableList::clear()
+    {
+        objects.clear();
+    }
+
+    void HittableList::add(std::shared_ptr<Hittable> object)
+    {
+        objects.push_back(object);
+        bbox = Aabb(bbox, object->boundingBox());
+    }
+
+    bool HittableList::hit(const Ray &r, Interval rayT, HitRecord &rec) const
+    {
+        HitRecord tempRec;
+        bool hitAnything = false;
+        auto closestSoFar = rayT.max;
+
+        for (const auto &object : objects) {
+            if (object->hit(r, Interval(rayT.min, closestSoFar), tempRec)) {
+                hitAnything = true;
+                closestSoFar = tempRec.t;
+                rec = tempRec;
+            }
+        }
+
+        return hitAnything;
+    }
+
+    Aabb HittableList::boundingBox() const
+    {
+        return bbox;
+    }
+
+    double HittableList::pdfValue(const Point3 &origin, const Vec3 &direction) const
+    {
+        auto weight = 1.0 / objects.size();
+        auto sum = 0.0;
+
+        for (const auto &object : objects)
+            sum += weight * object->pdfValue(origin, direction);
+
+        return sum;
+    }
+
+    Vec3 HittableList::random(const Point3 &origin) const
+    {
+        auto int_size = int(objects.size());
+        return objects[Math::randomInt(0, int_size-1)]->random(origin);
+    }
+};

@@ -1,0 +1,40 @@
+/*
+** EPITECH PROJECT, 2024
+** B-OOP-400-STG-4-1-raytracer-florent.guittre
+** File description:
+** RotateY
+*/
+
+#ifndef ROTATEY_HPP_
+    #define ROTATEY_HPP_
+    #include "Hittable.hpp"
+
+namespace raytracer
+{
+    class RotateY : public Hittable {
+        public:
+            RotateY(std::shared_ptr<Hittable> object, double angle);
+
+            bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
+            Aabb boundingBox() const override;
+            double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
+            Vec3 random(const Point3 &origin) const override;
+
+        private:
+            std::shared_ptr<Hittable> object;
+            double sinTheta;
+            double cosTheta;
+            Aabb bbox;
+
+            Point3 rotate(const Point3 &p) const;
+
+            // Vec3 rotate(const Vec3 &v) const;
+            // {
+            //     double x =  cosTheta*v.x() + sinTheta*v.z();
+            //     double z = -sinTheta*v.x() + cosTheta*v.z();
+            //     return Vec3(x, v.y(), z);
+            // }
+    };
+};
+
+#endif /* !ROTATEY_HPP_ */

@@ -16,7 +16,11 @@ SRC	=	Src/main.cpp \
 		Src/Color.cpp \
 		Src/BvhNode.cpp	\
 		Src/Camera.cpp	\
-		Src/Hittable/ConstantMedium.cpp
+		Src/Hittable/ConstantMedium.cpp	\
+		Src/Hittable/HitRecord.cpp	\
+		Src/Hittable/Translate.cpp	\
+		Src/Hittable/RotateY.cpp	\
+		Src/Hittable/HittableList.cpp	\
 
 OBJ = $(SRC:.cpp=.o)
 

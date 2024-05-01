@@ -17,6 +17,8 @@
 #include "Material.hpp"
 #include "Sphere.hpp"
 #include "Texture.hpp"
+#include "RotateY.hpp"
+#include "Translate.hpp"
 
 int main(int argc, char **argv)
 {
