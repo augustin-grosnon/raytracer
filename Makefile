@@ -8,7 +8,7 @@
 SRC	=	Src/main.cpp \
 		Src/Scene.cpp \
 		Src/SceneSpecificValueRegister.cpp \
-		Src/Math.cpp \
+		Src/Math/Math.cpp \
 		Src/Interval.cpp \
 		Src/Vec3.cpp \
 		Src/Aabb.cpp \

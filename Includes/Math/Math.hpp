@@ -16,15 +16,18 @@
     #include <thread>
     #include <random>
 
-class Math {
-public:
-    static double degreesToRadians(double degrees);
-    static double randomDouble();
-    static double randomDouble(double min, double max);
-    static int randomInt(int min, int max);
+namespace raytracer
+{
+    class Math {
+    public:
+        static double degreesToRadians(double degrees);
+        static double randomDouble();
+        static double randomDouble(double min, double max);
+        static int randomInt(int min, int max);
 
-    static const double infinity;
-    static const double pi;
+        static const double infinity;
+        static const double pi;
+    };
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_MATH_HPP

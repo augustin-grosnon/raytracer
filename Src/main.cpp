@@ -25,23 +25,23 @@ int main(int argc, char **argv)
         return 84;
     }
 
-    Scene scene;
+    raytracer::Scene scene;
 
     if (scene.parse(argv[1]))
         return 84;
 
-    HittableList &world = scene.getWorld();
+    raytracer::HittableList &world = scene.getWorld();
 
-    auto white = createMaterial<Lambertian>(Color(0.7, 0.7, 0.7));
-    auto light = std::make_shared<DiffuseLight>(Color(7, 7, 7));
+    auto white = raytracer::createMaterial<raytracer::Lambertian>(raytracer::Color(0.7, 0.7, 0.7));
+    auto light = std::make_shared<raytracer::DiffuseLight>(raytracer::Color(7, 7, 7));
 
-    std::shared_ptr<Hittable> box1 = box(Point3(0,0,0), Point3(165,330,165), light);
-    box1 = applyTransformation<RotateY>(box1, 15);
-    box1 = applyTransformation<Translate>(box1, Vec3(265, 0, 295));
+    std::shared_ptr<raytracer::Hittable> box1 = box(raytracer::Point3(0,0,0), raytracer::Point3(165,330,165), light);
+    box1 = applyTransformation<raytracer::RotateY>(box1, 15);
+    box1 = applyTransformation<raytracer::Translate>(box1, raytracer::Vec3(265, 0, 295));
     world.add(box1);
 
-    Camera &cam = scene.getCamera();
-    cam.vup = Vec3(0, 1, 0);
+    raytracer::Camera &cam = scene.getCamera();
+    cam.vup = raytracer::Vec3(0, 1, 0);
     cam.defocusAngle = 0;
 
     scene.render();

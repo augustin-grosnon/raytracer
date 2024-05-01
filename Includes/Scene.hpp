@@ -13,36 +13,39 @@
     #include <memory>
     #include <unordered_map>
 
-class Scene {
-public:
-    Scene();
-    ~Scene();
+namespace raytracer
+{
+    class Scene {
+    public:
+        Scene();
+        ~Scene();
 
-    bool parse(const std::string &sceneFilepath);
-    void render();
+        bool parse(const std::string &sceneFilepath);
+        void render();
 
-    Camera &getCamera() { return camera; }
-    HittableList &getWorld() { return world; }
-    HittableList &getLights() { return lights; }
+        Camera &getCamera() { return camera; }
+        HittableList &getWorld() { return world; }
+        HittableList &getLights() { return lights; }
 
-private:
-    libconfig::Config cfg;
-    Camera camera;
-    HittableList world;
-    HittableList lights;
+    private:
+        libconfig::Config cfg;
+        Camera camera;
+        HittableList world;
+        HittableList lights;
 
-    std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
+        std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
 
-    void parseRecursive(const libconfig::Setting &root);
-    void parseElementType(const libconfig::Setting &element);
-    void parseElementPerName(const libconfig::Setting &element);
+        void parseRecursive(const libconfig::Setting &root);
+        void parseElementType(const libconfig::Setting &element);
+        void parseElementPerName(const libconfig::Setting &element);
 
-    void registerImage(const libconfig::Setting &image);
-    void registerCamera(const libconfig::Setting &camera);
-    void registerPrimitives(const libconfig::Setting &primitives);
-    bool registerMaterial(const std::string &mat);
-    void registerSphere(const libconfig::Setting &sphere);
-    void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+        void registerImage(const libconfig::Setting &image);
+        void registerCamera(const libconfig::Setting &camera);
+        void registerPrimitives(const libconfig::Setting &primitives);
+        bool registerMaterial(const std::string &mat);
+        void registerSphere(const libconfig::Setting &sphere);
+        void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+    };
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_SCENE_HPP

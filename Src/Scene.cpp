@@ -11,78 +11,81 @@
 #include "Quad.hpp"
 #include "../Includes/Scene.hpp"
 
-Scene::Scene() {}
-
-Scene::~Scene() {}
-
-void Scene::render()
+namespace raytracer
 {
-    camera.render(world, lights);
-}
+    Scene::Scene() {}
 
-void Scene::parseElementPerName(const libconfig::Setting &element)
-{
-     const std::string name(element.getName());
+    Scene::~Scene() {}
 
-     if (name == "image")
-         registerImage(element);
-     if (name == "camera")
-         registerCamera(element);
-     if (name == "primitives")
-         registerPrimitives(element);
-}
-
-void Scene::parseElementType(const libconfig::Setting &element)
-{
-    switch (element.getType()) {
-        case libconfig::Setting::TypeInt:
-            //std::cout << element.getName() << " is int" << std::endl;
-            break;
-        case libconfig::Setting::TypeInt64:
-            //std::cout << element.getName() << " is int64" << std::endl;
-            break;
-        case libconfig::Setting::TypeFloat:
-            //std::cout << element.getName() << " is float" << std::endl;
-            break;
-        case libconfig::Setting::TypeString:
-            //std::cout << element.getName() << " is string" << std::endl;
-            break;
-        case libconfig::Setting::TypeBoolean:
-            //std::cout << element.getName() << " is bool" << std::endl;
-            break;
-        default:
-            parseElementPerName(element);
+    void Scene::render()
+    {
+        camera.render(world, lights);
     }
-}
 
-void Scene::parseRecursive(const libconfig::Setting &root)
-{
-    int length = root.getLength();
+    void Scene::parseElementPerName(const libconfig::Setting &element)
+    {
+        const std::string name(element.getName());
 
-    for (int i = 0; i < length; i += 1) {
-        const libconfig::Setting &pair = root[i];
-        parseElementType(pair);
-        if (pair.isGroup() || pair.isArray())
-            parseRecursive(pair);
-        if (pair.isList() && pair.getLength() > 0) {
-            parseRecursive(pair[0]);
+        if (name == "image")
+            registerImage(element);
+        if (name == "camera")
+            registerCamera(element);
+        if (name == "primitives")
+            registerPrimitives(element);
+    }
+
+    void Scene::parseElementType(const libconfig::Setting &element)
+    {
+        switch (element.getType()) {
+            case libconfig::Setting::TypeInt:
+                //std::cout << element.getName() << " is int" << std::endl;
+                break;
+            case libconfig::Setting::TypeInt64:
+                //std::cout << element.getName() << " is int64" << std::endl;
+                break;
+            case libconfig::Setting::TypeFloat:
+                //std::cout << element.getName() << " is float" << std::endl;
+                break;
+            case libconfig::Setting::TypeString:
+                //std::cout << element.getName() << " is string" << std::endl;
+                break;
+            case libconfig::Setting::TypeBoolean:
+                //std::cout << element.getName() << " is bool" << std::endl;
+                break;
+            default:
+                parseElementPerName(element);
         }
     }
-}
 
-bool Scene::parse(const std::string &sceneFilepath)
-{
-    try {
-        cfg.readFile(sceneFilepath.c_str());
-    } catch (const libconfig::FileIOException &exception) {
-        std::cerr << "Couldn't open scene file" << std::endl;
-        return true;
-    } catch (const libconfig::ParseException &exception) {
-        std::cerr << "Couldn't parse scene file: " <<
-            exception.getFile() << ":" << exception.getLine() << " - " <<
-            exception.getError() << std::endl;
-        return true;
+    void Scene::parseRecursive(const libconfig::Setting &root)
+    {
+        int length = root.getLength();
+
+        for (int i = 0; i < length; i += 1) {
+            const libconfig::Setting &pair = root[i];
+            parseElementType(pair);
+            if (pair.isGroup() || pair.isArray())
+                parseRecursive(pair);
+            if (pair.isList() && pair.getLength() > 0) {
+                parseRecursive(pair[0]);
+            }
+        }
     }
-    parseRecursive(cfg.getRoot());
-    return false;
-}
+
+    bool Scene::parse(const std::string &sceneFilepath)
+    {
+        try {
+            cfg.readFile(sceneFilepath.c_str());
+        } catch (const libconfig::FileIOException &exception) {
+            std::cerr << "Couldn't open scene file" << std::endl;
+            return true;
+        } catch (const libconfig::ParseException &exception) {
+            std::cerr << "Couldn't parse scene file: " <<
+                exception.getFile() << ":" << exception.getLine() << " - " <<
+                exception.getError() << std::endl;
+            return true;
+        }
+        parseRecursive(cfg.getRoot());
+        return false;
+    }
+};

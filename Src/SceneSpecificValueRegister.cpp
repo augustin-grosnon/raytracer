@@ -11,142 +11,145 @@
 #include "../Includes/Quad.hpp"
 #include "../Includes/Scene.hpp"
 
-void Scene::registerImage(const libconfig::Setting &image)
+namespace raytracer
 {
-    const libconfig::Setting &background = image["background"];
-    double r, g, b = 0;
+    void Scene::registerImage(const libconfig::Setting &image)
+    {
+        const libconfig::Setting &background = image["background"];
+        double r, g, b = 0;
 
-    image.lookupValue("aspectRatio", camera.aspectRatio);
-    image.lookupValue("imageWidth", camera.imageWidth);
-    image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
-    image.lookupValue("maxDepth", camera.maxDepth);
-    background.lookupValue("r", r);
-    background.lookupValue("g", g);
-    background.lookupValue("b", b);
-    camera.background = Color(r, g, b);
-}
+        image.lookupValue("aspectRatio", camera.aspectRatio);
+        image.lookupValue("imageWidth", camera.imageWidth);
+        image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
+        image.lookupValue("maxDepth", camera.maxDepth);
+        background.lookupValue("r", r);
+        background.lookupValue("g", g);
+        background.lookupValue("b", b);
+        camera.background = Color(r, g, b);
+    }
 
-void Scene::registerCamera(const libconfig::Setting &cameraLib)
-{
-    double x, y, z = 0;
+    void Scene::registerCamera(const libconfig::Setting &cameraLib)
+    {
+        double x, y, z = 0;
 
-    for (const libconfig::Setting &element : cameraLib) {
-        const std::string name(element.getName());
-        // TODO: replace ifs by "switch cases with hashed string"
-        if (name == "position") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            camera.lookfrom = Point3(x, y, z);
+        for (const libconfig::Setting &element : cameraLib) {
+            const std::string name(element.getName());
+            // TODO: replace ifs by "switch cases with hashed string"
+            if (name == "position") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                camera.lookfrom = Point3(x, y, z);
+            }
+            if (name == "observation_position") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                camera.lookat = Point3(x, y, z);
+            }
+            if (name == "rotation") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                // TODO: fulfill camera rotation
+            }
         }
-        if (name == "observation_position") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            camera.lookat = Point3(x, y, z);
-        }
-        if (name == "rotation") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            // TODO: fulfill camera rotation
-        }
+        cameraLib.lookupValue("fieldOfView", camera.vfov);
     }
-    cameraLib.lookupValue("fieldOfView", camera.vfov);
-}
 
-void Scene::registerPrimitives(const libconfig::Setting &primitives)
-{
-    for (const libconfig::Setting &element : primitives) {
-        const std::string name(element.getName());
-        for (int i = 0; i < element.getLength(); i += 1) {
-            if (name == "spheres")
-                registerSphere(element[i]);
-            if (name == "quads")
-                registerQuad(element[i], Quad::Type::STANDARD);
-            if (name == "lights")
-                registerQuad(element[i], Quad::Type::LIGHT);
-        }
-    }
-}
-
-bool Scene::registerMaterial(const std::string &mat)
-{
-    if (materialMap.find(mat) != materialMap.end())
-        return false;
-    if (mat == "glass") {
-        materialMap[mat] = createMaterial<Dielectric>(1.5);
-        return false;
-    }
-    if (mat == "red") {
-        materialMap[mat] = createMaterial<Lambertian>(Color(.65, .05, .05));
-        return false;
-    }
-    if (mat == "yellow") {
-        materialMap[mat] = createMaterial<Lambertian>(Color(1, 1, 0.5));
-        return false;
-    }
-    if (mat == "light") {
-        materialMap[mat] = createMaterial<DiffuseLight>(Color(15, 15, 15));
-        return false;
-    }
-    if (mat == "m") {
-        materialMap[mat] = createMaterial<Material>();
-        return false;
-    }
-    std::cerr << "Scene: Failed to create material \"" << mat << "\" (name not known)" << std::endl;
-    return true;
-}
-
-void Scene::registerSphere(const libconfig::Setting &sphere)
-{
-    double x, y, z = 0;
-    double radius = 0;
-    std::string mat;
-
-    sphere.lookupValue("x", x);
-    sphere.lookupValue("y", y);
-    sphere.lookupValue("z", z);
-    sphere.lookupValue("r", radius);
-    sphere.lookupValue("material", mat);
-    if (registerMaterial(mat))
-        return;
-    world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[mat]));
-}
-
-void Scene::registerQuad(const libconfig::Setting &quad, Quad::Type type)
-{
-    double x, y, z = 0;
-    Point3 q;
-    Vec3 u, v;
-    std::string mat = type == Quad::Type::STANDARD ? "" : "m";
-
-    for (auto &element : quad) {
-        const std::string name(element.getName());
-        if (name == "q") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            q = Point3(x, y, z);
-        }
-        if (name == "u") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            u = Vec3(x, y, z);
-        }
-        if (name == "v") {
-            element.lookupValue("x", x);
-            element.lookupValue("y", y);
-            element.lookupValue("z", z);
-            v = Vec3(x, y, z);
+    void Scene::registerPrimitives(const libconfig::Setting &primitives)
+    {
+        for (const libconfig::Setting &element : primitives) {
+            const std::string name(element.getName());
+            for (int i = 0; i < element.getLength(); i += 1) {
+                if (name == "spheres")
+                    registerSphere(element[i]);
+                if (name == "quads")
+                    registerQuad(element[i], Quad::Type::STANDARD);
+                if (name == "lights")
+                    registerQuad(element[i], Quad::Type::LIGHT);
+            }
         }
     }
-    quad.lookupValue("material", mat);
-    if (registerMaterial(mat))
-        return;
-    if (type == Quad::Type::STANDARD)
-        world.add(createHittable<Quad>(q, u, v, materialMap[mat]));
-    else
-        lights.add(createHittable<Quad>(q, u, v, materialMap[mat]));
-}
+
+    bool Scene::registerMaterial(const std::string &mat)
+    {
+        if (materialMap.find(mat) != materialMap.end())
+            return false;
+        if (mat == "glass") {
+            materialMap[mat] = createMaterial<Dielectric>(1.5);
+            return false;
+        }
+        if (mat == "red") {
+            materialMap[mat] = createMaterial<Lambertian>(Color(.65, .05, .05));
+            return false;
+        }
+        if (mat == "yellow") {
+            materialMap[mat] = createMaterial<Lambertian>(Color(1, 1, 0.5));
+            return false;
+        }
+        if (mat == "light") {
+            materialMap[mat] = createMaterial<DiffuseLight>(Color(15, 15, 15));
+            return false;
+        }
+        if (mat == "m") {
+            materialMap[mat] = createMaterial<Material>();
+            return false;
+        }
+        std::cerr << "Scene: Failed to create material \"" << mat << "\" (name not known)" << std::endl;
+        return true;
+    }
+
+    void Scene::registerSphere(const libconfig::Setting &sphere)
+    {
+        double x, y, z = 0;
+        double radius = 0;
+        std::string mat;
+
+        sphere.lookupValue("x", x);
+        sphere.lookupValue("y", y);
+        sphere.lookupValue("z", z);
+        sphere.lookupValue("r", radius);
+        sphere.lookupValue("material", mat);
+        if (registerMaterial(mat))
+            return;
+        world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[mat]));
+    }
+
+    void Scene::registerQuad(const libconfig::Setting &quad, Quad::Type type)
+    {
+        double x, y, z = 0;
+        Point3 q;
+        Vec3 u, v;
+        std::string mat = type == Quad::Type::STANDARD ? "" : "m";
+
+        for (auto &element : quad) {
+            const std::string name(element.getName());
+            if (name == "q") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                q = Point3(x, y, z);
+            }
+            if (name == "u") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                u = Vec3(x, y, z);
+            }
+            if (name == "v") {
+                element.lookupValue("x", x);
+                element.lookupValue("y", y);
+                element.lookupValue("z", z);
+                v = Vec3(x, y, z);
+            }
+        }
+        quad.lookupValue("material", mat);
+        if (registerMaterial(mat))
+            return;
+        if (type == Quad::Type::STANDARD)
+            world.add(createHittable<Quad>(q, u, v, materialMap[mat]));
+        else
+            lights.add(createHittable<Quad>(q, u, v, materialMap[mat]));
+    }
+};

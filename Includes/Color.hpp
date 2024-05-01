@@ -9,9 +9,12 @@
     #define COLOR_HPP_
     #include "Vec3.hpp"
 
-using Color = Vec3;
+namespace raytracer
+{
+    using Color = Vec3;
 
-double linearToGamma(double linearComponent);
-void writeColor(std::ostream &out, const Color &pixelColor);
+    double linearToGamma(double linearComponent);
+    void writeColor(std::ostream &out, const Color &pixelColor);
+};
 
 #endif /* !COLOR_HPP_ */

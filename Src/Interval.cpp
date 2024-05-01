@@ -7,13 +7,16 @@
 
 #include "../Includes/Interval.hpp"
 
-const Interval Interval::empty = Interval(+Math::infinity, -Math::infinity);
-const Interval Interval::universe = Interval(-Math::infinity, +Math::infinity);
+namespace raytracer
+{
+    const Interval Interval::empty = Interval(+Math::infinity, -Math::infinity);
+    const Interval Interval::universe = Interval(-Math::infinity, +Math::infinity);
 
-Interval operator+(const Interval &ival, double displacement) {
-    return Interval(ival.min + displacement, ival.max + displacement);
-}
+    Interval operator+(const Interval &ival, double displacement) {
+        return Interval(ival.min + displacement, ival.max + displacement);
+    }
 
-Interval operator+(double displacement, const Interval &ival) {
-    return ival + displacement;
+    Interval operator+(double displacement, const Interval &ival) {
+        return ival + displacement;
 }
+};
