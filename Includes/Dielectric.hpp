@@ -7,10 +7,22 @@
 
 #ifndef DIELECTRIC_HPP_
     #define DIELECTRIC_HPP_
+    #include "Material.hpp"
+    #include "ScatterRecord.hpp"
 
 namespace rtx
 {
+    class Dielectric : public Material {
+        public:
+            Dielectric(double refractionIndex);
 
+            bool scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const override;
+
+        private:
+            double refractionIndex;
+
+            static double reflectance(double cosine, double refractionIndex);
+    };
 };
 
 #endif /* !DIELECTRIC_HPP_ */

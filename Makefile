@@ -21,6 +21,12 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/Translate.cpp	\
 		Src/Hittable/RotateY.cpp	\
 		Src/Hittable/HittableList.cpp	\
+		Src/Material/Material.cpp	\
+		Src/Material/Dielectric.cpp	\
+		Src/Material/DiffuseLight.cpp	\
+		Src/Material/Isotropic.cpp	\
+		Src/Material/Lambertian.cpp	\
+		Src/Material/Metal.cpp
 
 OBJ = $(SRC:.cpp=.o)
 

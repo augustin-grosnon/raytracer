@@ -7,10 +7,21 @@
 
 #ifndef METAL_HPP_
     #define METAL_HPP_
+    #include "Material.hpp"
+    #include "ScatterRecord.hpp"
 
 namespace rtx
 {
+    class Metal : public Material {
+        public:
+            Metal(const Color &albedo, double fuzz);
 
+            bool scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const override;
+
+        private:
+            Color albedo;
+            double fuzz;
+    };
 };
 
 #endif /* !METAL_HPP_ */

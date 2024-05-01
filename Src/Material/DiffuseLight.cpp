@@ -1,0 +1,24 @@
+/*
+** EPITECH PROJECT, 2024
+** B-OOP-400-STG-4-1-raytracer-florent.guittre
+** File description:
+** DiffuseLight
+*/
+
+#include "DiffuseLight.hpp"
+
+namespace rtx
+{
+    DiffuseLight::DiffuseLight(std::shared_ptr<Texture> tex)
+        : tex(tex) {}
+
+    DiffuseLight::DiffuseLight(const Color &emit)
+       : tex(std::make_shared<SolidColor>(emit)) {}
+
+    Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
+    {
+        if (!rec.frontFace)
+            return Color(0,0,0);
+        return tex->value(u, v, p);
+    }
+};

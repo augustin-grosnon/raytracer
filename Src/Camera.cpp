@@ -6,6 +6,7 @@
 */
 
 #include "Camera.hpp"
+#include "ScatterRecord.hpp"
 
 namespace rtx
 {

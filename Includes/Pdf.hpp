@@ -70,7 +70,6 @@ namespace rtx
             Point3 origin;
     };
 
-
     class MixturePdf : public Pdf {
         public:
             MixturePdf(std::shared_ptr<Pdf> p0, std::shared_ptr<Pdf> p1) {

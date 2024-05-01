@@ -10,6 +10,9 @@
 #include "../Includes/Sphere.hpp"
 #include "../Includes/Quad.hpp"
 #include "../Includes/Scene.hpp"
+#include "Dielectric.hpp"
+#include "Lambertian.hpp"
+#include "DiffuseLight.hpp"
 
 namespace rtx
 {

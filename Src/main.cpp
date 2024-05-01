@@ -19,6 +19,8 @@
 #include "Texture.hpp"
 #include "RotateY.hpp"
 #include "Translate.hpp"
+#include "Lambertian.hpp"
+#include "DiffuseLight.hpp"
 
 int main(int argc, char **argv)
 {
