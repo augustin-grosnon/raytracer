@@ -7,7 +7,7 @@
 
 #include "Camera.hpp"
 
-namespace raytracer
+namespace rtx
 {
     void Camera::render(const Hittable &world, const Hittable &lights)
     {

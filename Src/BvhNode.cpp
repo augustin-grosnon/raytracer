@@ -7,7 +7,7 @@
 
 #include "BvhNode.hpp"
 
-namespace raytracer
+namespace rtx
 {
     BvhNode::BvhNode(HittableList list)
     : BvhNode(list.objects, 0, list.objects.size())

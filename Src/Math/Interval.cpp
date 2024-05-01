@@ -7,7 +7,7 @@
 
 #include "../Includes/Interval.hpp"
 
-namespace raytracer
+namespace rtx
 {
     const Interval Interval::empty = Interval(+Math::infinity, -Math::infinity);
     const Interval Interval::universe = Interval(-Math::infinity, +Math::infinity);

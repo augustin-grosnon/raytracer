@@ -27,23 +27,23 @@ int main(int argc, char **argv)
         return 84;
     }
 
-    raytracer::Scene scene;
+    rtx::Scene scene;
 
     if (scene.parse(argv[1]))
         return 84;
 
-    raytracer::HittableList &world = scene.getWorld();
+    rtx::HittableList &world = scene.getWorld();
 
-    auto white = raytracer::createMaterial<raytracer::Lambertian>(raytracer::Color(0.7, 0.7, 0.7));
-    auto light = std::make_shared<raytracer::DiffuseLight>(raytracer::Color(7, 7, 7));
+    auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
+    auto light = std::make_shared<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
-    std::shared_ptr<raytracer::Hittable> box1 = box(raytracer::Point3(0,0,0), raytracer::Point3(165,330,165), light);
-    box1 = applyTransformation<raytracer::RotateY>(box1, 15);
-    box1 = applyTransformation<raytracer::Translate>(box1, raytracer::Vec3(265, 0, 295));
+    std::shared_ptr<rtx::Hittable> box1 = box(rtx::Point3(0,0,0), rtx::Point3(165,330,165), light);
+    box1 = applyTransformation<rtx::RotateY>(box1, 15);
+    box1 = applyTransformation<rtx::Translate>(box1, rtx::Vec3(265, 0, 295));
     world.add(box1);
 
-    raytracer::Camera &cam = scene.getCamera();
-    cam.vup = raytracer::Vec3(0, 1, 0);
+    rtx::Camera &cam = scene.getCamera();
+    cam.vup = rtx::Vec3(0, 1, 0);
     cam.defocusAngle = 0;
 
     scene.render();

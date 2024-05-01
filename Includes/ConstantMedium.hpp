@@ -12,7 +12,7 @@
     #include "Material.hpp"
     #include "Texture.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class ConstantMedium : public Hittable {
         public:

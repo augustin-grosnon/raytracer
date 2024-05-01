@@ -9,7 +9,7 @@
     #define RAY_HPP_
     #include "Vec3.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Ray {
         public:

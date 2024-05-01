@@ -9,7 +9,7 @@
     #define B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_RAYTRACER_HPP
     #include <memory>
 
-namespace raytracer
+namespace rtx
 {
     template<typename MaterialType, typename... Args>
     std::shared_ptr<MaterialType> createMaterial(Args&&... args)

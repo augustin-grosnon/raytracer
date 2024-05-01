@@ -16,7 +16,7 @@
     #include <cstdlib>
     #include <iostream>
 
-namespace raytracer
+namespace rtx
 {
     class RtwImage {
     public:

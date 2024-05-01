@@ -13,7 +13,7 @@
     #include <memory>
     #include <unordered_map>
 
-namespace raytracer
+namespace rtx
 {
     class Scene {
     public:

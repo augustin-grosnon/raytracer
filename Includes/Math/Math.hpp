@@ -16,7 +16,7 @@
     #include <thread>
     #include <random>
 
-namespace raytracer
+namespace rtx
 {
     class Math {
     public:

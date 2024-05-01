@@ -7,7 +7,7 @@
 
 #include "Math/Math.hpp"
 
-namespace raytracer
+namespace rtx
 {
     double Math::degreesToRadians(double degrees)
     {

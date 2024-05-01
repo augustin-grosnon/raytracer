@@ -14,7 +14,7 @@
     #include <sstream>
     #include <iomanip>
 
-namespace raytracer
+namespace rtx
 {
     class Camera {
         public:

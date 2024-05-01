@@ -8,7 +8,7 @@
 #include "Translate.hpp"
 #include "HitRecord.hpp"
 
-namespace raytracer
+namespace rtx
 {
     Translate::Translate(std::shared_ptr<Hittable> object, const Vec3 &offset)
         : object(object), offset(offset)

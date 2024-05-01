@@ -11,7 +11,7 @@
     #include "HittableList.hpp"
     #include "Onb.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Pdf {
         public:

@@ -9,7 +9,7 @@
     #define COLOR_HPP_
     #include "Vec3.hpp"
 
-namespace raytracer
+namespace rtx
 {
     using Color = Vec3;
 

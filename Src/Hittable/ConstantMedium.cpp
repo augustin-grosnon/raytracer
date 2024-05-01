@@ -7,7 +7,7 @@
 
 #include "ConstantMedium.hpp"
 
-namespace raytracer
+namespace rtx
 {
     ConstantMedium::ConstantMedium(std::shared_ptr<Hittable> boundary, double density, std::shared_ptr<Texture> tex)
     : boundary(boundary), negInvDensity(-1/density),

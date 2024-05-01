@@ -10,7 +10,7 @@
 
     #include "Hittable.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Translate : public Hittable {
         public:

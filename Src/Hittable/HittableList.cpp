@@ -7,7 +7,7 @@
 
 #include "HittableList.hpp"
 
-namespace raytracer
+namespace rtx
 {
     HittableList::HittableList(std::shared_ptr<Hittable> object)
     {

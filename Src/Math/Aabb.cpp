@@ -7,7 +7,7 @@
 
 #include "Aabb.hpp"
 
-namespace raytracer
+namespace rtx
 {
     const Aabb Aabb::empty = Aabb(Interval::empty, Interval::empty, Interval::empty);
     const Aabb Aabb::universe = Aabb(Interval::universe, Interval::universe, Interval::universe);

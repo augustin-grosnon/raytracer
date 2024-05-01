@@ -12,7 +12,7 @@
     #include "Vec3.hpp"
     #include "Ray.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Aabb {
         public:

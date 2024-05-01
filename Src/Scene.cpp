@@ -11,7 +11,7 @@
 #include "Quad.hpp"
 #include "../Includes/Scene.hpp"
 
-namespace raytracer
+namespace rtx
 {
     Scene::Scene() {}
 

@@ -13,7 +13,7 @@
     #include "HittableList.hpp"
     #include <algorithm>
 
-namespace raytracer
+namespace rtx
 {
     class BvhNode : public Hittable {
         public:

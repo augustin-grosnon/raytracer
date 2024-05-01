@@ -9,7 +9,7 @@
     #define ROTATEY_HPP_
     #include "Hittable.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class RotateY : public Hittable {
         public:

@@ -8,7 +8,7 @@
 #include "RotateY.hpp"
 #include "HitRecord.hpp"
 
-namespace raytracer
+namespace rtx
 {
     RotateY::RotateY(std::shared_ptr<Hittable> object, double angle)
         : object(object)

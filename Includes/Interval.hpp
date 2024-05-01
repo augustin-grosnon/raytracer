@@ -9,7 +9,7 @@
     #define INTERVAL_HPP_
     #include "Math/Math.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Interval {
         public:

@@ -10,7 +10,7 @@
     #include "Hittable.hpp"
     #include "Onb.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Sphere : public Hittable {
         public:

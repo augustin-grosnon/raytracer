@@ -10,7 +10,7 @@
     #include "Math/Math.hpp"
     #include "Aabb.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Material;
 

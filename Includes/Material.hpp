@@ -11,7 +11,7 @@
     #include "Pdf.hpp"
     #include "Texture.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class HitRecord;
 

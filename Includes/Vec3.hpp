@@ -11,7 +11,7 @@
     #include <iostream>
     #include "Math/Math.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Matrix;
 

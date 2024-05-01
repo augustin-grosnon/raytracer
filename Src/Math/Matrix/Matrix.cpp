@@ -9,7 +9,7 @@
 #include "Vec3.hpp"
 #include <cmath>
 
-namespace raytracer
+namespace rtx
 {
     Matrix::Matrix() {}
 

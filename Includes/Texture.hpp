@@ -12,7 +12,7 @@
     #include "Perlin.hpp"
     #include "RtwImage.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Texture {
         public:

@@ -7,7 +7,7 @@
 
 #include "HitRecord.hpp"
 
-namespace raytracer
+namespace rtx
 {
     void HitRecord::setFaceNormal(const Ray &r, const Vec3 &outwardNormal)
     {

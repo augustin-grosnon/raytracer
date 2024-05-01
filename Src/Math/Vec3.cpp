@@ -8,7 +8,7 @@
 #include "Vec3.hpp"
 #include "../Includes/Math/Matrix/Matrix.hpp"
 
-namespace raytracer
+namespace rtx
 {
     std::ostream &operator<<(std::ostream &out, const Vec3 &v)
     {

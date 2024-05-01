@@ -8,7 +8,7 @@
 #include "Color.hpp"
 #include "Interval.hpp"
 
-namespace raytracer
+namespace rtx
 {
     double linearToGamma(double linearComponent)
     {

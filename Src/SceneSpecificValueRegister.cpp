@@ -11,7 +11,7 @@
 #include "../Includes/Quad.hpp"
 #include "../Includes/Scene.hpp"
 
-namespace raytracer
+namespace rtx
 {
     void Scene::registerImage(const libconfig::Setting &image)
     {

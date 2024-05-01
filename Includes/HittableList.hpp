@@ -13,7 +13,7 @@
     #include <vector>
     #include "HitRecord.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class HittableList : public Hittable {
         public:

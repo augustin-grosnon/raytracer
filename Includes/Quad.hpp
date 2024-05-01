@@ -11,7 +11,7 @@
     #include "Hittable.hpp"
     #include "HittableList.hpp"
 
-namespace raytracer
+namespace rtx
 {
     class Quad : public Hittable {
         public:
