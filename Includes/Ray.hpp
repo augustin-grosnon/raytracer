@@ -13,24 +13,14 @@ namespace rtx
 {
     class Ray {
         public:
-            Ray() {};
-            Ray(const Point3 &origin, const Vec3 &direction)
-                : _orig(origin), _dir(direction), _tm(0) {};
-            Ray(const Point3 &origin, const Vec3 &direction, double time)
-                : _orig(origin), _dir(direction), _tm(time) {};
+            Ray() = default;
+            Ray(const Point3 &origin, const Vec3 &direction);
+            Ray(const Point3 &origin, const Vec3 &direction, double time);
 
-            const Point3 &origin() const {
-                return _orig;
-            }
-            const Vec3 &direction() const {
-                return _dir;
-            }
-
+            const Point3 &origin() const;
+            const Vec3 &direction() const;
             double time() const { return _tm; }
-
-            Point3 at(double t) const {
-                return _orig + t * _dir;
-            }
+            Point3 at(double t) const;
 
         private:
             Point3 _orig;

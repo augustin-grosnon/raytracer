@@ -16,6 +16,8 @@
     #include <cstdlib>
     #include <iostream>
 
+// TODO: delete, replace by SFML sf::image
+
 namespace rtx
 {
     class RtwImage {

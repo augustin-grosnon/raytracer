@@ -34,7 +34,7 @@ void finalScene(int image_width, int samples_per_Math::pixel, int max_depth)
             auto y1 = randomDouble(1,101);
             auto z1 = z0 + w;
 
-            boxes1.add(box(Point3(x0,y0,z0), Point3(x1,y1,z1), ground));
+            boxes1.add(Quad::box(Point3(x0,y0,z0), Point3(x1,y1,z1), ground));
         }
     }
     // ? ground end

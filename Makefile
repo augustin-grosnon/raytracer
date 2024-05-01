@@ -22,6 +22,8 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/Translate.cpp	\
 		Src/Hittable/RotateY.cpp	\
 		Src/Hittable/HittableList.cpp	\
+		Src/Hittable/Quad.cpp	\
+		Src/Hittable/Sphere.cpp	\
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\
@@ -33,6 +35,7 @@ SRC	=	Src/main.cpp \
 		Src/Pdf/HittablePdf.cpp	\
 		Src/Pdf/MixturePdf.cpp	\
 		Src/Perlin.cpp	\
+		Src/Ray.cpp	\
 
 OBJ = $(SRC:.cpp=.o)
 

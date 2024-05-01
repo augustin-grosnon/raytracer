@@ -39,7 +39,7 @@ int main(int argc, char **argv)
     auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
     auto light = std::make_shared<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
-    std::shared_ptr<rtx::Hittable> box1 = box(rtx::Point3(0,0,0), rtx::Point3(165,330,165), light);
+    std::shared_ptr<rtx::Hittable> box1 = rtx::Quad::box(rtx::Point3(0,0,0), rtx::Point3(165,330,165), light);
     box1 = applyTransformation<rtx::RotateY>(box1, 15);
     box1 = applyTransformation<rtx::Translate>(box1, rtx::Vec3(265, 0, 295));
     world.add(box1);
