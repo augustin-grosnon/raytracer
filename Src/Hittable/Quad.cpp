@@ -12,10 +12,10 @@ namespace rtx
     Quad::Quad(const Point3 &Q, const Vec3 &u, const Vec3 &v, std::shared_ptr<Material> mat)
         : Q(Q), u(u), v(v), mat(mat)
     {
-        auto n = cross(u, v);
-        normal = unitVector(n);
-        D = dot(normal, Q);
-        w = n / dot(n, n);
+        auto n = Vec3::cross(u, v);
+        normal = Vec3::unitVector(n);
+        D = Vec3::dot(normal, Q);
+        w = n / Vec3::dot(n, n);
 
         area = n.length();
 
@@ -48,19 +48,19 @@ namespace rtx
 
     bool Quad::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
-        auto denom = dot(normal, r.direction());
+        auto denom = Vec3::dot(normal, r.direction());
 
         if (fabs(denom) < 1e-8)
             return false;
 
-        auto t = (D - dot(normal, r.origin())) / denom;
+        auto t = (D - Vec3::dot(normal, r.origin())) / denom;
         if (!rayT.contains(t))
             return false;
 
         auto intersection = r.at(t);
         Vec3 planarHitptVector = intersection - Q;
-        auto alpha = dot(w, cross(planarHitptVector, v));
-        auto beta = dot(w, cross(u, planarHitptVector));
+        auto alpha = Vec3::dot(w, Vec3::cross(planarHitptVector, v));
+        auto beta = Vec3::dot(w, Vec3::cross(u, planarHitptVector));
 
         if (!isInterior(alpha, beta, rec))
             return false;
@@ -80,7 +80,7 @@ namespace rtx
             return 0;
 
         auto distance_squared = rec.t * rec.t * direction.lengthSquared();
-        auto cosine = fabs(dot(direction, rec.normal) / direction.length());
+        auto cosine = fabs(Vec3::dot(direction, rec.normal) / direction.length());
 
         return distance_squared / (cosine * area);
     }

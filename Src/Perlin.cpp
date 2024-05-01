@@ -13,7 +13,7 @@ namespace rtx
     {
         randvec = new Vec3[pointCount];
         for (int i = 0; i < pointCount; i++) {
-            randvec[i] = unitVector(Vec3::random(-1, 1));
+            randvec[i] = Vec3::unitVector(Vec3::random(-1, 1));
         }
 
         permX = perlinGeneratePerm();
@@ -108,7 +108,7 @@ namespace rtx
                     accum += (i*uu + (1-i)*(1-uu))
                         * (j*vv + (1-j)*(1-vv))
                         * (k*ww + (1-k)*(1-ww))
-                        * dot(c[i][j][k], weight_v);
+                        * Vec3::dot(c[i][j][k], weight_v);
                 }
 
         return accum;

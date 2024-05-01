@@ -46,10 +46,10 @@ namespace rtx
 
     void Onb::buildFromW(const Vec3 &w)
     {
-        Vec3 unit_w = unitVector(w);
+        Vec3 unit_w = Vec3::unitVector(w);
         Vec3 a = (fabs(unit_w.x()) > 0.9) ? Vec3(0,1,0) : Vec3(1,0,0);
-        Vec3 v = unitVector(cross(unit_w, a));
-        Vec3 u = cross(unit_w, v);
+        Vec3 v = Vec3::unitVector(Vec3::cross(unit_w, a));
+        Vec3 u = Vec3::cross(unit_w, v);
         axis[0] = u;
         axis[1] = v;
         axis[2] = unit_w;

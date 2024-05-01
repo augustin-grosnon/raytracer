@@ -26,7 +26,7 @@ namespace rtx
 
     double Lambertian::scatteringPdf(const Ray & rIn, const HitRecord &rec, const Ray &scattered) const
     {
-        auto cosTheta = dot(rec.normal, unitVector(scattered.direction()));
+        auto cosTheta = Vec3::dot(rec.normal, Vec3::unitVector(scattered.direction()));
         return cosTheta < 0 ? 0 : cosTheta / Math::pi;
     }
 }

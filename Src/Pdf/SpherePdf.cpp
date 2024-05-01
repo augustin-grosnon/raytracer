@@ -16,6 +16,6 @@ namespace rtx
 
     Vec3 SpherePdf::generate() const
     {
-        return randomUnitVector();
+        return Vec3::randomUnitVector();
     }
 };

@@ -14,8 +14,8 @@ namespace rtx
 
     bool Metal::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        Vec3 reflected = reflect(rIn.direction(), rec.normal);
-        reflected = unitVector(reflected) + (fuzz * randomUnitVector());
+        Vec3 reflected = Vec3::reflect(rIn.direction(), rec.normal);
+        reflected = Vec3::unitVector(reflected) + (fuzz * Vec3::randomUnitVector());
 
         srec.attenuation = albedo;
         srec.pdfPtr = nullptr;

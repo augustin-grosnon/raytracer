@@ -91,9 +91,9 @@ namespace rtx
         auto viewportHeight = 2 * h * focusDist;
         auto viewportWidth = viewportHeight * (double(imageWidth) / imageHeight);
 
-        w = unitVector(lookfrom - lookat);
-        u = unitVector(cross(vup, w));
-        v = cross(w, u);
+        w = Vec3::unitVector(lookfrom - lookat);
+        u = Vec3::unitVector(Vec3::cross(vup, w));
+        v = Vec3::cross(w, u);
 
         Vec3 viewportU = viewportWidth * u;
         Vec3 viewportV = viewportHeight * -v;
@@ -138,12 +138,12 @@ namespace rtx
 
     Vec3 Camera::sampleDisk(double radius) const
     {
-        return radius * randomInUnitDisk();
+        return radius * Vec3::randomInUnitDisk();
     }
 
     Point3 Camera::defocusDiskSample() const
     {
-        auto p = randomInUnitDisk();
+        auto p = Vec3::randomInUnitDisk();
         return center + (p[0] * defocusDiskU) + (p[1] * defocusDiskV);
     }
 

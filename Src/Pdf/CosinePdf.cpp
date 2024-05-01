@@ -16,12 +16,12 @@ namespace rtx
 
     double CosinePdf::value(const Vec3 &direction) const
     {
-        auto cosineTheta = dot(unitVector(direction), uvw.w());
+        auto cosineTheta = Vec3::dot(Vec3::unitVector(direction), uvw.w());
         return fmax(0, cosineTheta / Math::pi);
     }
 
     Vec3 CosinePdf::generate() const
     {
-        return uvw.local(randomCosineDirection());
+        return uvw.local(Vec3::randomCosineDirection());
     }
 };

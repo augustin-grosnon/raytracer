@@ -19,17 +19,17 @@ namespace rtx
         srec.skipPdf = true;
         double ri = rec.frontFace ? (1.0/refractionIndex) : refractionIndex;
 
-        Vec3 unitDirection = unitVector(rIn.direction());
-        double cosTheta = fmin(dot(-unitDirection, rec.normal), 1.0);
+        Vec3 unitDirection = Vec3::unitVector(rIn.direction());
+        double cosTheta = fmin(Vec3::dot(-unitDirection, rec.normal), 1.0);
         double sinTheta = sqrt(1.0 - cosTheta*cosTheta);
 
         bool cannotRefract = ri * sinTheta > 1.0;
         Vec3 direction;
 
         if (cannotRefract || reflectance(cosTheta, ri) > Math::randomDouble())
-            direction = reflect(unitDirection, rec.normal);
+            direction = Vec3::reflect(unitDirection, rec.normal);
         else
-            direction = refract(unitDirection, rec.normal, ri);
+            direction = Vec3::refract(unitDirection, rec.normal, ri);
 
         srec.skipPdfRay = Ray(rec.p, direction, rIn.time());
         return true;

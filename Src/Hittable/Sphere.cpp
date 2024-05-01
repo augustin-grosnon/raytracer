@@ -33,7 +33,7 @@ namespace rtx
         Point3 center = isMoving ? sphereCenter(r.time()) : center1;
         Vec3 oc = center - r.origin();
         auto a = r.direction().lengthSquared();
-        auto h = dot(r.direction(), oc);
+        auto h = Vec3::dot(r.direction(), oc);
         auto c = oc.lengthSquared() - radius*radius;
 
         auto discriminant = h*h - a*c;
