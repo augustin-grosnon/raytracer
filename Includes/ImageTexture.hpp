@@ -9,7 +9,8 @@
     #define IMAGETEXTURE_HPP_
     #include "Texture.hpp"
     #include "Interval.hpp"
-    // #include "RtwImage.hpp"
+
+    // TODO: use SFML (sf::image)
 
 namespace rtx
 {

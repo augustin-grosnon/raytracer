@@ -45,7 +45,7 @@ OBJ = $(SRC:.cpp=.o)
 
 NAME	=	raytracer
 
-CPPFLAGS	=	-g -std=c++20 -I./Includes -I./External -O3
+CPPFLAGS	=	-g -std=c++20 -I./Includes -O3
 
 all: $(NAME)
 
