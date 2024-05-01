@@ -6,6 +6,7 @@
 */
 
 #include "Lambertian.hpp"
+#include "CosinePdf.hpp"
 
 namespace rtx
 {

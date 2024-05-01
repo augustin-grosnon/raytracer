@@ -6,6 +6,7 @@
 */
 
 #include "Isotropic.hpp"
+#include "SpherePdf.hpp"
 
 namespace rtx
 {

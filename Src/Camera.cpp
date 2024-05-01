@@ -7,6 +7,8 @@
 
 #include "Camera.hpp"
 #include "ScatterRecord.hpp"
+#include "HittablePdf.hpp"
+#include "MixturePdf.hpp"
 
 namespace rtx
 {

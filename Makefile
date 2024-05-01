@@ -16,6 +16,7 @@ SRC	=	Src/main.cpp \
 		Src/Color.cpp \
 		Src/BvhNode.cpp	\
 		Src/Camera.cpp	\
+		Src/Onb.cpp	\
 		Src/Hittable/ConstantMedium.cpp	\
 		Src/Hittable/HitRecord.cpp	\
 		Src/Hittable/Translate.cpp	\
@@ -26,7 +27,11 @@ SRC	=	Src/main.cpp \
 		Src/Material/DiffuseLight.cpp	\
 		Src/Material/Isotropic.cpp	\
 		Src/Material/Lambertian.cpp	\
-		Src/Material/Metal.cpp
+		Src/Material/Metal.cpp	\
+		Src/Pdf/CosinePdf.cpp	\
+		Src/Pdf/SpherePdf.cpp	\
+		Src/Pdf/HittablePdf.cpp	\
+		Src/Pdf/MixturePdf.cpp	\
 
 OBJ = $(SRC:.cpp=.o)
 
