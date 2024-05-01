@@ -14,7 +14,8 @@ SRC	=	Src/main.cpp \
 		Src/Aabb.cpp \
 		Src/Color.cpp \
 		Src/Math/Matrix/Matrix.cpp	\
-		Src/BvhNode.cpp
+		Src/BvhNode.cpp	\
+		Src/Camera.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
