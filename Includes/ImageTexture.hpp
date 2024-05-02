@@ -9,8 +9,7 @@
     #define IMAGETEXTURE_HPP_
     #include "Texture.hpp"
     #include "Interval.hpp"
-
-    // TODO: use SFML (sf::image)
+    #include "SfmlImage.hpp"
 
 namespace rtx
 {
@@ -21,7 +20,7 @@ namespace rtx
             Color value(double u, double v, const Point3 &p) const override;
 
         private:
-            // RtwImage image;
+            SfmlImage image;
     };
 };
 

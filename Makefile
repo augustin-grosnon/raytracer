@@ -39,7 +39,8 @@ SRC	=	Src/main.cpp \
 		Src/Texture/CheckerTexture.cpp	\
 		Src/Texture/ImageTexture.cpp	\
 		Src/Texture/NoiseTexture.cpp	\
-		Src/Texture/SolidColor.cpp
+		Src/Texture/SolidColor.cpp	\
+		Src/SfmlImage.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
@@ -47,13 +48,15 @@ NAME	=	raytracer
 
 CPPFLAGS	=	-g -std=c++20 -I./Includes -O3
 
+SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
+
 all: $(NAME)
 
 $(NAME):	$(OBJ)
-	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) -lconfig++
+	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 
 %.o:	%.cpp
-	g++ -c $< -o $@ $(CPPFLAGS)
+	g++ -c $< -o $@ $(CPPFLAGS) $(SFML_LIBS)
 
 clean:
 	rm -f $(OBJ)
