@@ -164,7 +164,7 @@ namespace rtx
             return colorFromEmission;
 
         if (srec.skipPdf) {
-            return srec.attenuation * rayColor(srec.skipPdfRay, depth-1, world, lights);
+            return srec.attenuation * rayColor(srec.skipPdfRay, depth - 1, world, lights);
         }
 
         auto lightPtr = std::make_shared<HittablePdf>(lights, rec.p);
@@ -175,7 +175,7 @@ namespace rtx
 
         double scatteringPdf = rec.mat->scatteringPdf(r, rec, scattered);
 
-        Color sampleColor = rayColor(scattered, depth-1, world, lights);
+        Color sampleColor = rayColor(scattered, depth - 1, world, lights);
         Color colorFromScatter = (srec.attenuation * scatteringPdf * sampleColor) / pdfVal;
 
         return colorFromEmission + colorFromScatter;

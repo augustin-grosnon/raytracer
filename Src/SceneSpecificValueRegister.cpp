@@ -152,7 +152,9 @@ namespace rtx
             return;
         if (type == Quad::Type::STANDARD)
             world.add(createHittable<Quad>(q, u, v, materialMap[mat]));
-        else
+        else {
             lights.add(createHittable<Quad>(q, u, v, materialMap[mat]));
+            hasLights = true;
+        }
     }
 };

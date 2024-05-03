@@ -35,6 +35,11 @@ int main(int argc, char **argv)
     if (scene.parse(argv[1]))
         return 84;
 
+    if (!scene.getHasLights()) {
+        std::cerr << "No light in config file" << std::endl;
+        return 84;
+    }
+
     rtx::HittableList &world = scene.getWorld();
 
     auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));

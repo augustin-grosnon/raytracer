@@ -13,7 +13,9 @@
 
 namespace rtx
 {
-    Scene::Scene() {}
+    Scene::Scene()
+        : hasLights(false)
+    {}
 
     Scene::~Scene() {}
 
@@ -87,5 +89,10 @@ namespace rtx
         }
         parseRecursive(cfg.getRoot());
         return false;
+    }
+
+    bool Scene::getHasLights() const
+    {
+        return hasLights;
     }
 };

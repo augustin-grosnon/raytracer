@@ -26,12 +26,14 @@ namespace rtx
         Camera &getCamera() { return camera; }
         HittableList &getWorld() { return world; }
         HittableList &getLights() { return lights; }
+        bool getHasLights() const;
 
     private:
         libconfig::Config cfg;
         Camera camera;
         HittableList world;
         HittableList lights;
+        bool hasLights;
 
         std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
 
