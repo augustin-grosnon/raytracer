@@ -19,21 +19,35 @@ namespace rtx
     void Scene::registerImage(const libconfig::Setting &image)
     {
         const libconfig::Setting &background = image["background"];
-        double r, g, b = 0;
+        const libconfig::Setting &lowResFilter = image["lowResFilter"];
+        const libconfig::Setting &adaptativeSupersampling = image["adaptativeSupersampling"];
+
+        double r = 0;
+        double g = 0;
+        double b = 0;
 
         image.lookupValue("aspectRatio", camera.aspectRatio);
         image.lookupValue("imageWidth", camera.imageWidth);
         image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
         image.lookupValue("maxDepth", camera.maxDepth);
+
         background.lookupValue("r", r);
         background.lookupValue("g", g);
         background.lookupValue("b", b);
         camera.background = Color(r, g, b);
+
+        lowResFilter.lookupValue("a", camera.lowResFilterOn);
+        lowResFilter.lookupValue("t", camera.lowResThreshold);
+
+        adaptativeSupersampling.lookupValue("a", camera.adaptativeSupersamplingOn);
+        adaptativeSupersampling.lookupValue("t", camera.adaptativeSupersamplingThreshold);
     }
 
     void Scene::registerCamera(const libconfig::Setting &cameraLib)
     {
-        double x, y, z = 0;
+        double x = 0;
+        double y = 0;
+        double z = 0;
 
         for (const libconfig::Setting &element : cameraLib) {
             const std::string name(element.getName());

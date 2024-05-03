@@ -32,6 +32,12 @@ namespace rtx
             double defocusAngle = 0;
             double focusDist = 10;
 
+            bool adaptativeSupersamplingOn = false;
+            double adaptativeSupersamplingThreshold = 0.0f;
+
+            bool lowResFilterOn = false;
+            double lowResThreshold = 0.0f;
+
             void render(const Hittable &world, const Hittable &lights);
 
         private:
@@ -51,12 +57,18 @@ namespace rtx
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;
+            Ray getRay(int i, int j) const;
             Vec3 sampleSquareStratified(int sI, int sJ) const;
             Vec3 sampleSquare() const;
             Vec3 sampleDisk(double radius) const;
             Point3 defocusDiskSample() const;
             Color rayColor(const Ray &r, int depth, const Hittable &world, const Hittable &lights) const;
             void displayProgressBar(std::atomic_ulong &pixelsProcessed);
+
+            int determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const;
+            void display(const std::vector<rtx::Color> &combinedPixelBuffer) const;
+            void displayLowRes(const std::vector<rtx::Color> &combinedPixelBuffer) const;
+            double colorDistance(const Color& c1, const Color& c2) const;
     };
 };
 

@@ -55,8 +55,8 @@ int main(int argc, char **argv)
     cam.defocusAngle = 0;
 
     // auto emat = std::make_shared<rtx::Lambertian>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    // auto emat = std::make_shared<rtx::DiffuseLight>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    // world.add(std::make_shared<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat));
+    auto emat = std::make_shared<rtx::DiffuseLight>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
+    world.add(std::make_shared<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat));
 
     scene.render();
     return 0;
