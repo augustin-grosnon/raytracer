@@ -24,6 +24,8 @@ namespace rtx
             Point3(double e0, double e1, double e2);
             ~Point3();
 
+            Point3(const Vec3 &v);
+
             double x() const;
             double y() const;
             double z() const;
@@ -51,8 +53,16 @@ namespace rtx
             static Point3 randomUnitVector();
             static Point3 randomOnHemisphere(const Point3 &normal);
             static Point3 reflect(const Point3 &v, const Point3 &n);
-            static Point3 refract(const Point3& uv, const Point3& n, double etaiOverEtat);
+            static Point3 refract(const Point3 &uv, const Point3 &n, double etaiOverEtat);
             static Point3 randomCosineDirection();
+
+            static double dot(const Point3 &u, const Vec3 &v);
+            static Point3 cross(const Point3 &u, const Vec3 &v);
+            static Point3 unitVector(const Vec3 &v);
+            static Point3 randomOnHemisphere(const Vec3 &normal);
+            static Point3 reflect(const Point3 &v, const Vec3 &n);
+            static Point3 refract(const Point3 &uv, const Vec3 &n, double etaiOverEtat);
+
         private:
     };
 
@@ -64,6 +74,10 @@ namespace rtx
     Point3 operator*(const Point3 &v, double t);
     Point3 operator*(const Point3 &v, const Matrix &matrix);
     Point3 operator/(const Point3 &v, double t);
+
+    Point3 operator+(const Point3 &u, const Vec3 &v);
+    Point3 operator-(const Point3 &u, const Vec3 &v);
+    Point3 operator*(const Point3 &u, const Vec3 &v);
 };
 
 #endif /* !POINT3_HPP_ */
