@@ -18,29 +18,44 @@ namespace rtx
 {
     void Scene::registerImage(const libconfig::Setting &image)
     {
-        const libconfig::Setting &background = image["background"];
-        const libconfig::Setting &lowResFilter = image["lowResFilter"];
-        const libconfig::Setting &adaptativeSupersampling = image["adaptativeSupersampling"];
+        if (image.exists("background")) {
+            const libconfig::Setting &background = image["background"];
 
-        double r = 0;
-        double g = 0;
-        double b = 0;
+            double r = 0;
+            double g = 0;
+            double b = 0;
 
-        image.lookupValue("aspectRatio", camera.aspectRatio);
-        image.lookupValue("imageWidth", camera.imageWidth);
-        image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
-        image.lookupValue("maxDepth", camera.maxDepth);
+            background.lookupValue("r", r);
+            background.lookupValue("g", g);
+            background.lookupValue("b", b);
+            camera.background = Color(r, g, b);
+        }
 
-        background.lookupValue("r", r);
-        background.lookupValue("g", g);
-        background.lookupValue("b", b);
-        camera.background = Color(r, g, b);
+        if (image.exists("aspectRatio"))
+            image.lookupValue("aspectRatio", camera.aspectRatio);
 
-        lowResFilter.lookupValue("a", camera.lowResFilterOn);
-        lowResFilter.lookupValue("t", camera.lowResThreshold);
+        if (image.exists("imageWidth"))
+            image.lookupValue("imageWidth", camera.imageWidth);
 
-        adaptativeSupersampling.lookupValue("a", camera.adaptativeSupersamplingOn);
-        adaptativeSupersampling.lookupValue("t", camera.adaptativeSupersamplingThreshold);
+        if (image.exists("samplesPerPixel"))
+            image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
+
+        if (image.exists("maxDepth"))
+            image.lookupValue("maxDepth", camera.maxDepth);
+
+        if (image.exists("lowResFilter")) {
+            const libconfig::Setting &lowResFilter = image["lowResFilter"];
+
+            lowResFilter.lookupValue("a", camera.lowResFilterOn);
+            lowResFilter.lookupValue("t", camera.lowResThreshold);
+        }
+
+        if (image.exists("adaptativeSupersampling")) {
+            const libconfig::Setting &adaptativeSupersampling = image["adaptativeSupersampling"];
+
+            adaptativeSupersampling.lookupValue("a", camera.adaptativeSupersamplingOn);
+            adaptativeSupersampling.lookupValue("t", camera.adaptativeSupersamplingThreshold);
+        }
     }
 
     void Scene::registerCamera(const libconfig::Setting &cameraLib)
@@ -119,9 +134,15 @@ namespace rtx
 
     void Scene::registerSphere(const libconfig::Setting &sphere)
     {
-        double x, y, z = 0;
+        double x = 0;
+        double y = 0;
+        double z = 0;
         double radius = 0;
         std::string mat;
+
+        if (!sphere.exists("x") || !sphere.exists("y") || !sphere.exists("z")
+            || !sphere.exists("r") || !sphere.exists("material"))
+            return;
 
         sphere.lookupValue("x", x);
         sphere.lookupValue("y", y);
@@ -142,25 +163,26 @@ namespace rtx
 
         for (auto &element : quad) {
             const std::string name(element.getName());
-            if (name == "q") {
+            if (name == "q" && element.exists("x") && element.exists("y") && element.exists("z")) {
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
                 q = Point3(x, y, z);
             }
-            if (name == "u") {
+            if (name == "u" && element.exists("x") && element.exists("y") && element.exists("z")) {
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
                 u = Vec3(x, y, z);
             }
-            if (name == "v") {
+            if (name == "v" && element.exists("x") && element.exists("y") && element.exists("z")) {
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
                 v = Vec3(x, y, z);
             }
         }
+
         quad.lookupValue("material", mat);
         if (registerMaterial(mat))
             return;
