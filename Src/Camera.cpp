@@ -87,7 +87,7 @@ namespace rtx
         for (size_t j = 0; j < imageHeight; ++j) {
             for (size_t i = 0; i < imageWidth; ++i) {
                 const Color &pixelColor = combinedPixelBuffer[j * imageWidth + i];
-                writeColor(std::cout, pixelSamplesScale * pixelColor);
+                Color::writeColor(std::cout, pixelSamplesScale * pixelColor);
             }
         }
     }
@@ -129,16 +129,16 @@ namespace rtx
         for (size_t j = 0; j < imageHeight; ++j) {
             for (size_t i = 0; i < imageWidth; ++i) {
                 const Color &pixelColor = smoothedPixelBuffer[j * imageWidth + i];
-                writeColor(std::cout, pixelSamplesScale * pixelColor);
+                Color::writeColor(std::cout, pixelSamplesScale * pixelColor);
             }
         }
     }
 
     double Camera::colorDistance(const Color& c1, const Color& c2) const
     {
-        double dr = c1.x() - c2.x();
-        double dg = c1.y() - c2.y();
-        double db = c1.z() - c2.z();
+        double dr = c1.r() - c2.r();
+        double dg = c1.g() - c2.g();
+        double db = c1.b() - c2.b();
         return std::sqrt(dr * dr + dg * dg + db * db);
     }
 
