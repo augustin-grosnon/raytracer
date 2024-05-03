@@ -1,0 +1,228 @@
+/*
+** EPITECH PROJECT, 2024
+** B-OOP-400-STG-4-1-raytracer-florent.guittre
+** File description:
+** Point3
+*/
+
+#include "Point3.hpp"
+#include "Math/Matrix/Matrix.hpp"
+
+namespace rtx
+{
+    Point3::Point3()
+        : e{0, 0, 0, 1}
+    {}
+
+    Point3::Point3(double e0, double e1, double e2)
+        : e{e0, e1, e2}
+    {}
+
+    Point3::~Point3()
+    {}
+
+    double Point3::x() const
+    {
+        return e[0];
+    }
+
+    double Point3::y() const
+    {
+        return e[1];
+    }
+
+    double Point3::z() const
+    {
+        return e[2];
+    }
+
+    double Point3::w() const
+    {
+        return e[3];
+    }
+
+    Point3 Point3::operator-() const
+    {
+        return Point3(-e[0], -e[1], -e[2]);
+    }
+
+    double Point3::operator[](int i) const
+    {
+        return e[i];
+    }
+
+    double &Point3::operator[](int i)
+    {
+        return e[i];
+    }
+
+    Point3 &Point3::operator+=(const Point3 &v)
+    {
+        e[0] += v.e[0];
+        e[1] += v.e[1];
+        e[2] += v.e[2];
+        return *this;
+    }
+
+    Point3 &Point3::operator*=(double t)
+    {
+        e[0] *= t;
+        e[1] *= t;
+        e[2] *= t;
+        return *this;
+    }
+
+    Point3 &Point3::operator/=(double t)
+    {
+        return *this *= 1 / t;
+    }
+
+    double Point3::length() const
+    {
+        return sqrt(lengthSquared());
+    }
+
+    double Point3::lengthSquared() const
+    {
+        return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+    }
+
+    bool Point3::nearZero() const
+    {
+        auto s = 1e-8;
+        return (std::fabs(e[0]) < s) && (std::fabs(e[1]) < s) && (std::fabs(e[2]) < s);
+    }
+
+    Point3 Point3::random()
+    {
+        return Point3(Math::randomDouble(), Math::randomDouble(), Math::randomDouble());
+    }
+
+    Point3 Point3::random(double min, double max)
+    {
+        return Point3(Math::randomDouble(min,max), Math::randomDouble(min,max), Math::randomDouble(min,max));
+    }
+
+    std::ostream &operator<<(std::ostream &out, const Point3 &v)
+    {
+        return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2];
+    }
+
+    Point3 operator+(const Point3 &u, const Point3 &v)
+    {
+        return Point3(u.e[0] + v.e[0], u.e[1] + v.e[1], u.e[2] + v.e[2]);
+    }
+
+    Point3 operator-(const Point3 &u, const Point3 &v)
+    {
+        return Point3(u.e[0] - v.e[0], u.e[1] - v.e[1], u.e[2] - v.e[2]);
+    }
+
+    Point3 operator*(const Point3 &u, const Point3 &v)
+    {
+        return Point3(u.e[0] * v.e[0], u.e[1] * v.e[1], u.e[2] * v.e[2]);
+    }
+
+    Point3 operator*(double t, const Point3 &v)
+    {
+        return Point3(t*v.e[0], t*v.e[1], t*v.e[2]);
+    }
+
+    Point3 operator*(const Point3 &v, double t)
+    {
+        return t * v;
+    }
+
+    Point3 operator*(const Point3 &v, const Matrix &m)
+    {
+        Point3 temp;
+
+        temp[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
+        temp[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
+        temp[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
+        temp[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
+        return temp;
+    }
+
+    Point3 operator/(const Point3 &v, double t)
+    {
+        return (1/t) * v;
+    }
+
+    double Point3::dot(const Point3 &u, const Point3 &v)
+    {
+        return u.e[0] * v.e[0]
+            + u.e[1] * v.e[1]
+            + u.e[2] * v.e[2];
+    }
+
+    Point3 Point3::cross(const Point3 &u, const Point3 &v)
+    {
+        return Point3(u.e[1] * v.e[2] - u.e[2] * v.e[1],
+                    u.e[2] * v.e[0] - u.e[0] * v.e[2],
+                    u.e[0] * v.e[1] - u.e[1] * v.e[0]);
+    }
+
+    Point3 Point3::unitVector(const Point3 &v)
+    {
+        return v / v.length();
+    }
+
+    Point3 Point3::randomInUnitDisk()
+    {
+        while (true) {
+            auto p = Point3(Math::randomDouble(-1, 1), Math::randomDouble(-1, 1), 0);
+            if (p.lengthSquared() < 1)
+                return p;
+        }
+    }
+
+    Point3 Point3::randomInUnitSphere()
+    {
+        while (true) {
+            auto p = Point3::random(-1,1);
+            if (p.lengthSquared() < 1)
+                return p;
+        }
+    }
+
+    Point3 Point3::randomUnitVector()
+    {
+        return unitVector(randomInUnitSphere());
+    }
+
+    Point3 Point3::randomOnHemisphere(const Point3 &normal)
+    {
+        Point3 onUnitSphere = randomUnitVector();
+        if (dot(onUnitSphere, normal) > 0.0)
+            return onUnitSphere;
+        else
+            return -onUnitSphere;
+    }
+
+    Point3 Point3::reflect(const Point3 &v, const Point3 &n)
+    {
+        return v - 2 * dot(v, n) * n;
+    }
+
+    Point3 Point3::refract(const Point3& uv, const Point3& n, double etaiOverEtat)
+    {
+        auto cosTheta = fmin(dot(-uv, n), 1.0);
+        Point3 rOutPerp =  etaiOverEtat * (uv + cosTheta*n);
+        Point3 rOutParallel = -sqrt(fabs(1.0 - rOutPerp.lengthSquared())) * n;
+        return rOutPerp + rOutParallel;
+    }
+
+    Point3 Point3::randomCosineDirection()
+    {
+        auto r1 = Math::randomDouble();
+        auto r2 = Math::randomDouble();
+
+        auto phi = 2*Math::pi*r1;
+        auto x = cos(phi)*sqrt(r2);
+        auto y = sin(phi)*sqrt(r2);
+        auto z = sqrt(1-r2);
+
+        return Point3(x, y, z);
+    }
+};

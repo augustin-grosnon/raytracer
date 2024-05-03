@@ -8,6 +8,7 @@
 #ifndef RAY_HPP_
     #define RAY_HPP_
     #include "Vec3.hpp"
+    #include "Point3.hpp"
 
 namespace rtx
 {

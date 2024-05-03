@@ -14,6 +14,7 @@
 namespace rtx
 {
     class Matrix;
+    class Point3;
 
     class Vec3 {
         public:
@@ -32,6 +33,7 @@ namespace rtx
             double operator[](int i) const;
             double &operator[](int i);
             Vec3 &operator+=(const Vec3 &v);
+            Vec3 &operator+=(const Point3 &v);
             Vec3 &operator*=(double t);
             Vec3 &operator/=(double t);
 
@@ -62,8 +64,6 @@ namespace rtx
     Vec3 operator*(const Vec3 &v, double t);
     Vec3 operator*(const Vec3 &v, const Matrix &matrix);
     Vec3 operator/(const Vec3 &v, double t);
-
-    using Point3 = Vec3; // TODO: bad practice, create a point3 class
 };
 
 #endif /* !VEC3_HPP_ */

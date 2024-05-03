@@ -10,6 +10,7 @@ SRC	=	Src/main.cpp \
 		Src/SceneSpecificValueRegister.cpp \
 		Src/Math/Math.cpp \
 		Src/Math/Vec3.cpp \
+		Src/Math/Point3.cpp \
 		Src/Math/Aabb.cpp \
 		Src/Math/Matrix/Matrix.cpp	\
 		Src/Math/Interval.cpp \
