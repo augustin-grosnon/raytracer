@@ -7,6 +7,7 @@
 
 #include "Sphere.hpp"
 #include "HitRecord.hpp"
+#include "../../Includes/Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {
@@ -110,5 +111,33 @@ namespace rtx
         auto y = sin(phi)*sqrt(1-z*z);
 
         return Vec3(x, y, z);
+    }
+
+    std::shared_ptr<Hittable> Sphere::applyTransformation(const Matrix &matrix)
+    {
+        center1 = center1 * matrix;
+
+        switch (matrix.getType()) {
+            case Matrix::Type::Translation: {
+                //spherePtr->center1 = center1 * matrix;
+                Vec3 offset(matrix.data[3][0], matrix.data[3][1], matrix.data[3][2]);
+                bbox = bbox + offset;
+                break;
+            }
+
+            case Matrix::Type::RotationX:
+            case Matrix::Type::RotationY:
+            case Matrix::Type::RotationZ: {
+
+                break;
+            }
+
+            case Matrix::Type::ScaleRadius: {
+                radius *= matrix.data[0][0];
+                center1 /= matrix.data[0][0];
+                break;
+            }
+        }
+        return make_shared<Sphere>(center1, radius, mat);
     }
 };

@@ -6,6 +6,8 @@
 */
 
 #include "Quad.hpp"
+#include "../../Includes/Math/Matrix/Matrix.hpp"
+#include <cmath>
 
 namespace rtx
 {
@@ -110,5 +112,72 @@ namespace rtx
         sides->add(std::make_shared<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
 
         return sides;
+    }
+
+    std::shared_ptr<Hittable> Quad::applyTransformation(const Matrix &matrix)
+    {
+        switch (matrix.getType()) {
+            case Matrix::Type::Translation: {
+                Q = Q * matrix;
+                Vec3 offset(matrix.data[3][0], matrix.data[3][1], matrix.data[3][2]);
+                bbox = bbox + offset;
+                break;
+            }
+
+            case Matrix::Type::RotationX:
+            case Matrix::Type::RotationY:
+            case Matrix::Type::RotationZ: {
+                Q = Q * matrix;
+                u = u * matrix;
+                v = v * matrix;
+                w = w * matrix;
+
+                double radians = Math::degreesToRadians(std::acos(matrix.data[0][0]));
+                float sinTheta = sin(radians);
+                float cosTheta = cos(radians);
+
+                Point3 min( Math::infinity,  Math::infinity,  Math::infinity);
+                Point3 max(-Math::infinity, -Math::infinity, -Math::infinity);
+
+                for (int i = 0; i < 2; i++) {
+                    for (int j = 0; j < 2; j++) {
+                        for (int k = 0; k < 2; k++) {
+                            auto x = i * bbox.x.max + (1 - i) * bbox.x.min;
+                            auto y = j * bbox.y.max + (1 - j) * bbox.y.min;
+                            auto z = k * bbox.z.max + (1 - k) * bbox.z.min;
+
+                            auto newx = cosTheta * x + sinTheta * z;
+                            auto newz = -sinTheta * x + cosTheta * z;
+
+                            Vec3 tester(newx, y, newz);
+
+                            for (int c = 0; c < 3; c++) {
+                                min[c] = fmin(min[c], tester[c]);
+                                max[c] = fmax(max[c], tester[c]);
+                            }
+                        }
+                    }
+                }
+                bbox = Aabb(min, max);
+                break;
+            }
+
+            case Matrix::Type::Scale: {
+                double x = matrix.data[0][0];
+                double y = matrix.data[1][1];
+                double z = matrix.data[2][2];
+                // 0.4 0.4 -> - 60 (or / 0.6)
+                // 0.3 0.3 ->
+                float shiftX = (u.x() * x - v.x() * x) * x / 0.4;
+                float shiftY = (u.y() * y - v.y() * y) * y / 0.4;
+                float newOriginX = Q.x() * x - shiftX;
+                float newOriginY = Q.y() * y - shiftY;
+                Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
+                u = u * x;
+                v = v * y;
+                break;
+            }
+        }
+        return std::make_shared<Quad>(Q, u, v, mat);
     }
 };

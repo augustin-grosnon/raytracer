@@ -7,6 +7,7 @@
 
 #ifndef B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_MATRIX_HPP
     #define B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_MATRIX_HPP
+    #include <ostream>
 
 namespace rtx
 {
@@ -14,8 +15,25 @@ namespace rtx
 
     class Matrix {
     public:
+        enum class Type {
+            Translation,
+            RotationX,
+            RotationY,
+            RotationZ,
+            Scale,
+            ScaleRadius,
+            ShearX,
+            ShearY,
+            ShearZ,
+            ReflectionXY,
+            ReflectionYZ,
+            ReflectionZX
+        };
+
         Matrix();
         ~Matrix();
+
+        Type getType() const { return type; }
 
         void clear();
         void applyIdentity();
@@ -27,6 +45,7 @@ namespace rtx
         void applyRotationZ(const float angle);
 
         void applyScale(const Vec3 &v);
+        void applyScale(const float radius);
 
         void applyShearX(const float y, const float z);
         void applyShearY(const float x, const float z);
@@ -39,8 +58,10 @@ namespace rtx
         float data[4][4] = {0}; // yes it's public, it will be private one day, don't worry
 
         private:
-
+            Type type;
     };
+
+    std::ostream &operator<<(std::ostream &stream, const rtx::Matrix &m);
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_MATRIX_HPP

@@ -32,6 +32,8 @@ namespace rtx
 
             static std::shared_ptr<HittableList> box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat);
 
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
+
         private:
             Point3 Q;
             Vec3 u;

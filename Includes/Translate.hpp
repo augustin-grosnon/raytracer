@@ -9,6 +9,7 @@
     #define TRANSLATE_HPP_
 
     #include "Hittable.hpp"
+    #include "../Includes/Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {
@@ -21,10 +22,13 @@ namespace rtx
             double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
             Vec3 random(const Point3 &origin) const override;
 
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override {}
+
         private:
             std::shared_ptr<Hittable> object;
             Vec3 offset;
             Aabb bbox;
+            Matrix matrix;
     };
 };
 

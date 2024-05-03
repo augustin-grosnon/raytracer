@@ -23,6 +23,7 @@ namespace rtx
             virtual Aabb boundingBox() const = 0;
             virtual double pdfValue(const Point3 &origin, const Vec3 &direction) const = 0;
             virtual Vec3 random(const Point3 &origin) const = 0;
+            virtual std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) = 0;
     };
 };
 

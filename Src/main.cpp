@@ -22,6 +22,11 @@
 #include "Lambertian.hpp"
 #include "DiffuseLight.hpp"
 #include "ImageTexture.hpp"
+#include "../Includes/Math/Matrix/Matrix.hpp"
+
+#include <SFML/Graphics.hpp>
+#include <SFML/System.hpp>
+#include <SFML/Window.hpp>
 
 int main(int argc, char **argv)
 {
@@ -43,21 +48,42 @@ int main(int argc, char **argv)
     rtx::HittableList &world = scene.getWorld();
 
     auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
-    auto light = std::make_shared<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
+    auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
-    // std::shared_ptr<rtx::Hittable> box1 = rtx::Quad::box(rtx::Point3(0,0,0), rtx::Point3(165,330,165), light);
-    // box1 = applyTransformation<rtx::RotateY>(box1, 15);
-    // box1 = applyTransformation<rtx::Translate>(box1, rtx::Vec3(265, 0, 295));
-    // world.add(box1);
+    rtx::Point3 first(0, 0, 0);
+    rtx::Point3 second(165,330,165);
+
+    rtx::Matrix matrixTranslation;
+    rtx::Matrix matrixRotation;
+    rtx::Matrix matrixScale;
+    rtx::Matrix matrixScaleRadius;
+    rtx::Matrix matrixMinus;
+
+    matrixTranslation.applyTranslation(rtx::Vec3(265, 0, 295));
+    matrixRotation.applyRotationY(10);
+    matrixScale.applyScale(rtx::Vec3(1.5, 1, 1));
+    matrixScaleRadius.applyScale(1.5);
+    //matrixMinus.applyScale(rtx::Vec3(0.42, 0.84, 1));
+    matrixMinus.applyScale(rtx::Vec3(0.4, 0.4, 1));
+
+    //std::shared_ptr<rtx::Hittable> box1 = rtx::Quad::box(first, second, white);
+    //box1 = box1->applyTransformation(matrixTranslation);
+    //world.add(box1);
 
     rtx::Camera &cam = scene.getCamera();
     cam.vup = rtx::Vec3(0, 1, 0);
     cam.defocusAngle = 0;
 
-    // auto emat = std::make_shared<rtx::Lambertian>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    auto emat = std::make_shared<rtx::DiffuseLight>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    world.add(std::make_shared<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat));
+    //auto emat = std::make_shared<rtx::Lambertian>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
+    //auto emat = std::make_shared<rtx::DiffuseLight>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
+    //std::shared_ptr<rtx::Hittable> earth = std::make_shared<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
+    //earth = earth->applyTransformation(matrixScaleRadius);
+    //world.add(earth);
 
+    std::shared_ptr<rtx::Hittable> back = std::make_shared<rtx::Quad>(rtx::Vec3(555.0, 0.0, 555.0), rtx::Vec3(-555.0, 0.0, 0.0), rtx::Vec3(0.0, 555.0, 0.0), white);
+
+    back = back->applyTransformation(matrixMinus);
+    world.add(back);
     scene.render();
     return 0;
 }

@@ -30,8 +30,11 @@ namespace rtx
             double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
             Vec3 random(const Point3 &origin) const override;
 
-        private:
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
+
             Aabb bbox;
+        private:
+
     };
 };
 

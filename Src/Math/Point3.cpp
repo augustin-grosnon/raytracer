@@ -16,7 +16,7 @@ namespace rtx
     {}
 
     Point3::Point3(double e0, double e1, double e2)
-        : e{e0, e1, e2}
+        : e{e0, e1, e2, 1}
     {}
 
     Point3::~Point3()
@@ -163,13 +163,13 @@ namespace rtx
 
     Point3 operator*(const Point3 &v, const Matrix &m)
     {
-        Point3 temp;
+        Point3 result;
 
-        temp[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
-        temp[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
-        temp[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
-        temp[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
-        return temp;
+        result[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
+        result[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
+        result[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
+        result[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
+        return result;
     }
 
     Point3 operator/(const Point3 &v, double t)

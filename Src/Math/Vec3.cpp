@@ -16,7 +16,7 @@ namespace rtx
     {}
 
     Vec3::Vec3(double e0, double e1, double e2)
-        : e{e0, e1, e2}
+        : e{e0, e1, e2, 1}
     {}
 
     Vec3::~Vec3()
@@ -118,7 +118,7 @@ namespace rtx
 
     std::ostream &operator<<(std::ostream &out, const Vec3 &v)
     {
-        return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2];
+        return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2] << " (" << v.e[3] << ")";
     }
 
     Vec3 operator+(const Vec3 &u, const Vec3 &v)
@@ -163,13 +163,14 @@ namespace rtx
 
     Vec3 operator*(const Vec3 &v, const Matrix &m)
     {
-        Vec3 temp;
+        Vec3 result;
 
-        temp[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
-        temp[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
-        temp[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
-        temp[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
-        return temp;
+        result[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
+        result[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
+        result[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
+        result[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
+
+        return result;
     }
 
     Vec3 operator/(const Vec3 &v, double t)

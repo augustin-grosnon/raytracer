@@ -16,7 +16,7 @@ namespace rtx
     {}
 
     Color::Color(double e0, double e1, double e2)
-        : e{e0, e1, e2}
+        : e{e0, e1, e2, 1}
     {}
 
     Color::~Color()
@@ -151,13 +151,13 @@ namespace rtx
 
     Color operator*(const Color &v, const Matrix &m)
     {
-        Color temp;
+        Color result;
 
-        temp[0] = v.r() * m.data[0][0] + v.g() * m.data[1][0] + v.b() * m.data[2][0] + v.a() * m.data[3][0];
-        temp[1] = v.r() * m.data[0][1] + v.g() * m.data[1][1] + v.b() * m.data[2][1] + v.a() * m.data[3][1];
-        temp[2] = v.r() * m.data[0][2] + v.g() * m.data[1][2] + v.b() * m.data[2][2] + v.a() * m.data[3][2];
-        temp[3] = v.r() * m.data[0][0] + v.g() * m.data[1][3] + v.b() * m.data[2][3] + v.a() * m.data[3][3];
-        return temp;
+        result[0] = v.r() * m.data[0][0] + v.g() * m.data[1][0] + v.b() * m.data[2][0] + v.a() * m.data[3][0];
+        result[1] = v.r() * m.data[0][1] + v.g() * m.data[1][1] + v.b() * m.data[2][1] + v.a() * m.data[3][1];
+        result[2] = v.r() * m.data[0][2] + v.g() * m.data[1][2] + v.b() * m.data[2][2] + v.a() * m.data[3][2];
+        result[3] = v.r() * m.data[0][0] + v.g() * m.data[1][3] + v.b() * m.data[2][3] + v.a() * m.data[3][3];
+        return result;
     }
 
     Color operator/(const Color &v, double t)

@@ -63,4 +63,25 @@ namespace rtx
         auto int_size = int(objects.size());
         return objects[Math::randomInt(0, int_size-1)]->random(origin);
     }
+
+    std::shared_ptr<Hittable> HittableList::applyTransformation(const Matrix &matrix)
+    {
+        std::vector<std::shared_ptr<Hittable>> objectsTemp;
+
+        for (auto &object : objects) {
+            objectsTemp.push_back(object->applyTransformation(matrix));
+        }
+        objects.clear();
+
+        auto hl = std::make_shared<HittableList>(objectsTemp[0]);
+        bool first = 1;
+        for (auto &object : objectsTemp) {
+            if (first) {
+                first = 0;
+                continue;
+            }
+            hl->add(object);
+        }
+        return hl;
+    }
 };

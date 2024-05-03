@@ -25,7 +25,7 @@ namespace rtx
     // https://en.wikipedia.org/wiki/Identity_matrix (first paragraph)
     void Matrix::applyIdentity()
     {
-        clear();
+        //clear(); // TODO: ?
         for (size_t i = 0; i < 4; i += 1)
             data[i][i] = 1.0f;
     }
@@ -38,38 +38,40 @@ namespace rtx
         data[3][0] = v.x();
         data[3][1] = v.y();
         data[3][2] = v.z();
+        type = Type::Translation;
     }
 
     // https://wikimedia.org/api/rest_v1/media/math/render/svg/a6821937d5031de282a190f75312353c970aa2df
     // Cf. https://en.wikipedia.org/wiki/Rotation_matrix
     void Matrix::applyRotationX(const float angle)
     {
-        data[0][0] = 1.0f;
+        applyIdentity();
         data[1][1] = cosf(angle);
         data[1][2] = sinf(angle);
         data[2][1] = -sinf(angle);
         data[2][2] = cosf(angle);
-        data[3][3] = 1.0f;
+        type = Type::RotationX;
     }
 
     void Matrix::applyRotationY(const float angle)
     {
-        data[0][0] = cosf(angle);
-        data[2][0] = sinf(angle);
-        data[1][1] = 1.0f;
-        data[0][2] = -sinf(angle);
-        data[2][2] = cosf(angle);
-        data[3][3] = 1.0f;
+        applyIdentity();
+        float radians = Math::degreesToRadians(angle);
+        data[0][0] = cosf(radians);
+        data[0][2] = -sinf(radians);
+        data[2][0] = sinf(radians);
+        data[2][2] = cosf(radians);
+        type = Type::RotationY;
     }
 
     void Matrix::applyRotationZ(const float angle)
     {
+        applyIdentity();
         data[0][0] = cosf(angle);
-        data[1][0] = -sinf(angle);
         data[0][1] = sinf(angle);
+        data[1][0] = -sinf(angle);
         data[1][1] = cosf(angle);
-        data[2][2] = 1.0f;
-        data[3][3] = 1.0f;
+        type = Type::RotationZ;
     }
 
     // https://wikimedia.org/api/rest_v1/media/math/render/svg/4d4561ec79e4ad2fb898cf7b2f4ec0873a01fb31
@@ -80,6 +82,13 @@ namespace rtx
         data[0][0] = v.x();
         data[1][1] = v.y();
         data[2][2] = v.z();
+        type = Type::Scale;
+    }
+
+    void Matrix::applyScale(const float radius)
+    {
+        applyScale(rtx::Vec3(radius, radius, radius));
+        type = Type::ScaleRadius;
     }
 
     // https://www.geeksforgeeks.org/computer-graphics-3d-shearing-transformation/
@@ -88,6 +97,7 @@ namespace rtx
         applyIdentity();
         data[0][1] = y;
         data[0][2] = z;
+        type = Type::ShearX;
     }
 
     void Matrix::applyShearY(const float x, const float z)
@@ -95,6 +105,7 @@ namespace rtx
         applyIdentity();
         data[1][0] = x;
         data[1][2] = z;
+        type = Type::ShearY;
     }
 
     void Matrix::applyShearZ(const float x, const float y)
@@ -102,6 +113,7 @@ namespace rtx
         applyIdentity();
         data[2][0] = x;
         data[2][1] = y;
+        type = Type::ShearZ;
     }
 
     // https://www.geeksforgeeks.org/computer-graphics-reflection-transformation-in-3d/
@@ -109,17 +121,33 @@ namespace rtx
     {
         applyIdentity();
         data[2][2] = -1;
+        type = Type::ReflectionXY;
     }
 
     void Matrix::applyReflectionYZ()
     {
         applyIdentity();
         data[0][0] = -1;
+        type = Type::ReflectionYZ;
     }
 
     void Matrix::applyReflectionZX()
     {
         applyIdentity();
         data[1][1] = -1;
+        type = Type::ReflectionZX;
+    }
+
+    std::ostream &operator<<(std::ostream &out, const Matrix &m)
+    {
+        for (int i = 0; i < 4; i += 1) {
+            for (int j = 0; j < 4; j += 1) {
+                out << m.data[i][j];
+                if (j != 3)
+                    out << ",\t";
+            }
+            out << std::endl;
+        }
+        return out;
     }
 };

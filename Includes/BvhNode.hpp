@@ -29,7 +29,9 @@ namespace rtx
 
             Vec3 random(const Point3 &origin) const override;
 
-        private:
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override {}
+
+    private:
             std::shared_ptr<Hittable> left;
             std::shared_ptr<Hittable> right;
             Aabb bbox;
