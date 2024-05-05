@@ -89,6 +89,59 @@ namespace rtx
         std::clog << std::endl << "Done." << std::endl;
     }
 
+    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
+    {
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
+
+        for (size_t nextPixelIndex = 0; nextPixelIndex < imageWidth * imageHeight; ++nextPixelIndex) {
+            size_t i = nextPixelIndex % imageWidth;
+            size_t j = nextPixelIndex / imageWidth;
+
+            Color pixelColor(0, 0, 0);
+
+            std::pair<int, double> samples = std::pair<int, double>(1, 1.0 / 10);
+            int sqrtSam = int(sqrt(samples.first));
+
+            for (int sJ = 0; sJ < sqrtSam; ++sJ) {
+                for (int sI = 0; sI < sqrtSam; ++sI) {
+                    Ray r = getRay(i, j, sI, sJ);
+                    pixelColor += rayColor(r, maxDepth, world, lights);
+                }
+            }
+
+            pixelColor *= samples.second;
+
+            size_t pixelIndex = (j * imageWidth + i) * 4;
+
+            double r = pixelColor.r();
+            double g = pixelColor.g();
+            double b = pixelColor.b();
+
+            if (r != r)
+                r = 0.0;
+            if (g != g)
+                g = 0.0;
+            if (b != b)
+                b = 0.0;
+
+            r = Color::linearToGamma(r);
+            g = Color::linearToGamma(g);
+            b = Color::linearToGamma(b);
+
+            static const Interval intensity(0.000, 0.999);
+
+            int rbyte = int(256 * intensity.clamp(r));
+            int gbyte = int(256 * intensity.clamp(g));
+            int bbyte = int(256 * intensity.clamp(b));
+
+            (*pixels)[pixelIndex] = rbyte;
+            (*pixels)[pixelIndex + 1] = gbyte;
+            (*pixels)[pixelIndex + 2] = bbyte;
+            (*pixels)[pixelIndex + 3] = 255;
+        }
+        return pixels;
+    }
+
     void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
     {
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
@@ -106,7 +159,7 @@ namespace rtx
         sf::Sprite sprite;
         sprite.setPosition(posX, posY);
 
-        std::vector<sf::Uint8> pixels(imageWidth * imageHeight * 4);
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
 
         size_t nextPixelIndex = 0;
 
@@ -121,7 +174,7 @@ namespace rtx
             while (window.pollEvent(event)) {
                 if (event.type == sf::Event::Closed) {
                     window.close();
-                    saveImageToFile(pixels);
+                    saveImageToFile(*pixels);
                 }
             }
 
@@ -168,15 +221,15 @@ namespace rtx
                 int gbyte = int(256 * intensity.clamp(g));
                 int bbyte = int(256 * intensity.clamp(b));
 
-                pixels[pixelIndex] = rbyte;
-                pixels[pixelIndex + 1] = gbyte;
-                pixels[pixelIndex + 2] = bbyte;
-                pixels[pixelIndex + 3] = 255;
+                (*pixels)[pixelIndex] = rbyte;
+                (*pixels)[pixelIndex + 1] = gbyte;
+                (*pixels)[pixelIndex + 2] = bbyte;
+                (*pixels)[pixelIndex + 3] = 255;
 
                 ++nextPixelIndex;
             }
 
-            texture.update(pixels.data());
+            texture.update((*pixels).data());
 
             window.clear(sf::Color::Black);
             window.draw(sprite);
