@@ -18,6 +18,10 @@ namespace rtx
     {
         initialize();
 
+        baseLookfrom = lookfrom;
+        baseLookat = lookat;
+        baseVup = vup;
+
         DisplayFunction displayFunc = nullptr;
 
         if (sfmlDisplay == "moving")
@@ -306,6 +310,13 @@ namespace rtx
             moveVertically(moveSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::LControl))
             moveVertically(-moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Escape)) {
+            lookfrom = baseLookfrom;
+            lookat = baseLookat;
+            vup = baseVup;
+            alreadyRotated = false;
+            moved = true;
+        }
     }
 
     void Camera::handleRotateKeyEvents()
@@ -320,6 +331,10 @@ namespace rtx
             rotateViewHorizontally(vup, -rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
             rotateViewHorizontally(vup, rotateSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::R))
+            barrelRoll(lookfrom - lookat , rotateSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::L))
+            barrelRoll(lookat - lookfrom, rotateSpeed);
     }
 
     void Camera::moveInDirection(const Vec3 &direction, double speed)
@@ -360,6 +375,14 @@ namespace rtx
         Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
         Vec3 newDir = viewDir.rotate(angle, Vec3::unitVector(axis));
         lookat = lookfrom + newDir;
+        moved = true;
+    }
+
+    void Camera::barrelRoll(const Vec3 &axis, double angle)
+    {
+        Vec3 newVup = vup.rotate(angle, Vec3::unitVector(axis));
+        vup = Point3::unitVector(newVup);
+        lookat = lookfrom + Vec3(lookat - lookfrom).rotate(angle, Vec3::unitVector(axis));
         moved = true;
     }
 

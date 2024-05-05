@@ -62,6 +62,9 @@ namespace rtx
             Vec3 defocusDiskV;
             bool alreadyRotated = false;
             bool moved = false;
+            Point3 baseLookfrom;
+            Point3 baseLookat;
+            Vec3 baseVup;
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;
@@ -94,6 +97,7 @@ namespace rtx
             void moveVertically(double speed);
             void rotateViewVertically(const Vec3 &axis, double angle);
             void rotateViewHorizontally(const Vec3 &axis, double angle);
+            void barrelRoll(const Vec3 &axis, double angle);
     };
 };
 
