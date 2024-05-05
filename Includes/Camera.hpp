@@ -74,9 +74,13 @@ namespace rtx
             void displayLowRes(const std::vector<Color> &combinedPixelBuffer) const;
             double colorDistance(const Color& c1, const Color& c2) const;
 
+            void renderToPPM(const Hittable &world, const Hittable &lights);
+            Color renderPixel(int i, int j, const Hittable &world, const Hittable &lights, int spp, bool checkSuperSampling = true);
+
             void handleSfmlDisplay(const Hittable &world, const Hittable &lights);
             void saveImageToFile(const std::vector<sf::Uint8> &pixels);
             std::unique_ptr<std::vector<sf::Uint8>> renderSfmlPreview(const Hittable &world, const Hittable &lights);
+            void setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels);
 
             void handleMoving(const Hittable &world, const Hittable &lights);
     };

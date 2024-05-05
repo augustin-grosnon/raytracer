@@ -10,56 +10,48 @@
 #include "HittablePdf.hpp"
 #include "MixturePdf.hpp"
 
+
 namespace rtx
 {
+    using DisplayFunction = void (Camera::*)(const Hittable &, const Hittable &);
+
     void Camera::render(const Hittable &world, const Hittable &lights)
     {
         initialize();
 
-        if (sfmlDisplay == "moving") {
-            handleMoving(world, lights);
-            return;
-        }
+        DisplayFunction displayFunc = nullptr;
 
-        if (sfmlDisplay == "on") {
-            handleSfmlDisplay(world, lights);
-            return;
-        }
+        if (sfmlDisplay == "moving")
+            displayFunc = &Camera::handleMoving;
+        else if (sfmlDisplay == "on")
+            displayFunc = &Camera::handleSfmlDisplay;
+        else
+            displayFunc = &Camera::renderToPPM;
 
+        if (displayFunc)
+            (this->*displayFunc)(world, lights);
+        else
+            std::cerr << "Unknown display mode: " << sfmlDisplay << std::endl;
+    }
+
+    void Camera::renderToPPM(const Hittable &world, const Hittable &lights)
+    {
         std::cout << "P3\n" << imageWidth << ' ' << imageHeight << "\n255\n";
 
         const size_t numThreads = std::thread::hardware_concurrency();
         std::vector<std::thread> threads(numThreads);
         std::atomic<size_t> row(0);
         std::atomic<size_t> pixelsProcessed(0);
-
         std::vector<std::vector<Color>> threadPixelBuffer(numThreads, std::vector<Color>(imageWidth * imageHeight));
 
         auto renderRow = [&](size_t threadIndex) {
             while (true) {
                 size_t j = row.fetch_add(1, std::memory_order_relaxed);
-
                 if (j >= imageHeight)
                     break;
 
                 for (size_t i = 0; i < imageWidth; ++i) {
-                    Color pixelColor(0, 0, 0);
-
-                    std::pair<int, double> samples(samplesPerPixel, pixelSamplesScale);
-                    if (adaptativeSupersamplingOn)
-                        samples = determineSampleCount(world, lights, i, j);
-                    int sqrtSam = int(sqrt(samples.first));
-
-                    for (int sJ = 0; sJ < sqrtSam; ++sJ) {
-                        for (int sI = 0; sI < sqrtSam; ++sI) {
-                            Ray r = getRay(i, j, sI, sJ);
-                            pixelColor += rayColor(r, maxDepth, world, lights);
-                        }
-                    }
-
-                    pixelColor *= samples.second;
-
-                    threadPixelBuffer[threadIndex][j * imageWidth + i] = pixelColor;
+                    threadPixelBuffer[threadIndex][j * imageWidth + i] = renderPixel(i, j, world, lights, samplesPerPixel);
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
                 }
 
@@ -92,6 +84,122 @@ namespace rtx
         }
 
         std::clog << std::endl << "Done." << std::endl;
+    }
+
+    Color Camera::renderPixel(int i, int j, const Hittable &world, const Hittable &lights, int spp, bool checkSuperSampling)
+    {
+        Color pixelColor(0, 0, 0);
+
+        std::pair<int, double> samples(spp, 1.0 / spp);
+        if (checkSuperSampling && adaptativeSupersamplingOn)
+            samples = determineSampleCount(world, lights, i, j);
+        int sqrtSam = int(sqrt(samples.first));
+
+        for (int sJ = 0; sJ < sqrtSam; ++sJ) {
+            for (int sI = 0; sI < sqrtSam; ++sI) {
+                Ray r = getRay(i, j, sI, sJ);
+                pixelColor += rayColor(r, maxDepth, world, lights);
+            }
+        }
+
+        return pixelColor * samples.second;
+    }
+
+    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
+    {
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
+
+        for (size_t nextPixelIndex = 0; nextPixelIndex < imageWidth * imageHeight; ++nextPixelIndex) {
+            size_t i = nextPixelIndex % imageWidth;
+            size_t j = nextPixelIndex / imageWidth;
+
+            Color pixelColor = renderPixel(i, j, world, lights, 1, false);
+
+            size_t pixelIndex = (j * imageWidth + i) * 4;
+            setColorToPixels(pixelColor, pixelIndex, *pixels);
+        }
+
+        return pixels;
+    }
+
+    void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
+    {
+        sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
+
+        double scaleX = 1920.0 / imageWidth;
+        double scaleY = 1080.0 / imageHeight;
+        double scaleFactor = std::min(scaleX, scaleY);
+
+        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+
+        int posX = (1920 - scaledWidth) / 2;
+        int posY = (1080 - scaledHeight) / 2;
+
+        sf::Sprite sprite;
+        sprite.setPosition(posX, posY);
+
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
+
+        sf::Texture texture;
+        texture.create(imageWidth, imageHeight);
+        sprite.setTexture(texture);
+        sprite.setScale(scaleFactor, scaleFactor);
+
+        size_t nextPixelIndex = 0;
+
+        while (window.isOpen()) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) {
+                    window.close();
+                    saveImageToFile(*pixels);
+                }
+            }
+
+            if (nextPixelIndex < imageWidth * imageHeight) {
+                size_t i = nextPixelIndex % imageWidth;
+                size_t j = nextPixelIndex / imageWidth;
+
+                size_t pixelIndex = (j * imageWidth + i) * 4;
+                setColorToPixels(renderPixel(i, j, world, lights, samplesPerPixel), pixelIndex, *pixels);
+
+                ++nextPixelIndex;
+            }
+
+            texture.update(pixels->data());
+            window.clear(sf::Color::Black);
+            window.draw(sprite);
+            window.display();
+        }
+    }
+
+    void Camera::setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels)
+    {
+        double r = color.r();
+        double g = color.g();
+        double b = color.b();
+
+        if (r != r)
+            r = 0.0;
+        if (g != g)
+            g = 0.0;
+        if (b != b)
+            b = 0.0;
+
+        r = Color::linearToGamma(r);
+        g = Color::linearToGamma(g);
+        b = Color::linearToGamma(b);
+
+        static const Interval intensity(0.0, 0.999);
+        int rbyte = static_cast<int>(256 * intensity.clamp(r));
+        int gbyte = static_cast<int>(256 * intensity.clamp(g));
+        int bbyte = static_cast<int>(256 * intensity.clamp(b));
+
+        pixels[pixelIndex] = static_cast<sf::Uint8>(rbyte);
+        pixels[pixelIndex + 1] = static_cast<sf::Uint8>(gbyte);
+        pixels[pixelIndex + 2] = static_cast<sf::Uint8>(bbyte);
+        pixels[pixelIndex + 3] = 255;
     }
 
     void Camera::handleMoving(const Hittable &world, const Hittable &lights)
@@ -193,154 +301,6 @@ namespace rtx
             initialize();
 
             pixels = renderSfmlPreview(world, lights);
-            texture.update((*pixels).data());
-
-            window.clear(sf::Color::Black);
-            window.draw(sprite);
-            window.display();
-        }
-    }
-
-    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
-    {
-        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
-
-        for (size_t nextPixelIndex = 0; nextPixelIndex < imageWidth * imageHeight; ++nextPixelIndex) {
-            size_t i = nextPixelIndex % imageWidth;
-            size_t j = nextPixelIndex / imageWidth;
-
-            Color pixelColor(0, 0, 0);
-
-            std::pair<int, double> samples = std::pair<int, double>(1, 1.0);
-            int sqrtSam = int(sqrt(samples.first));
-
-            for (int sJ = 0; sJ < sqrtSam; ++sJ) {
-                for (int sI = 0; sI < sqrtSam; ++sI) {
-                    Ray r = getRay(i, j, sI, sJ);
-                    pixelColor += rayColor(r, maxDepth, world, lights);
-                }
-            }
-
-            pixelColor *= samples.second;
-
-            size_t pixelIndex = (j * imageWidth + i) * 4;
-
-            double r = pixelColor.r();
-            double g = pixelColor.g();
-            double b = pixelColor.b();
-
-            if (r != r)
-                r = 0.0;
-            if (g != g)
-                g = 0.0;
-            if (b != b)
-                b = 0.0;
-
-            r = Color::linearToGamma(r);
-            g = Color::linearToGamma(g);
-            b = Color::linearToGamma(b);
-
-            static const Interval intensity(0.000, 0.999);
-
-            int rbyte = int(256 * intensity.clamp(r));
-            int gbyte = int(256 * intensity.clamp(g));
-            int bbyte = int(256 * intensity.clamp(b));
-
-            (*pixels)[pixelIndex] = rbyte;
-            (*pixels)[pixelIndex + 1] = gbyte;
-            (*pixels)[pixelIndex + 2] = bbyte;
-            (*pixels)[pixelIndex + 3] = 255;
-        }
-        return pixels;
-    }
-
-    void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
-    {
-        sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
-
-        double scaleX = 1920.0 / imageWidth;
-        double scaleY = 1080.0 / imageHeight;
-        double scaleFactor = std::min(scaleX, scaleY);
-
-        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
-        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
-
-        int posX = (1920 - scaledWidth) / 2;
-        int posY = (1080 - scaledHeight) / 2;
-
-        sf::Sprite sprite;
-        sprite.setPosition(posX, posY);
-
-        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
-
-        size_t nextPixelIndex = 0;
-
-        sf::Texture texture;
-        texture.create(imageWidth, imageHeight);
-
-        sprite.setTexture(texture);
-        sprite.setScale(scaleFactor, scaleFactor);
-
-        while (window.isOpen()) {
-            sf::Event event;
-            while (window.pollEvent(event)) {
-                if (event.type == sf::Event::Closed) {
-                    window.close();
-                    saveImageToFile(*pixels);
-                }
-            }
-
-            if (nextPixelIndex < imageWidth * imageHeight) {
-                size_t i = nextPixelIndex % imageWidth;
-                size_t j = nextPixelIndex / imageWidth;
-
-                Color pixelColor(0, 0, 0);
-
-                std::pair<int, double> samples = std::pair<int, double>(samplesPerPixel, pixelSamplesScale);
-                if (adaptativeSupersamplingOn)
-                    samples = determineSampleCount(world, lights, i, j);
-                int sqrtSam = int(sqrt(samples.first));
-
-                for (int sJ = 0; sJ < sqrtSam; ++sJ) {
-                    for (int sI = 0; sI < sqrtSam; ++sI) {
-                        Ray r = getRay(i, j, sI, sJ);
-                        pixelColor += rayColor(r, maxDepth, world, lights);
-                    }
-                }
-
-                pixelColor *= samples.second;
-
-                size_t pixelIndex = (j * imageWidth + i) * 4;
-
-                double r = pixelColor.r();
-                double g = pixelColor.g();
-                double b = pixelColor.b();
-
-                if (r != r)
-                    r = 0.0;
-                if (g != g)
-                    g = 0.0;
-                if (b != b)
-                    b = 0.0;
-
-                r = Color::linearToGamma(r);
-                g = Color::linearToGamma(g);
-                b = Color::linearToGamma(b);
-
-                static const Interval intensity(0.000, 0.999);
-
-                int rbyte = int(256 * intensity.clamp(r));
-                int gbyte = int(256 * intensity.clamp(g));
-                int bbyte = int(256 * intensity.clamp(b));
-
-                (*pixels)[pixelIndex] = rbyte;
-                (*pixels)[pixelIndex + 1] = gbyte;
-                (*pixels)[pixelIndex + 2] = bbyte;
-                (*pixels)[pixelIndex + 3] = 255;
-
-                ++nextPixelIndex;
-            }
-
             texture.update((*pixels).data());
 
             window.clear(sf::Color::Black);
