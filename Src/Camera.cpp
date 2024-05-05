@@ -10,7 +10,6 @@
 #include "HittablePdf.hpp"
 #include "MixturePdf.hpp"
 
-
 namespace rtx
 {
     using DisplayFunction = void (Camera::*)(const Hittable &, const Hittable &);
@@ -107,23 +106,44 @@ namespace rtx
 
     std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
     {
+        // ? denoise -> remove antialiasing for fast render
+
         std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
 
-        for (size_t nextPixelIndex = 0; nextPixelIndex < imageWidth * imageHeight; ++nextPixelIndex) {
-            size_t i = nextPixelIndex % imageWidth;
-            size_t j = nextPixelIndex / imageWidth;
+        const size_t numThreads = std::thread::hardware_concurrency();
+        std::vector<std::thread> threads(numThreads);
+        std::atomic<size_t> row(0);
+        std::atomic<size_t> pixelsProcessed(0);
 
-            Color pixelColor = renderPixel(i, j, world, lights, 1, false);
+        auto renderRow = [&](size_t threadIndex) {
+            while (true) {
+                size_t j = row.fetch_add(1, std::memory_order_relaxed);
+                if (j >= imageHeight)
+                    break;
 
-            size_t pixelIndex = (j * imageWidth + i) * 4;
-            setColorToPixels(pixelColor, pixelIndex, *pixels);
-        }
+                for (size_t i = 0; i < imageWidth; ++i) {
+                    size_t pixelIndex = (j * imageWidth + i) * 4;
+                    Color pixelColor = renderPixel(i, j, world, lights, 1, false);
+                    setColorToPixels(pixelColor, pixelIndex, *pixels);
+                    pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
+                }
+            }
+        };
+
+        for (size_t t = 0; t < numThreads; ++t)
+            threads[t] = std::thread(renderRow, t);
+
+        for (auto &thread : threads)
+            if (thread.joinable())
+                thread.join();
 
         return pixels;
     }
 
     void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
     {
+        unsigned int numThreads = std::thread::hardware_concurrency();
+
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
 
         double scaleX = 1920.0 / imageWidth;
@@ -146,7 +166,23 @@ namespace rtx
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
-        size_t nextPixelIndex = 0;
+        std::atomic<size_t> nextPixelIndex(0);
+        std::vector<std::thread> threads(numThreads);
+
+        auto renderPixels = [&](size_t threadId) {
+            while (true) {
+                size_t i = nextPixelIndex.fetch_add(1);
+                if (i >= imageWidth * imageHeight)
+                    break;
+
+                size_t j = i / imageWidth;
+                size_t pixelIndex = (j * imageWidth + i % imageWidth) * 4;
+                setColorToPixels(renderPixel(i % imageWidth, j, world, lights, samplesPerPixel), pixelIndex, *pixels);
+            }
+        };
+
+        for (size_t t = 0; t < numThreads; ++t)
+            threads[t] = std::thread(renderPixels, t);
 
         while (window.isOpen()) {
             sf::Event event;
@@ -157,21 +193,15 @@ namespace rtx
                 }
             }
 
-            if (nextPixelIndex < imageWidth * imageHeight) {
-                size_t i = nextPixelIndex % imageWidth;
-                size_t j = nextPixelIndex / imageWidth;
-
-                size_t pixelIndex = (j * imageWidth + i) * 4;
-                setColorToPixels(renderPixel(i, j, world, lights, samplesPerPixel), pixelIndex, *pixels);
-
-                ++nextPixelIndex;
-            }
-
             texture.update(pixels->data());
             window.clear(sf::Color::Black);
             window.draw(sprite);
             window.display();
         }
+
+        for (auto &thread : threads)
+            if (thread.joinable())
+                thread.join();
     }
 
     void Camera::setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels)
