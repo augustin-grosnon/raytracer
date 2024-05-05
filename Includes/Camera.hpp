@@ -61,6 +61,7 @@ namespace rtx
             Vec3 defocusDiskU;
             Vec3 defocusDiskV;
             bool alreadyRotated = false;
+            bool moved = false;
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;

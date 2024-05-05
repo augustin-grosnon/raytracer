@@ -232,7 +232,6 @@ namespace rtx
         pixels[pixelIndex + 3] = 255;
     }
 
-    // TODO: find why using E two times does not work as intended
     void Camera::handleMoving(const Hittable &world, const Hittable &lights)
     {
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
@@ -255,6 +254,7 @@ namespace rtx
 
         sf::Texture texture;
         texture.create(imageWidth, imageHeight);
+        texture.update(pixels->data());
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
@@ -274,8 +274,11 @@ namespace rtx
 
             initialize();
 
-            pixels = renderSfmlPreview(world, lights);
-            texture.update(pixels->data());
+            if (moved) {
+                pixels = renderSfmlPreview(world, lights);
+                texture.update(pixels->data());
+                moved = false;
+            }
 
             window.clear(sf::Color::Black);
             window.draw(sprite);
@@ -323,6 +326,7 @@ namespace rtx
     {
         lookfrom += speed * std::max(alreadyRotated * 1000, 1) * direction;
         lookat += speed * std::max(alreadyRotated * 1000, 1) * direction;
+        moved = true;
     }
 
     void Camera::moveSideways(double speed)
@@ -330,6 +334,7 @@ namespace rtx
         Vec3 right = Vec3::cross(lookat - lookfrom, vup);
         lookfrom += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
         lookat += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
+        moved = true;
     }
 
     void Camera::moveVertically(double speed)
@@ -337,6 +342,7 @@ namespace rtx
         Vec3 up = Vec3::unitVector(vup);
         lookfrom += speed / 4 * 1000 * up;
         lookat += speed / 4 * 1000 * up;
+        moved = true;
     }
 
     void Camera::rotateViewVertically(const Vec3 &axis, double angle)
@@ -345,6 +351,7 @@ namespace rtx
         Vec3 viewDir = Point3::unitVector(axis);
         Vec3 newDir = viewDir.rotate(angle, Vec3::cross(viewDir, vup));
         lookat = lookfrom + newDir;
+        moved = true;
     }
 
     void Camera::rotateViewHorizontally(const Vec3 &axis, double angle)
@@ -353,6 +360,7 @@ namespace rtx
         Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
         Vec3 newDir = viewDir.rotate(angle, Vec3::unitVector(axis));
         lookat = lookfrom + newDir;
+        moved = true;
     }
 
     void Camera::saveImageToFile(const std::vector<sf::Uint8> &pixels)
