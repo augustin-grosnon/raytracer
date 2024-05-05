@@ -128,11 +128,14 @@ namespace rtx
                     window.close();
                     saveImageToFile(*pixels);
                 } else if (event.type == sf::Event::KeyPressed) {
-                    double moveSpeed = 0.01;
+
+                    if (sf::Keyboard::isKeyPressed(sf::Keyboard::E))
+                        rotateMode = !rotateMode;
+
+                    // TODO: fix the issue where clicking E again does not make you able to move
 
                     if (!rotateMode) {
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::E))
-                            rotateMode = !rotateMode;
+                        double moveSpeed = 0.01;
 
                         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
                             lookfrom = lookfrom + moveSpeed * (lookat - lookfrom);
