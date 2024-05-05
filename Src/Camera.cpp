@@ -123,7 +123,7 @@ namespace rtx
 
                 for (size_t i = 0; i < imageWidth; ++i) {
                     size_t pixelIndex = (j * imageWidth + i) * 4;
-                    Color pixelColor = renderPixel(i, j, world, lights, 1, false);
+                    Color pixelColor = renderPixel(i, j, world, lights, samplesPerPixel, true);
                     setColorToPixels(pixelColor, pixelIndex, *pixels);
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
                 }
@@ -452,7 +452,7 @@ namespace rtx
         }
 
         int reducedSampleCount = 8;
-        int reducedSampleTotal = samplesPerPixel / reducedSampleCount;
+        int reducedSampleTotal = std::max(samplesPerPixel / reducedSampleCount, 1);
         double reducedScale = 1.0 / reducedSampleTotal;
 
         return (pixelContrast <= threshold) ?
