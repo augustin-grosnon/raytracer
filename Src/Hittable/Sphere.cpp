@@ -137,6 +137,13 @@ namespace rtx
                 center1 /= matrix.data[0][0];
                 break;
             }
+
+            case Matrix::Type::ShearX:
+            case Matrix::Type::ShearY:
+            case Matrix::Type::ShearZ: {
+                center1 = center1 * matrix;
+                break;
+            }
         }
         return make_shared<Sphere>(center1, radius, mat);
     }

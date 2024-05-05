@@ -29,7 +29,7 @@ namespace rtx
 
             Vec3 random(const Point3 &origin) const override;
 
-            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override {}
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
 
     private:
             std::shared_ptr<Hittable> left;

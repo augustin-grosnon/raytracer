@@ -43,8 +43,12 @@ namespace rtx
 
         void registerImage(const libconfig::Setting &image);
         void registerCamera(const libconfig::Setting &camera);
+
+        bool registerMaterial(const libconfig::Setting &sphere, const std::string &mat, std::string &matName);
+        bool registerDielectric(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
+        bool colorBasedMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
+
         void registerPrimitives(const libconfig::Setting &primitives);
-        bool registerMaterial(const std::string &mat);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
     };

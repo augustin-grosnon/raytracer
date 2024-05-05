@@ -166,15 +166,26 @@ namespace rtx
                 double x = matrix.data[0][0];
                 double y = matrix.data[1][1];
                 double z = matrix.data[2][2];
-                // 0.4 0.4 -> - 60 (or / 0.6)
-                // 0.3 0.3 ->
-                float shiftX = (u.x() * x - v.x() * x) * x / 0.4;
-                float shiftY = (u.y() * y - v.y() * y) * y / 0.4;
-                float newOriginX = Q.x() * x - shiftX;
-                float newOriginY = Q.y() * y - shiftY;
-                Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
+                Vec3 originalU = u;
+                Vec3 originalV = v;
+                Vec3 originalW = w;
+
                 u = u * x;
                 v = v * y;
+                w = w * z;
+
+                float newOriginX = Q.x() + (originalU.x() - u.x()) / 2;
+                float newOriginY = Q.y() + (originalV.y() - v.y()) / 2;
+                float newOriginZ = Q.z() + (originalW.z() - w.z()) / 2;
+                Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
+
+                break;
+            }
+
+            case Matrix::Type::ShearX:
+            case Matrix::Type::ShearY:
+            case Matrix::Type::ShearZ: {
+
                 break;
             }
         }

@@ -13,6 +13,8 @@
 #include "Dielectric.hpp"
 #include "Lambertian.hpp"
 #include "DiffuseLight.hpp"
+#include "Metal.hpp"
+#include "Isotropic.hpp"
 
 namespace rtx
 {
@@ -104,26 +106,67 @@ namespace rtx
         }
     }
 
-    bool Scene::registerMaterial(const std::string &mat)
+    bool Scene::registerDielectric(const libconfig::Setting &primitive, const std::string &mat, std::string &matName)
+    {
+        double intensity = 0;
+
+        if (!primitive.exists("intensity")) {
+            std::cerr << "RegisterMaterial: Dielectric: intensity variable not found" << std::endl;
+            return true;
+        }
+        primitive.lookupValue("intensity", intensity);
+        matName = mat + std::to_string(intensity);
+        materialMap[matName] = createMaterial<Dielectric>(intensity);
+        return false;
+    }
+
+    bool Scene::colorBasedMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName)
+    {
+        Color colorVec;
+        double fuzz;
+
+        if (!primitive.exists("color")) {
+            std::cerr << "RegisterMaterial: " << mat << ": color variable not found" << std::endl;
+            return true;
+        }
+        const libconfig::Setting &color = primitive["color"];
+        if (!color.exists("r") || !color.exists("g") || !color.exists("b")) {
+            std::cerr << "RegisterMaterial: " << mat << ": all color components not found" << std::endl;
+            return true;
+        }
+        color.lookupValue("r", colorVec[0]);
+        color.lookupValue("g", colorVec[1]);
+        color.lookupValue("b", colorVec[2]);
+
+        matName = mat + std::to_string(colorVec[0]) + ";"
+                  + std::to_string(colorVec[1]) + ";"
+                  + std::to_string(colorVec[2]);
+        if (mat == "Lambertian")
+            materialMap[matName] = createMaterial<Lambertian>(colorVec);
+        if (mat == "DiffuseLight")
+            materialMap[matName] = createMaterial<DiffuseLight>(colorVec);
+        if (mat == "Isotropic")
+            materialMap[matName] = createMaterial<Isotropic>(colorVec);
+        if (mat == "Metal") {
+            if (!primitive.exists("fuzz")) {
+                std::cerr << "RegisterMaterial: " << mat << ": fuzz variable not found" << std::endl;
+                return true;
+            }
+            primitive.lookupValue("fuzz", fuzz);
+            matName += ";" + std::to_string(fuzz);
+            materialMap[matName] = createMaterial<Metal>(colorVec, fuzz);
+        }
+        return false;
+    }
+
+    bool Scene::registerMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName)
     {
         if (materialMap.find(mat) != materialMap.end())
             return false;
-        if (mat == "glass") {
-            materialMap[mat] = createMaterial<Dielectric>(1.5);
-            return false;
-        }
-        if (mat == "red") {
-            materialMap[mat] = createMaterial<Lambertian>(Color(.65, .05, .05));
-            return false;
-        }
-        if (mat == "yellow") {
-            materialMap[mat] = createMaterial<Lambertian>(Color(1, 1, 0.5));
-            return false;
-        }
-        if (mat == "light") {
-            materialMap[mat] = createMaterial<DiffuseLight>(Color(15, 15, 15));
-            return false;
-        }
+        if (mat == "Dielectric")
+            return registerDielectric(primitive, mat, matName);
+        if (mat == "Lambertian" || "DiffuseLight" || "Metal" || "Isotropic")
+            return colorBasedMaterial(primitive, mat, matName);
         if (mat == "m") {
             materialMap[mat] = createMaterial<Material>();
             return false;
@@ -139,6 +182,7 @@ namespace rtx
         double z = 0;
         double radius = 0;
         std::string mat;
+        std::string matName;
 
         if (!sphere.exists("x") || !sphere.exists("y") || !sphere.exists("z")
             || !sphere.exists("r") || !sphere.exists("material"))
@@ -149,9 +193,9 @@ namespace rtx
         sphere.lookupValue("z", z);
         sphere.lookupValue("r", radius);
         sphere.lookupValue("material", mat);
-        if (registerMaterial(mat))
+        if (registerMaterial(sphere, mat, matName))
             return;
-        world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[mat]));
+        world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[matName]));
     }
 
     void Scene::registerQuad(const libconfig::Setting &quad, Quad::Type type)
@@ -159,7 +203,8 @@ namespace rtx
         double x, y, z = 0;
         Point3 q;
         Vec3 u, v;
-        std::string mat = type == Quad::Type::STANDARD ? "" : "m";
+        std::string mat;
+        std::string matName;
 
         for (auto &element : quad) {
             const std::string name(element.getName());
@@ -183,13 +228,14 @@ namespace rtx
             }
         }
 
-        quad.lookupValue("material", mat);
-        if (registerMaterial(mat))
-            return;
-        if (type == Quad::Type::STANDARD)
-            world.add(createHittable<Quad>(q, u, v, materialMap[mat]));
-        else {
-            lights.add(createHittable<Quad>(q, u, v, materialMap[mat]));
+        if (type == Quad::Type::STANDARD) {
+            quad.lookupValue("material", mat);
+            if (registerMaterial(quad, mat, matName))
+                return;
+            matName = mat == "light" ? mat : matName;
+            world.add(createHittable<Quad>(q, u, v, materialMap[matName]));
+        } else {
+            lights.add(createHittable<Quad>(q, u, v, materialMap["m"]));
             hasLights = true;
         }
     }
