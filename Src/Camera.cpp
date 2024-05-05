@@ -202,6 +202,7 @@ namespace rtx
         pixels[pixelIndex + 3] = 255;
     }
 
+    // TODO: find why using E two times does not work as intended
     void Camera::handleMoving(const Hittable &world, const Hittable &lights)
     {
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
