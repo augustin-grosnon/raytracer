@@ -206,13 +206,14 @@ namespace rtx
     {
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
 
+        window.setFramerateLimit(60);
+
         double scaleX = 1920.0 / imageWidth;
         double scaleY = 1080.0 / imageHeight;
         double scaleFactor = std::min(scaleX, scaleY);
 
         size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
         size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
-
         int posX = (1920 - scaledWidth) / 2;
         int posY = (1080 - scaledHeight) / 2;
 
@@ -223,7 +224,6 @@ namespace rtx
 
         sf::Texture texture;
         texture.create(imageWidth, imageHeight);
-
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
@@ -236,77 +236,96 @@ namespace rtx
                     window.close();
                     saveImageToFile(*pixels);
                 } else if (event.type == sf::Event::KeyPressed) {
-
-                    if (sf::Keyboard::isKeyPressed(sf::Keyboard::E))
-                        rotateMode = !rotateMode;
-
-                    // TODO: fix the issue where clicking E again does not make you able to move
-
-                    if (!rotateMode) {
-                        double moveSpeed = 0.01;
-
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
-                            lookfrom = lookfrom + moveSpeed * (lookat - lookfrom);
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
-                            lookfrom = lookfrom - moveSpeed * (lookat - lookfrom);
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
-                            auto right = Vec3::cross(lookat - lookfrom, vup);
-                            lookfrom = lookfrom - moveSpeed * right;
-                            lookat = lookat - moveSpeed * right;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
-                            auto right = Vec3::cross(lookat - lookfrom, vup);
-                            lookfrom += moveSpeed * right;
-                            lookat += moveSpeed * right;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space)) {
-                            lookfrom += moveSpeed * 1000 * vup;
-                            lookat += moveSpeed * 1000 * vup;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Tab)) {
-                            lookfrom = lookfrom - moveSpeed * 1000 * vup;
-                            lookat = lookat - moveSpeed * 1000 * vup;
-                        }
-                    } else {
-                        double rotateSpeed = 0.5;
-
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
-                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
-                            Vec3 right = Vec3::cross(viewDir, vup);
-                            Vec3 newDir = viewDir.rotate(-rotateSpeed, right);
-                            lookat = lookfrom + newDir;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
-                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
-                            Vec3 right = Vec3::cross(viewDir, vup);
-                            Vec3 newDir = viewDir.rotate(rotateSpeed, right);
-                            lookat = lookfrom + newDir;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
-                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
-                            Vec3 up = Vec3::unitVector(vup);
-                            Vec3 newDir = viewDir.rotate(-rotateSpeed, up);
-                            lookat = lookfrom + newDir;
-                        }
-                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
-                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
-                            Vec3 up = Vec3::unitVector(vup);
-                            Vec3 newDir = viewDir.rotate(rotateSpeed, up);
-                            lookat = lookfrom + newDir;
-                        }
-                    }
+                    handleKeyPress(event, rotateMode);
                 }
             }
+
+            if (!rotateMode)
+                handleMoveKeyEvents();
+            else
+                handleRotateKeyEvents();
 
             initialize();
 
             pixels = renderSfmlPreview(world, lights);
-            texture.update((*pixels).data());
+            texture.update(pixels->data());
 
             window.clear(sf::Color::Black);
             window.draw(sprite);
             window.display();
         }
+    }
+
+    void Camera::handleKeyPress(const sf::Event &event, bool &rotateMode)
+    {
+        if (event.key.code == sf::Keyboard::E)
+            rotateMode = !rotateMode;
+    }
+
+    void Camera::handleMoveKeyEvents()
+    {
+        double moveSpeed = 0.08;
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+            moveInDirection(lookat - lookfrom, moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+            moveInDirection(lookfrom - lookat, moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
+            moveSideways(-moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
+            moveSideways(moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space))
+            moveVertically(moveSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Tab))
+            moveVertically(-moveSpeed);
+    }
+
+    void Camera::handleRotateKeyEvents()
+    {
+        double rotateSpeed = 3.0;
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+            rotateViewVertically(lookat - lookfrom, -rotateSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+            rotateViewVertically(lookat - lookfrom, rotateSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
+            rotateViewHorizontally(vup, -rotateSpeed);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
+            rotateViewHorizontally(vup, rotateSpeed);
+    }
+
+    void Camera::moveInDirection(const Vec3 &direction, double speed)
+    {
+        lookfrom += speed * direction;
+        lookat += speed * direction;
+    }
+
+    void Camera::moveSideways(double speed)
+    {
+        Vec3 right = Vec3::cross(lookat - lookfrom, vup);
+        lookfrom += speed * right;
+        lookat += speed * right;
+    }
+
+    void Camera::moveVertically(double speed)
+    {
+        Vec3 up = Vec3::unitVector(vup);
+        lookfrom += speed * 500 * up;
+        lookat += speed * 500 * up;
+    }
+
+    void Camera::rotateViewVertically(const Vec3 &axis, double angle)
+    {
+        Vec3 viewDir = Point3::unitVector(axis);
+        Vec3 newDir = viewDir.rotate(angle, Vec3::cross(viewDir, vup));
+        lookat = lookfrom + newDir;
+    }
+
+    void Camera::rotateViewHorizontally(const Vec3 &axis, double angle)
+    {
+        Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+        Vec3 newDir = viewDir.rotate(angle, Vec3::unitVector(axis));
+        lookat = lookfrom + newDir;
     }
 
     void Camera::saveImageToFile(const std::vector<sf::Uint8> &pixels)

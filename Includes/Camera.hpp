@@ -83,6 +83,14 @@ namespace rtx
             void setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels);
 
             void handleMoving(const Hittable &world, const Hittable &lights);
+            void handleKeyPress(const sf::Event &event, bool &rotateMode);
+            void handleMoveKeyEvents();
+            void handleRotateKeyEvents();
+            void moveInDirection(const Vec3 &direction, double speed);
+            void moveSideways(double speed);
+            void moveVertically(double speed);
+            void rotateViewVertically(const Vec3 &axis, double angle);
+            void rotateViewHorizontally(const Vec3 &axis, double angle);
     };
 };
 
