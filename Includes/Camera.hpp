@@ -40,7 +40,7 @@ namespace rtx
             bool lowResFilterOn = false;
             double lowResThreshold = 0.0f;
 
-            bool sfmlDisplay = false;
+            std::string sfmlDisplay = "none";
 
             void render(const Hittable &world, const Hittable &lights);
 
@@ -77,6 +77,8 @@ namespace rtx
             void handleSfmlDisplay(const Hittable &world, const Hittable &lights);
             void saveImageToFile(const std::vector<sf::Uint8> &pixels);
             std::unique_ptr<std::vector<sf::Uint8>> renderSfmlPreview(const Hittable &world, const Hittable &lights);
+
+            void handleMoving(const Hittable &world, const Hittable &lights);
     };
 };
 

@@ -42,6 +42,8 @@ namespace rtx
             double length() const;
             double lengthSquared() const;
             bool nearZero() const;
+            Vec3 rotate(double angle, const Vec3 &axis) const;
+
             static Vec3 random();
             static Vec3 random(double min, double max);
 

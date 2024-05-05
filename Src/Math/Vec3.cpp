@@ -106,6 +106,27 @@ namespace rtx
         return (std::fabs(e[0]) < s) && (std::fabs(e[1]) < s) && (std::fabs(e[2]) < s);
     }
 
+    Vec3 Vec3::rotate(double angle, const Vec3 &axis) const
+    {
+        double radians = Math::degreesToRadians(angle);
+        double c = cos(radians);
+        double s = sin(radians);
+        double t = 1.0 - c;
+
+        double x = e[0];
+        double y = e[1];
+        double z = e[2];
+        double u = axis.e[0];
+        double v = axis.e[1];
+        double w = axis.e[2];
+
+        double xNew = (t * u * u + c) * x + (t * u * v - s * w) * y + (t * u * w + s * v) * z;
+        double yNew = (t * u * v + s * w) * x + (t * v * v + c) * y + (t * v * w - s * u) * z;
+        double zNew = (t * u * w - s * v) * x + (t * v * w + s * u) * y + (t * w * w + c) * z;
+
+        return Vec3(xNew, yNew, zNew);
+    }
+
     Vec3 Vec3::random()
     {
         return Vec3(Math::randomDouble(), Math::randomDouble(), Math::randomDouble());

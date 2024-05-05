@@ -16,7 +16,12 @@ namespace rtx
     {
         initialize();
 
-        if (sfmlDisplay) {
+        if (sfmlDisplay == "moving") {
+            handleMoving(world, lights);
+            return;
+        }
+
+        if (sfmlDisplay == "on") {
             handleSfmlDisplay(world, lights);
             return;
         }
@@ -87,6 +92,110 @@ namespace rtx
         }
 
         std::clog << std::endl << "Done." << std::endl;
+    }
+
+    void Camera::handleMoving(const Hittable &world, const Hittable &lights)
+    {
+        sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
+
+        double scaleX = 1920.0 / imageWidth;
+        double scaleY = 1080.0 / imageHeight;
+        double scaleFactor = std::min(scaleX, scaleY);
+
+        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+
+        int posX = (1920 - scaledWidth) / 2;
+        int posY = (1080 - scaledHeight) / 2;
+
+        sf::Sprite sprite;
+        sprite.setPosition(posX, posY);
+
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
+
+        sf::Texture texture;
+        texture.create(imageWidth, imageHeight);
+
+        sprite.setTexture(texture);
+        sprite.setScale(scaleFactor, scaleFactor);
+
+        bool rotateMode = false;
+
+        while (window.isOpen()) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) {
+                    window.close();
+                    saveImageToFile(*pixels);
+                } else if (event.type == sf::Event::KeyPressed) {
+                    double moveSpeed = 0.01;
+
+                    if (!rotateMode) {
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::E))
+                            rotateMode = !rotateMode;
+
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+                            lookfrom = lookfrom + moveSpeed * (lookat - lookfrom);
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+                            lookfrom = lookfrom - moveSpeed * (lookat - lookfrom);
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
+                            auto right = Vec3::cross(lookat - lookfrom, vup);
+                            lookfrom = lookfrom - moveSpeed * right;
+                            lookat = lookat - moveSpeed * right;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
+                            auto right = Vec3::cross(lookat - lookfrom, vup);
+                            lookfrom += moveSpeed * right;
+                            lookat += moveSpeed * right;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space)) {
+                            lookfrom += moveSpeed * 1000 * vup;
+                            lookat += moveSpeed * 1000 * vup;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Tab)) {
+                            lookfrom = lookfrom - moveSpeed * 1000 * vup;
+                            lookat = lookat - moveSpeed * 1000 * vup;
+                        }
+                    } else {
+                        double rotateSpeed = 0.5;
+
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 right = Vec3::cross(viewDir, vup);
+                            Vec3 newDir = viewDir.rotate(-rotateSpeed, right);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 right = Vec3::cross(viewDir, vup);
+                            Vec3 newDir = viewDir.rotate(rotateSpeed, right);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 up = Vec3::unitVector(vup);
+                            Vec3 newDir = viewDir.rotate(-rotateSpeed, up);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 up = Vec3::unitVector(vup);
+                            Vec3 newDir = viewDir.rotate(rotateSpeed, up);
+                            lookat = lookfrom + newDir;
+                        }
+                    }
+                }
+            }
+
+            initialize();
+
+            pixels = renderSfmlPreview(world, lights);
+            texture.update((*pixels).data());
+
+            window.clear(sf::Color::Black);
+            window.draw(sprite);
+            window.display();
+        }
     }
 
     std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
