@@ -260,6 +260,8 @@ namespace rtx
 
         bool rotateMode = false;
 
+        // sf::Clock clock;
+
         while (window.isOpen()) {
             sf::Event event;
             while (window.pollEvent(event)) {
@@ -284,6 +286,10 @@ namespace rtx
             window.clear(sf::Color::Black);
             window.draw(sprite);
             window.display();
+
+            // sf::Time elapsed = clock.restart();
+            // float fps = 1.f / elapsed.asSeconds();
+            // std::cout << "FPS: " << fps << std::endl;
         }
     }
 
