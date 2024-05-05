@@ -178,9 +178,12 @@ namespace rtx
         double g = pixelColor.g();
         double b = pixelColor.b();
 
-        if (r != r) r = 0.0;
-        if (g != g) g = 0.0;
-        if (b != b) b = 0.0;
+        if (r != r)
+            r = 0.0;
+        if (g != g)
+            g = 0.0;
+        if (b != b)
+            b = 0.0;
 
         r = linearToGamma(r);
         g = linearToGamma(g);

@@ -58,6 +58,8 @@ namespace rtx
             adaptativeSupersampling.lookupValue("a", camera.adaptativeSupersamplingOn);
             adaptativeSupersampling.lookupValue("t", camera.adaptativeSupersamplingThreshold);
         }
+
+        image.lookupValue("sfmlDisplay", camera.sfmlDisplay);
     }
 
     void Scene::registerCamera(const libconfig::Setting &cameraLib)
