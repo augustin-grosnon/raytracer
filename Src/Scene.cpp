@@ -34,6 +34,8 @@ namespace rtx
             registerCamera(element);
         if (name == "primitives")
             registerPrimitives(element);
+        if (name == "subscenes")
+            registerSubscenes(element);
     }
 
     void Scene::parseElementType(const libconfig::Setting &element)

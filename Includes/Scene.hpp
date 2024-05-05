@@ -12,6 +12,7 @@
     #include <array>
     #include <memory>
     #include <unordered_map>
+    #include <filesystem>
 
 namespace rtx
 {
@@ -47,6 +48,8 @@ namespace rtx
         bool registerMaterial(const std::string &mat);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+
+        void registerSubscenes(const libconfig::Setting &setting);
     };
 };
 

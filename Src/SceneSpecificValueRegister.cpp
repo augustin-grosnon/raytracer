@@ -14,6 +14,8 @@
 #include "Lambertian.hpp"
 #include "DiffuseLight.hpp"
 
+namespace fs = std::filesystem;
+
 namespace rtx
 {
     void Scene::registerImage(const libconfig::Setting &image)
@@ -100,6 +102,32 @@ namespace rtx
                     registerQuad(element[i], Quad::Type::STANDARD);
                 if (name == "lights")
                     registerQuad(element[i], Quad::Type::LIGHT);
+            }
+        }
+    }
+
+    void Scene::registerSubscenes(const libconfig::Setting &setting)
+    {
+        for (int i = 0; i < setting.getLength(); ++i) {
+            const libconfig::Setting &subscenePath = setting[i];
+            std::string subsceneFilepath;
+            if (subscenePath.lookupValue("file", subsceneFilepath)) {
+                if (fs::exists(subsceneFilepath)) {
+                    libconfig::Config subsceneConfig;
+                    try {
+                        subsceneConfig.readFile(subsceneFilepath.c_str());
+                        const libconfig::Setting &primitivesSetting = subsceneConfig.lookup("primitives");
+                        registerPrimitives(primitivesSetting);
+                    } catch (const libconfig::FileIOException &exception) {
+                        std::cerr << "Couldn't open subscene file: " << subsceneFilepath << std::endl;
+                    } catch (const libconfig::ParseException &exception) {
+                        std::cerr << "Couldn't parse subscene file: " <<
+                            exception.getFile() << ":" << exception.getLine() << " - " <<
+                            exception.getError() << std::endl;
+                    }
+                } else {
+                    std::cerr << "Subscene file not found: " << subsceneFilepath << std::endl;
+                }
             }
         }
     }
