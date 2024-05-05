@@ -16,6 +16,16 @@ namespace rtx
     {
         initialize();
 
+        if (sfmlDisplay == "moving") {
+            handleMoving(world, lights);
+            return;
+        }
+
+        if (sfmlDisplay == "on") {
+            handleSfmlDisplay(world, lights);
+            return;
+        }
+
         std::cout << "P3\n" << imageWidth << ' ' << imageHeight << "\n255\n";
 
         const size_t numThreads = std::thread::hardware_concurrency();
@@ -35,10 +45,10 @@ namespace rtx
                 for (size_t i = 0; i < imageWidth; ++i) {
                     Color pixelColor(0, 0, 0);
 
-                    int samples = samplesPerPixel;
+                    std::pair<int, double> samples(samplesPerPixel, pixelSamplesScale);
                     if (adaptativeSupersamplingOn)
                         samples = determineSampleCount(world, lights, i, j);
-                    int sqrtSam = int(sqrt(samples));
+                    int sqrtSam = int(sqrt(samples.first));
 
                     for (int sJ = 0; sJ < sqrtSam; ++sJ) {
                         for (int sI = 0; sI < sqrtSam; ++sI) {
@@ -46,6 +56,8 @@ namespace rtx
                             pixelColor += rayColor(r, maxDepth, world, lights);
                         }
                     }
+
+                    pixelColor *= samples.second;
 
                     threadPixelBuffer[threadIndex][j * imageWidth + i] = pixelColor;
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
@@ -82,12 +94,275 @@ namespace rtx
         std::clog << std::endl << "Done." << std::endl;
     }
 
+    void Camera::handleMoving(const Hittable &world, const Hittable &lights)
+    {
+        sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
+
+        double scaleX = 1920.0 / imageWidth;
+        double scaleY = 1080.0 / imageHeight;
+        double scaleFactor = std::min(scaleX, scaleY);
+
+        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+
+        int posX = (1920 - scaledWidth) / 2;
+        int posY = (1080 - scaledHeight) / 2;
+
+        sf::Sprite sprite;
+        sprite.setPosition(posX, posY);
+
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
+
+        sf::Texture texture;
+        texture.create(imageWidth, imageHeight);
+
+        sprite.setTexture(texture);
+        sprite.setScale(scaleFactor, scaleFactor);
+
+        bool rotateMode = false;
+
+        while (window.isOpen()) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) {
+                    window.close();
+                    saveImageToFile(*pixels);
+                } else if (event.type == sf::Event::KeyPressed) {
+                    double moveSpeed = 0.01;
+
+                    if (!rotateMode) {
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::E))
+                            rotateMode = !rotateMode;
+
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+                            lookfrom = lookfrom + moveSpeed * (lookat - lookfrom);
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+                            lookfrom = lookfrom - moveSpeed * (lookat - lookfrom);
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
+                            auto right = Vec3::cross(lookat - lookfrom, vup);
+                            lookfrom = lookfrom - moveSpeed * right;
+                            lookat = lookat - moveSpeed * right;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
+                            auto right = Vec3::cross(lookat - lookfrom, vup);
+                            lookfrom += moveSpeed * right;
+                            lookat += moveSpeed * right;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space)) {
+                            lookfrom += moveSpeed * 1000 * vup;
+                            lookat += moveSpeed * 1000 * vup;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Tab)) {
+                            lookfrom = lookfrom - moveSpeed * 1000 * vup;
+                            lookat = lookat - moveSpeed * 1000 * vup;
+                        }
+                    } else {
+                        double rotateSpeed = 0.5;
+
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 right = Vec3::cross(viewDir, vup);
+                            Vec3 newDir = viewDir.rotate(-rotateSpeed, right);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 right = Vec3::cross(viewDir, vup);
+                            Vec3 newDir = viewDir.rotate(rotateSpeed, right);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 up = Vec3::unitVector(vup);
+                            Vec3 newDir = viewDir.rotate(-rotateSpeed, up);
+                            lookat = lookfrom + newDir;
+                        }
+                        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left)) {
+                            Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+                            Vec3 up = Vec3::unitVector(vup);
+                            Vec3 newDir = viewDir.rotate(rotateSpeed, up);
+                            lookat = lookfrom + newDir;
+                        }
+                    }
+                }
+            }
+
+            initialize();
+
+            pixels = renderSfmlPreview(world, lights);
+            texture.update((*pixels).data());
+
+            window.clear(sf::Color::Black);
+            window.draw(sprite);
+            window.display();
+        }
+    }
+
+    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
+    {
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
+
+        for (size_t nextPixelIndex = 0; nextPixelIndex < imageWidth * imageHeight; ++nextPixelIndex) {
+            size_t i = nextPixelIndex % imageWidth;
+            size_t j = nextPixelIndex / imageWidth;
+
+            Color pixelColor(0, 0, 0);
+
+            std::pair<int, double> samples = std::pair<int, double>(1, 1.0);
+            int sqrtSam = int(sqrt(samples.first));
+
+            for (int sJ = 0; sJ < sqrtSam; ++sJ) {
+                for (int sI = 0; sI < sqrtSam; ++sI) {
+                    Ray r = getRay(i, j, sI, sJ);
+                    pixelColor += rayColor(r, maxDepth, world, lights);
+                }
+            }
+
+            pixelColor *= samples.second;
+
+            size_t pixelIndex = (j * imageWidth + i) * 4;
+
+            double r = pixelColor.r();
+            double g = pixelColor.g();
+            double b = pixelColor.b();
+
+            if (r != r)
+                r = 0.0;
+            if (g != g)
+                g = 0.0;
+            if (b != b)
+                b = 0.0;
+
+            r = Color::linearToGamma(r);
+            g = Color::linearToGamma(g);
+            b = Color::linearToGamma(b);
+
+            static const Interval intensity(0.000, 0.999);
+
+            int rbyte = int(256 * intensity.clamp(r));
+            int gbyte = int(256 * intensity.clamp(g));
+            int bbyte = int(256 * intensity.clamp(b));
+
+            (*pixels)[pixelIndex] = rbyte;
+            (*pixels)[pixelIndex + 1] = gbyte;
+            (*pixels)[pixelIndex + 2] = bbyte;
+            (*pixels)[pixelIndex + 3] = 255;
+        }
+        return pixels;
+    }
+
+    void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
+    {
+        sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
+
+        double scaleX = 1920.0 / imageWidth;
+        double scaleY = 1080.0 / imageHeight;
+        double scaleFactor = std::min(scaleX, scaleY);
+
+        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+
+        int posX = (1920 - scaledWidth) / 2;
+        int posY = (1080 - scaledHeight) / 2;
+
+        sf::Sprite sprite;
+        sprite.setPosition(posX, posY);
+
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
+
+        size_t nextPixelIndex = 0;
+
+        sf::Texture texture;
+        texture.create(imageWidth, imageHeight);
+
+        sprite.setTexture(texture);
+        sprite.setScale(scaleFactor, scaleFactor);
+
+        while (window.isOpen()) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) {
+                    window.close();
+                    saveImageToFile(*pixels);
+                }
+            }
+
+            if (nextPixelIndex < imageWidth * imageHeight) {
+                size_t i = nextPixelIndex % imageWidth;
+                size_t j = nextPixelIndex / imageWidth;
+
+                Color pixelColor(0, 0, 0);
+
+                std::pair<int, double> samples = std::pair<int, double>(samplesPerPixel, pixelSamplesScale);
+                if (adaptativeSupersamplingOn)
+                    samples = determineSampleCount(world, lights, i, j);
+                int sqrtSam = int(sqrt(samples.first));
+
+                for (int sJ = 0; sJ < sqrtSam; ++sJ) {
+                    for (int sI = 0; sI < sqrtSam; ++sI) {
+                        Ray r = getRay(i, j, sI, sJ);
+                        pixelColor += rayColor(r, maxDepth, world, lights);
+                    }
+                }
+
+                pixelColor *= samples.second;
+
+                size_t pixelIndex = (j * imageWidth + i) * 4;
+
+                double r = pixelColor.r();
+                double g = pixelColor.g();
+                double b = pixelColor.b();
+
+                if (r != r)
+                    r = 0.0;
+                if (g != g)
+                    g = 0.0;
+                if (b != b)
+                    b = 0.0;
+
+                r = Color::linearToGamma(r);
+                g = Color::linearToGamma(g);
+                b = Color::linearToGamma(b);
+
+                static const Interval intensity(0.000, 0.999);
+
+                int rbyte = int(256 * intensity.clamp(r));
+                int gbyte = int(256 * intensity.clamp(g));
+                int bbyte = int(256 * intensity.clamp(b));
+
+                (*pixels)[pixelIndex] = rbyte;
+                (*pixels)[pixelIndex + 1] = gbyte;
+                (*pixels)[pixelIndex + 2] = bbyte;
+                (*pixels)[pixelIndex + 3] = 255;
+
+                ++nextPixelIndex;
+            }
+
+            texture.update((*pixels).data());
+
+            window.clear(sf::Color::Black);
+            window.draw(sprite);
+            window.display();
+        }
+    }
+
+    void Camera::saveImageToFile(const std::vector<sf::Uint8> &pixels)
+    {
+        sf::Image image;
+        image.create(imageWidth, imageHeight, pixels.data());
+
+        if (image.saveToFile("image.png"))
+            std::cout << "Image saved to file: image.png" << std::endl;
+        else
+            std::cerr << "Failed to save image to file" << std::endl;
+    }
+
     void Camera::display(const std::vector<rtx::Color> &combinedPixelBuffer) const
     {
         for (size_t j = 0; j < imageHeight; ++j) {
             for (size_t i = 0; i < imageWidth; ++i) {
                 const Color &pixelColor = combinedPixelBuffer[j * imageWidth + i];
-                Color::writeColor(std::cout, pixelSamplesScale * pixelColor);
+                Color::writeColor(std::cout, pixelColor);
             }
         }
     }
@@ -129,7 +404,7 @@ namespace rtx
         for (size_t j = 0; j < imageHeight; ++j) {
             for (size_t i = 0; i < imageWidth; ++i) {
                 const Color &pixelColor = smoothedPixelBuffer[j * imageWidth + i];
-                Color::writeColor(std::cout, pixelSamplesScale * pixelColor);
+                Color::writeColor(std::cout, pixelColor);
             }
         }
     }
@@ -142,7 +417,7 @@ namespace rtx
         return std::sqrt(dr * dr + dg * dg + db * db);
     }
 
-    int Camera::determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const
+    std::pair<int, double> Camera::determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const
     {
         const double threshold = adaptativeSupersamplingThreshold;
 
@@ -157,7 +432,13 @@ namespace rtx
             }
         }
 
-        return (pixelContrast <= threshold) ? samplesPerPixel / 4 : samplesPerPixel;
+        int reducedSampleCount = 8;
+        int reducedSampleTotal = samplesPerPixel / reducedSampleCount;
+        double reducedScale = 1.0 / reducedSampleTotal;
+
+        return (pixelContrast <= threshold) ?
+            std::pair<int, double>(reducedSampleTotal, reducedScale)
+            : std::pair<int, double>(samplesPerPixel, pixelSamplesScale);
     }
 
     void Camera::initialize()

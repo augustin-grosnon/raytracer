@@ -13,6 +13,8 @@
     #include <thread>
     #include <sstream>
     #include <iomanip>
+    #include <SFML/Graphics.hpp>
+    #include <algorithm>
 
 namespace rtx
 {
@@ -37,6 +39,8 @@ namespace rtx
 
             bool lowResFilterOn = false;
             double lowResThreshold = 0.0f;
+
+            std::string sfmlDisplay = "none";
 
             void render(const Hittable &world, const Hittable &lights);
 
@@ -65,10 +69,16 @@ namespace rtx
             Color rayColor(const Ray &r, int depth, const Hittable &world, const Hittable &lights) const;
             void displayProgressBar(std::atomic_ulong &pixelsProcessed);
 
-            int determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const;
-            void display(const std::vector<rtx::Color> &combinedPixelBuffer) const;
-            void displayLowRes(const std::vector<rtx::Color> &combinedPixelBuffer) const;
+            std::pair<int, double> determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const;
+            void display(const std::vector<Color> &combinedPixelBuffer) const;
+            void displayLowRes(const std::vector<Color> &combinedPixelBuffer) const;
             double colorDistance(const Color& c1, const Color& c2) const;
+
+            void handleSfmlDisplay(const Hittable &world, const Hittable &lights);
+            void saveImageToFile(const std::vector<sf::Uint8> &pixels);
+            std::unique_ptr<std::vector<sf::Uint8>> renderSfmlPreview(const Hittable &world, const Hittable &lights);
+
+            void handleMoving(const Hittable &world, const Hittable &lights);
     };
 };
 

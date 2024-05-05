@@ -12,6 +12,7 @@
     #include <array>
     #include <memory>
     #include <unordered_map>
+    #include <filesystem>
 
 namespace rtx
 {
@@ -51,6 +52,8 @@ namespace rtx
         void registerPrimitives(const libconfig::Setting &primitives);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+
+        void registerSubscenes(const libconfig::Setting &setting);
     };
 };
 
