@@ -62,6 +62,26 @@ namespace rtx
         }
 
         image.lookupValue("sfmlDisplay", camera.sfmlDisplay);
+
+        if (image.exists("sfmlKeys")) {
+            const libconfig::Setting &sfmlKeys = image["sfmlKeys"];
+
+            if (sfmlKeys.exists("front") && sfmlKeys.exists("back") && sfmlKeys.exists("left") && sfmlKeys.exists("right")) {
+                std::string front = sfmlKeys.lookup("front");
+                std::string back = sfmlKeys.lookup("back");
+                std::string left = sfmlKeys.lookup("left");
+                std::string right = sfmlKeys.lookup("right");
+
+                if (availableSfmlKeys.contains(front))
+                    camera.sfmlKeys[0] = availableSfmlKeys[front];
+                if (availableSfmlKeys.contains(back))
+                    camera.sfmlKeys[1] = availableSfmlKeys[back];
+                if (availableSfmlKeys.contains(left))
+                    camera.sfmlKeys[2] = availableSfmlKeys[left];
+                if (availableSfmlKeys.contains(right))
+                    camera.sfmlKeys[3] = availableSfmlKeys[right];
+            }
+        }
     }
 
     void Scene::registerCamera(const libconfig::Setting &cameraLib)

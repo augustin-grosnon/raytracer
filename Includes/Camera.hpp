@@ -15,6 +15,7 @@
     #include <iomanip>
     #include <SFML/Graphics.hpp>
     #include <algorithm>
+    #include <array>
 
 namespace rtx
 {
@@ -41,6 +42,7 @@ namespace rtx
             double lowResThreshold = 0.0f;
 
             std::string sfmlDisplay = "none";
+            std::array<sf::Keyboard::Key, 4> sfmlKeys;
 
             void render(const Hittable &world, const Hittable &lights);
 
@@ -58,6 +60,7 @@ namespace rtx
             Vec3 w;
             Vec3 defocusDiskU;
             Vec3 defocusDiskV;
+            bool alreadyRotated = false;
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;
@@ -83,7 +86,6 @@ namespace rtx
             void setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels);
 
             void handleMoving(const Hittable &world, const Hittable &lights);
-            void handleKeyPress(const sf::Event &event, bool &rotateMode);
             void handleMoveKeyEvents();
             void handleRotateKeyEvents();
             void moveInDirection(const Vec3 &direction, double speed);

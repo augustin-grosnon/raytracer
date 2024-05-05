@@ -15,7 +15,16 @@ namespace rtx
 {
     Scene::Scene()
         : hasLights(false)
-    {}
+    {
+        availableSfmlKeys["o"] = sf::Keyboard::Key::O;
+        availableSfmlKeys["e"] = sf::Keyboard::Key::E;
+        availableSfmlKeys["u"] = sf::Keyboard::Key::U;
+        availableSfmlKeys["i"] = sf::Keyboard::Key::I;
+        availableSfmlKeys["z"] = sf::Keyboard::Key::Z;
+        availableSfmlKeys["q"] = sf::Keyboard::Key::Q;
+        availableSfmlKeys["s"] = sf::Keyboard::Key::S;
+        availableSfmlKeys["d"] = sf::Keyboard::Key::D;
+    }
 
     Scene::~Scene() {}
 

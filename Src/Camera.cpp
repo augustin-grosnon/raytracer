@@ -258,8 +258,6 @@ namespace rtx
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
-        bool rotateMode = false;
-
         // sf::Clock clock;
 
         while (window.isOpen()) {
@@ -268,15 +266,11 @@ namespace rtx
                 if (event.type == sf::Event::Closed) {
                     window.close();
                     saveImageToFile(*pixels);
-                } else if (event.type == sf::Event::KeyPressed) {
-                    handleKeyPress(event, rotateMode);
                 }
             }
 
-            if (!rotateMode)
-                handleMoveKeyEvents();
-            else
-                handleRotateKeyEvents();
+            handleMoveKeyEvents();
+            handleRotateKeyEvents();
 
             initialize();
 
@@ -293,33 +287,27 @@ namespace rtx
         }
     }
 
-    void Camera::handleKeyPress(const sf::Event &event, bool &rotateMode)
-    {
-        if (event.key.code == sf::Keyboard::E)
-            rotateMode = !rotateMode;
-    }
-
     void Camera::handleMoveKeyEvents()
     {
         double moveSpeed = 0.08;
 
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+        if (sf::Keyboard::isKeyPressed(sfmlKeys[0]))
             moveInDirection(lookat - lookfrom, moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
-            moveInDirection(lookfrom - lookat, moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
+        if (sf::Keyboard::isKeyPressed(sfmlKeys[1]))
+            moveInDirection(lookfrom - lookat, moveSpeed / 2);
+        if (sf::Keyboard::isKeyPressed(sfmlKeys[2]))
             moveSideways(-moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
+        if (sf::Keyboard::isKeyPressed(sfmlKeys[3]))
             moveSideways(moveSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space))
             moveVertically(moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Tab))
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::LControl))
             moveVertically(-moveSpeed);
     }
 
     void Camera::handleRotateKeyEvents()
     {
-        double rotateSpeed = 3.0;
+        double rotateSpeed = 2.0;
 
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
             rotateViewVertically(lookat - lookfrom, -rotateSpeed);
@@ -333,26 +321,27 @@ namespace rtx
 
     void Camera::moveInDirection(const Vec3 &direction, double speed)
     {
-        lookfrom += speed * direction;
-        lookat += speed * direction;
+        lookfrom += speed * std::max(alreadyRotated * 1000, 1) * direction;
+        lookat += speed * std::max(alreadyRotated * 1000, 1) * direction;
     }
 
     void Camera::moveSideways(double speed)
     {
         Vec3 right = Vec3::cross(lookat - lookfrom, vup);
-        lookfrom += speed * right;
-        lookat += speed * right;
+        lookfrom += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
+        lookat += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
     }
 
     void Camera::moveVertically(double speed)
     {
         Vec3 up = Vec3::unitVector(vup);
-        lookfrom += speed * 500 * up;
-        lookat += speed * 500 * up;
+        lookfrom += speed / 4 * 1000 * up;
+        lookat += speed / 4 * 1000 * up;
     }
 
     void Camera::rotateViewVertically(const Vec3 &axis, double angle)
     {
+        alreadyRotated = true;
         Vec3 viewDir = Point3::unitVector(axis);
         Vec3 newDir = viewDir.rotate(angle, Vec3::cross(viewDir, vup));
         lookat = lookfrom + newDir;
@@ -360,6 +349,7 @@ namespace rtx
 
     void Camera::rotateViewHorizontally(const Vec3 &axis, double angle)
     {
+        alreadyRotated = true;
         Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
         Vec3 newDir = viewDir.rotate(angle, Vec3::unitVector(axis));
         lookat = lookfrom + newDir;

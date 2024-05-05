@@ -13,6 +13,7 @@
     #include <memory>
     #include <unordered_map>
     #include <filesystem>
+    #include <SFML/Graphics.hpp>
 
 namespace rtx
 {
@@ -35,6 +36,7 @@ namespace rtx
         HittableList world;
         HittableList lights;
         bool hasLights;
+        std::unordered_map<std::string, sf::Keyboard::Key> availableSfmlKeys;
 
         std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
 
