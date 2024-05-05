@@ -99,7 +99,7 @@ namespace rtx
 
             Color pixelColor(0, 0, 0);
 
-            std::pair<int, double> samples = std::pair<int, double>(1, 1.0 / 10);
+            std::pair<int, double> samples = std::pair<int, double>(1, 1.0);
             int sqrtSam = int(sqrt(samples.first));
 
             for (int sJ = 0; sJ < sqrtSam; ++sJ) {
