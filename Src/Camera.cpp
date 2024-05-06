@@ -294,10 +294,31 @@ namespace rtx
                     window.close();
                     saveImageToFile(*pixels);
                 }
+                if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Key::Tab) {
+
+                    Point3 savedLookfrom = lookfrom;
+                    Point3 savedLookat = lookat;
+                    Vec3 savedVup = vup;
+
+                    if (!Scene::getInstance().parse()) {
+                        std::cerr << "no lights in updated config file" << std::endl;
+                        window.close();
+                        break;
+                    }
+
+                    lookfrom = savedLookfrom;
+                    lookat = savedLookat;
+                    vup = savedVup;
+
+                    alreadyRotated = false;
+                    moved = true;
+                }
             }
 
-            handleMoveKeyEvents();
-            handleRotateKeyEvents();
+            if (window.hasFocus()) {
+                handleMoveKeyEvents();
+                handleRotateKeyEvents();
+            }
 
             initialize();
 
