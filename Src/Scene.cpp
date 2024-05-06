@@ -92,15 +92,27 @@ namespace rtx
         }
     }
 
-    bool Scene::parse()
+    void Scene::parse()
     {
         if (!fileName.size())
-            return false;
+            return;
+
+        HittableList tempWorld = world;
+        HittableList tempLights = lights;
+
         world = HittableList();
         lights = HittableList();
+
         hasLights = false;
         parse(fileName);
-        return hasLights;
+
+        if (!hasLights) {
+            std::cerr << "no light in newly loaded scene" << std::endl;
+            // ! do not throw, we want to inform but to keep it running
+
+            world = tempWorld;
+            lights = tempLights;
+        }
     }
 
     bool Scene::parse(const std::string &sceneFilepath)

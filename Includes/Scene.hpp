@@ -25,7 +25,7 @@ namespace rtx
         static Scene &getInstance();
 
         bool parse(const std::string &sceneFilepath);
-        bool parse();
+        void parse();
         void render();
 
         Camera &getCamera() { return camera; }

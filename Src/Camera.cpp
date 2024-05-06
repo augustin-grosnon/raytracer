@@ -206,11 +206,7 @@ namespace rtx
                         if (thread.joinable())
                             thread.join();
 
-                    if (!Scene::getInstance().parse()) {
-                        std::cerr << "no lights in updated config file" << std::endl;
-                        window.close();
-                        break;
-                    }
+                    Scene::getInstance().parse();
 
                     nextPixelIndex = 0;
                     threadsRunning = true;
@@ -300,17 +296,12 @@ namespace rtx
                     Point3 savedLookat = lookat;
                     Vec3 savedVup = vup;
 
-                    if (!Scene::getInstance().parse()) {
-                        std::cerr << "no lights in updated config file" << std::endl;
-                        window.close();
-                        break;
-                    }
+                    Scene::getInstance().parse();
 
                     lookfrom = savedLookfrom;
                     lookat = savedLookat;
                     vup = savedVup;
 
-                    alreadyRotated = false;
                     moved = true;
                 }
             }
