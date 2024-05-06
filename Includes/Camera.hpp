@@ -65,6 +65,7 @@ namespace rtx
             Point3 baseLookfrom;
             Point3 baseLookat;
             Vec3 baseVup;
+            std::atomic<bool> threadsRunning = false;
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;
@@ -86,7 +87,7 @@ namespace rtx
 
             void handleSfmlDisplay(const Hittable &world, const Hittable &lights);
             void saveImageToFile(const std::vector<sf::Uint8> &pixels);
-            std::unique_ptr<std::vector<sf::Uint8>> renderSfmlPreview(const Hittable &world, const Hittable &lights);
+            std::unique_ptr<std::vector<sf::Uint8>> renderSfmlPreview(const Hittable &world, const Hittable &lights, bool lowRes = false);
             void setColorToPixels(const Color& color, size_t pixelIndex, std::vector<sf::Uint8> &pixels);
 
             void handleMoving(const Hittable &world, const Hittable &lights);

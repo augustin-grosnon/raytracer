@@ -35,7 +35,7 @@ int main(int argc, char **argv)
         return 84;
     }
 
-    rtx::Scene scene;
+    rtx::Scene &scene = rtx::Scene::getInstance();
 
     if (scene.parse(argv[1]))
         return 84;

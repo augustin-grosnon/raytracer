@@ -9,6 +9,7 @@
 #include "ScatterRecord.hpp"
 #include "HittablePdf.hpp"
 #include "MixturePdf.hpp"
+#include "Scene.hpp"
 
 namespace rtx
 {
@@ -108,7 +109,7 @@ namespace rtx
         return pixelColor * samples.second;
     }
 
-    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights)
+    std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights, bool lowRes)
     {
         // ? denoise -> remove antialiasing for fast render
 
@@ -127,7 +128,7 @@ namespace rtx
 
                 for (size_t i = 0; i < imageWidth; ++i) {
                     size_t pixelIndex = (j * imageWidth + i) * 4;
-                    Color pixelColor = renderPixel(i, j, world, lights, samplesPerPixel, true);
+                    Color pixelColor = renderPixel(i, j, world, lights, lowRes ? 1 :samplesPerPixel, !lowRes);
                     setColorToPixels(pixelColor, pixelIndex, *pixels);
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
                 }
@@ -163,7 +164,7 @@ namespace rtx
         sf::Sprite sprite;
         sprite.setPosition(posX, posY);
 
-        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights, true);
 
         sf::Texture texture;
         texture.create(imageWidth, imageHeight);
@@ -171,16 +172,19 @@ namespace rtx
         sprite.setScale(scaleFactor, scaleFactor);
 
         std::atomic<size_t> nextPixelIndex(0);
-        std::vector<std::thread> threads(numThreads);
+        std::vector<std::thread> threads = std::vector<std::thread>(numThreads);
+
+        threadsRunning = true;
 
         auto renderPixels = [&](size_t threadId) {
-            while (true) {
+            while (threadsRunning) {
                 size_t i = nextPixelIndex.fetch_add(1);
                 if (i >= imageWidth * imageHeight)
                     break;
 
                 size_t j = i / imageWidth;
                 size_t pixelIndex = (j * imageWidth + i % imageWidth) * 4;
+
                 setColorToPixels(renderPixel(i % imageWidth, j, world, lights, samplesPerPixel), pixelIndex, *pixels);
             }
         };
@@ -190,10 +194,29 @@ namespace rtx
 
         while (window.isOpen()) {
             sf::Event event;
+
             while (window.pollEvent(event)) {
                 if (event.type == sf::Event::Closed) {
+                    threadsRunning = false;
                     window.close();
                     saveImageToFile(*pixels);
+                }
+                if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Key::R) {
+                    for (auto &thread : threads)
+                        if (thread.joinable())
+                            thread.join();
+
+                    if (!Scene::getInstance().parse()) {
+                        std::cerr << "no lights in updated config file" << std::endl;
+                        window.close();
+                        break;
+                    }
+
+                    nextPixelIndex = 0;
+                    threadsRunning = true;
+
+                    for (size_t t = 0; t < numThreads; ++t)
+                        threads[t] = std::thread(renderPixels, t);
                 }
             }
 

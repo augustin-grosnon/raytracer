@@ -13,6 +13,13 @@
 
 namespace rtx
 {
+    Scene &Scene::getInstance()
+    {
+        static Scene instance;
+
+        return instance;
+    }
+
     Scene::Scene()
         : hasLights(false)
     {
@@ -85,8 +92,20 @@ namespace rtx
         }
     }
 
+    bool Scene::parse()
+    {
+        if (!fileName.size())
+            return false;
+        world = HittableList();
+        lights = HittableList();
+        hasLights = false;
+        parse(fileName);
+        return hasLights;
+    }
+
     bool Scene::parse(const std::string &sceneFilepath)
     {
+        fileName = sceneFilepath;
         try {
             cfg.readFile(sceneFilepath.c_str());
         } catch (const libconfig::FileIOException &exception) {

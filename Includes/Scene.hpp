@@ -14,15 +14,18 @@
     #include <unordered_map>
     #include <filesystem>
     #include <SFML/Graphics.hpp>
+    #include "Quad.hpp"
 
 namespace rtx
 {
     class Scene {
     public:
-        Scene();
         ~Scene();
 
+        static Scene &getInstance();
+
         bool parse(const std::string &sceneFilepath);
+        bool parse();
         void render();
 
         Camera &getCamera() { return camera; }
@@ -31,6 +34,7 @@ namespace rtx
         bool getHasLights() const;
 
     private:
+        Scene();
         libconfig::Config cfg;
         Camera camera;
         HittableList world;
@@ -39,6 +43,7 @@ namespace rtx
         std::unordered_map<std::string, sf::Keyboard::Key> availableSfmlKeys;
 
         std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
+        std::string fileName;
 
         void parseRecursive(const libconfig::Setting &root);
         void parseElementType(const libconfig::Setting &element);
