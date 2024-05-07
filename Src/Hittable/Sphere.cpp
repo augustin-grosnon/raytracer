@@ -115,11 +115,9 @@ namespace rtx
 
     std::shared_ptr<Hittable> Sphere::applyTransformation(const Matrix &matrix)
     {
-        center1 = center1 * matrix;
-
         switch (matrix.getType()) {
             case Matrix::Type::Translation: {
-                //spherePtr->center1 = center1 * matrix;
+                center1 = center1 * matrix;
                 Vec3 offset(matrix.data[3][0], matrix.data[3][1], matrix.data[3][2]);
                 bbox = bbox + offset;
                 break;
@@ -141,6 +139,8 @@ namespace rtx
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
+                std::clog << "shear matrix test = " << std::endl << matrix << std::endl;
+
                 center1 = center1 * matrix;
                 break;
             }

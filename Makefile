@@ -6,8 +6,21 @@
 ##
 
 SRC	=	Src/main.cpp \
-		Src/Scene.cpp \
-		Src/SceneSpecificValueRegister.cpp \
+		Src/Parsing/Scene.cpp \
+		Src/Parsing/Image.cpp \
+		Src/Parsing/Camera.cpp \
+		Src/Parsing/Subscenes.cpp \
+		Src/Parsing/Materials/Materials.cpp \
+		Src/Parsing/Materials/Dielectric.cpp \
+		Src/Parsing/Materials/ColorBased.cpp \
+		Src/Parsing/Primitives/Primitives.cpp \
+		Src/Parsing/Primitives/Sphere.cpp \
+		Src/Parsing/Primitives/Quad.cpp \
+		Src/Parsing/Matrices/Matrix.cpp \
+		Src/Parsing/Matrices/TranslationMatrix.cpp \
+		Src/Parsing/Matrices/RotationMatrix.cpp \
+		Src/Parsing/Matrices/ScaleMatrix.cpp \
+		Src/Parsing/Matrices/ShearMatrix.cpp \
 		Src/Math/Math.cpp \
 		Src/Math/Vec3.cpp \
 		Src/Math/Point3.cpp \
