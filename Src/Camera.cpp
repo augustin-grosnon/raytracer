@@ -148,7 +148,7 @@ namespace rtx
         static std::filesystem::file_time_type lastCheckedTime;
         static bool firstTime = true;
 
-        std::filesystem::path filePath = "scenes/sfmlConfig.cfg";
+        std::filesystem::path filePath = Scene::getInstance().getFileName();
 
         if (!std::filesystem::exists(filePath))
             return true;
@@ -329,7 +329,6 @@ namespace rtx
                     saveImageToFile(*pixels);
                 }
                 if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Key::Tab) {
-
                     Point3 savedLookfrom = lookfrom;
                     Point3 savedLookat = lookat;
                     Vec3 savedVup = vup;
@@ -342,6 +341,20 @@ namespace rtx
 
                     moved = true;
                 }
+            }
+
+            if (automaticReload && checkReload()) {
+                Point3 savedLookfrom = lookfrom;
+                Point3 savedLookat = lookat;
+                Vec3 savedVup = vup;
+
+                Scene::getInstance().parse();
+
+                lookfrom = savedLookfrom;
+                lookat = savedLookat;
+                vup = savedVup;
+
+                moved = true;
             }
 
             if (window.hasFocus()) {

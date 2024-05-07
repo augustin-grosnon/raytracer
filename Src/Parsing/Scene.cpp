@@ -92,6 +92,11 @@ namespace rtx
         }
     }
 
+    std::string Scene::getFileName() const
+    {
+        return fileName;
+    }
+
     void Scene::parse()
     {
         if (!fileName.size())
