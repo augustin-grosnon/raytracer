@@ -16,6 +16,7 @@
     #include <SFML/Graphics.hpp>
     #include <algorithm>
     #include <array>
+    #include <IPlugin.hpp>
 
 namespace rtx
 {
@@ -38,13 +39,12 @@ namespace rtx
             bool adaptativeSupersamplingOn = false;
             double adaptativeSupersamplingThreshold = 0.0f;
 
-            bool lowResFilterOn = false;
-            double lowResThreshold = 0.0f;
-
             std::string sfmlDisplay = "none";
             std::array<sf::Keyboard::Key, 4> sfmlKeys;
 
             void render(const Hittable &world, const Hittable &lights);
+
+            std::vector<std::pair<std::unique_ptr<IPlugin>, double>> filterPlugins;
 
         private:
             size_t imageHeight;

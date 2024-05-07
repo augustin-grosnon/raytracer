@@ -78,14 +78,10 @@ namespace rtx
             for (size_t i = 0; i < imageWidth * imageHeight; ++i)
                 combinedPixelBuffer[i] += threadPixelBuffer[t][i];
 
-        switch (lowResFilterOn) {
-            case true:
-                displayLowRes(combinedPixelBuffer);
-                break;
-            default:
-                display(combinedPixelBuffer);
-                break;
-        }
+        for (auto &[plugin, t] : filterPlugins)
+            combinedPixelBuffer = plugin->applyFilter(combinedPixelBuffer, imageWidth, imageHeight, t);
+
+        display(combinedPixelBuffer);
 
         std::clog << std::endl << "Done." << std::endl;
     }
@@ -442,56 +438,6 @@ namespace rtx
         }
     }
 
-    void Camera::displayLowRes(const std::vector<rtx::Color> &combinedPixelBuffer) const
-    {
-        std::vector<Color> smoothedPixelBuffer(imageWidth * imageHeight);
-
-        double threshold = lowResThreshold;
-
-        for (size_t j = 0; j < imageHeight; ++j) {
-            for (size_t i = 0; i < imageWidth; ++i) {
-                Color centerColor = combinedPixelBuffer[j * imageWidth + i];
-                Color sumColor(0, 0, 0);
-                int numNeighbors = 0;
-
-                for (int dj = -1; dj <= 1; ++dj) {
-                    for (int di = -1; di <= 1; ++di) {
-                        int ni = i + di;
-                        int nj = j + dj;
-                        if (ni >= 0 && ni < imageWidth && nj >= 0 && nj < imageHeight) {
-                            sumColor += combinedPixelBuffer[nj * imageWidth + ni];
-                            numNeighbors++;
-                        }
-                    }
-                }
-
-                Color smoothedColor = sumColor / numNeighbors;
-                double diff = colorDistance(centerColor, smoothedColor);
-
-                if (diff > threshold) {
-                    smoothedPixelBuffer[j * imageWidth + i] = smoothedColor;
-                } else {
-                    smoothedPixelBuffer[j * imageWidth + i] = centerColor;
-                }
-            }
-        }
-
-        for (size_t j = 0; j < imageHeight; ++j) {
-            for (size_t i = 0; i < imageWidth; ++i) {
-                const Color &pixelColor = smoothedPixelBuffer[j * imageWidth + i];
-                Color::writeColor(std::cout, pixelColor);
-            }
-        }
-    }
-
-    double Camera::colorDistance(const Color& c1, const Color& c2) const
-    {
-        double dr = c1.r() - c2.r();
-        double dg = c1.g() - c2.g();
-        double db = c1.b() - c2.b();
-        return std::sqrt(dr * dr + dg * dg + db * db);
-    }
-
     std::pair<int, double> Camera::determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const
     {
         const double threshold = adaptativeSupersamplingThreshold;
@@ -514,6 +460,14 @@ namespace rtx
         return (pixelContrast <= threshold) ?
             std::pair<int, double>(reducedSampleTotal, reducedScale)
             : std::pair<int, double>(samplesPerPixel, pixelSamplesScale);
+    }
+
+    double Camera::colorDistance(const Color& c1, const Color& c2) const
+    {
+        double dr = c1.r() - c2.r();
+        double dg = c1.g() - c2.g();
+        double db = c1.b() - c2.b();
+        return std::sqrt(dr * dr + dg * dg + db * db);
     }
 
     void Camera::initialize()

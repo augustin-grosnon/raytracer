@@ -55,7 +55,8 @@ SRC	=	Src/main.cpp \
 		Src/Texture/ImageTexture.cpp	\
 		Src/Texture/NoiseTexture.cpp	\
 		Src/Texture/SolidColor.cpp	\
-		Src/SfmlImage.cpp
+		Src/SfmlImage.cpp	\
+		Src/LibraryHandler.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
@@ -69,16 +70,18 @@ all: $(NAME)
 
 $(NAME):	$(OBJ)
 	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
+	make -C plugins/code/LowResFilter
 
 %.o:	%.cpp
 	g++ -c $< -o $@ $(CPPFLAGS) $(SFML_LIBS)
 
 clean:
 	rm -f $(OBJ)
+	make clean -C plugins/code/LowResFilter
 
 fclean: clean
 	rm -f $(NAME)
-	rm -rf lib
+	make fclean -C plugins/code/LowResFilter
 
 re: fclean all
 
