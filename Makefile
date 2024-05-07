@@ -13,6 +13,7 @@ SRC	=	Src/main.cpp \
 		Src/Parsing/Materials/Materials.cpp \
 		Src/Parsing/Materials/Dielectric.cpp \
 		Src/Parsing/Materials/ColorBased.cpp \
+		Src/Parsing/Materials/GetMaterialTexture.cpp \
 		Src/Parsing/Primitives/Primitives.cpp \
 		Src/Parsing/Primitives/Sphere.cpp \
 		Src/Parsing/Primitives/Quad.cpp \

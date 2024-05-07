@@ -18,7 +18,6 @@
 
 namespace rtx
 {
-
     bool Scene::colorBasedMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName)
     {
         Color colorVec;
@@ -40,12 +39,34 @@ namespace rtx
         matName = mat + std::to_string(colorVec[0]) + ";"
                   + std::to_string(colorVec[1]) + ";"
                   + std::to_string(colorVec[2]);
-        if (mat == "Lambertian")
-            materialMap[matName] = createMaterial<Lambertian>(colorVec);
-        if (mat == "DiffuseLight")
-            materialMap[matName] = createMaterial<DiffuseLight>(colorVec);
-        if (mat == "Isotropic")
-            materialMap[matName] = createMaterial<Isotropic>(colorVec);
+
+        if (mat == "Lambertian") {
+            std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
+
+            if (texture) {
+                materialMap[matName] = createMaterial<Lambertian>(texture);
+            } else {
+                materialMap[matName] = createMaterial<Lambertian>(colorVec);
+            }
+        }
+        if (mat == "DiffuseLight") {
+            std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
+
+            if (texture) {
+                materialMap[matName] = createMaterial<DiffuseLight>(texture);
+            } else {
+                materialMap[matName] = createMaterial<DiffuseLight>(colorVec);
+            }
+        }
+        if (mat == "Isotropic") {
+            std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
+
+            if (texture) {
+                materialMap[matName] = createMaterial<Isotropic>(texture);
+            } else {
+                materialMap[matName] = createMaterial<Isotropic>(colorVec);
+            }
+        }
         if (mat == "Metal") {
             if (!primitive.exists("fuzz")) {
                 std::cerr << "RegisterMaterial: " << mat << ": fuzz variable not found" << std::endl;
