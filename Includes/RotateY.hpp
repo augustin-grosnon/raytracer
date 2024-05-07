@@ -29,13 +29,6 @@ namespace rtx
             Aabb bbox;
 
             Point3 rotate(const Point3 &p) const;
-
-            // Vec3 rotate(const Vec3 &v) const;
-            // {
-            //     double x =  cosTheta*v.x() + sinTheta*v.z();
-            //     double z = -sinTheta*v.x() + cosTheta*v.z();
-            //     return Vec3(x, v.y(), z);
-            // }
     };
 };
 

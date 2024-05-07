@@ -34,7 +34,6 @@ namespace rtx
         return image.getSize().y;
     }
 
-    // const sf::Color &SfmlImage::pixelData(int x, int y) const
     sf::Color SfmlImage::pixelData(int x, int y) const
     {
         static sf::Color magenta(255, 0, 255);

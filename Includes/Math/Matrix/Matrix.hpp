@@ -55,7 +55,7 @@ namespace rtx
         void applyReflectionYZ();
         void applyReflectionZX();
 
-        float data[4][4] = {0}; // yes it's public, it will be private one day, don't worry
+        float data[4][4] = {0};
 
         private:
             Type type;
