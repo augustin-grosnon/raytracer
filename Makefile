@@ -69,19 +69,19 @@ SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 all: $(NAME)
 
 $(NAME):	$(OBJ)
-	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 	make -C plugins/code/LowResFilter
+	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 
 %.o:	%.cpp
 	g++ -c $< -o $@ $(CPPFLAGS) $(SFML_LIBS)
 
 clean:
-	rm -f $(OBJ)
 	make clean -C plugins/code/LowResFilter
+	rm -f $(OBJ)
 
 fclean: clean
-	rm -f $(NAME)
 	make fclean -C plugins/code/LowResFilter
+	rm -f $(NAME)
 
 re: fclean all
 

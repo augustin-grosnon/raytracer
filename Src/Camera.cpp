@@ -78,8 +78,8 @@ namespace rtx
             for (size_t i = 0; i < imageWidth * imageHeight; ++i)
                 combinedPixelBuffer[i] += threadPixelBuffer[t][i];
 
-        for (auto &[plugin, t] : filterPlugins)
-            combinedPixelBuffer = plugin->applyFilter(combinedPixelBuffer, imageWidth, imageHeight, t);
+        for (auto &[pluginHandler, t] : filterPlugins)
+            combinedPixelBuffer = pluginHandler->getSymbol<std::unique_ptr<IPlugin>>("entryPoint")->applyFilter(combinedPixelBuffer, imageWidth, imageHeight, t);
 
         display(combinedPixelBuffer);
 

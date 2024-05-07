@@ -17,6 +17,7 @@
     #include <algorithm>
     #include <array>
     #include <IPlugin.hpp>
+    #include <LibraryHandler.hpp>
 
 namespace rtx
 {
@@ -44,7 +45,7 @@ namespace rtx
 
             void render(const Hittable &world, const Hittable &lights);
 
-            std::vector<std::pair<std::unique_ptr<IPlugin>, double>> filterPlugins;
+            std::vector<std::pair<std::unique_ptr<LibraryHandler>, double>> filterPlugins;
 
         private:
             size_t imageHeight;

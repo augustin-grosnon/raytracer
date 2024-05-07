@@ -6,6 +6,7 @@
 ##
 
 SRC	=	LowResFilter.cpp \
+		../../../Src/Color.cpp
 
 OBJ = $(SRC:.cpp=.o)
 

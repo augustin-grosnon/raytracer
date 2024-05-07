@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 
 namespace rtx
 {
-    std::unique_ptr<IPlugin> loadPlugin(const std::string &pluginPath)
+    std::unique_ptr<LibraryHandler> loadPlugin(const std::string &pluginPath)
     {
         LibraryHandler handler(pluginPath);
 
@@ -37,7 +37,7 @@ namespace rtx
             return nullptr;
         }
 
-        return entryPoint;
+        return std::make_unique<LibraryHandler>(pluginPath);
     }
 
     void Scene::parsePlugins(const libconfig::Setting &pluginsConfig)
