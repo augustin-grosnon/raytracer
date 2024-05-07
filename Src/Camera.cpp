@@ -10,6 +10,8 @@
 #include "HittablePdf.hpp"
 #include "MixturePdf.hpp"
 #include "Scene.hpp"
+#include <filesystem>
+#include <chrono>
 
 namespace rtx
 {
@@ -141,6 +143,32 @@ namespace rtx
         return pixels;
     }
 
+    bool Camera::checkReload()
+    {
+        static std::filesystem::file_time_type lastCheckedTime;
+        static bool firstTime = true;
+
+        std::filesystem::path filePath = Scene::getInstance().getFileName();
+
+        if (!std::filesystem::exists(filePath))
+            return true;
+
+        auto modificationTime = std::filesystem::last_write_time(filePath);
+
+        if (modificationTime != lastCheckedTime) {
+            lastCheckedTime = modificationTime;
+
+            if (firstTime) {
+                firstTime = false;
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     void Camera::handleSfmlDisplay(const Hittable &world, const Hittable &lights)
     {
         unsigned int numThreads = std::thread::hardware_concurrency();
@@ -210,6 +238,20 @@ namespace rtx
                     for (size_t t = 0; t < numThreads; ++t)
                         threads[t] = std::thread(renderPixels, t);
                 }
+            }
+
+            if (automaticReload && checkReload()) {
+                for (auto &thread : threads)
+                    if (thread.joinable())
+                        thread.join();
+
+                Scene::getInstance().parse();
+
+                nextPixelIndex = 0;
+                threadsRunning = true;
+
+                for (size_t t = 0; t < numThreads; ++t)
+                    threads[t] = std::thread(renderPixels, t);
             }
 
             texture.update(pixels->data());
@@ -287,7 +329,6 @@ namespace rtx
                     saveImageToFile(*pixels);
                 }
                 if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Key::Tab) {
-
                     Point3 savedLookfrom = lookfrom;
                     Point3 savedLookat = lookat;
                     Vec3 savedVup = vup;
@@ -300,6 +341,20 @@ namespace rtx
 
                     moved = true;
                 }
+            }
+
+            if (automaticReload && checkReload()) {
+                Point3 savedLookfrom = lookfrom;
+                Point3 savedLookat = lookat;
+                Vec3 savedVup = vup;
+
+                Scene::getInstance().parse();
+
+                lookfrom = savedLookfrom;
+                lookat = savedLookat;
+                vup = savedVup;
+
+                moved = true;
             }
 
             if (window.hasFocus()) {

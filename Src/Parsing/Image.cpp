@@ -92,6 +92,9 @@ namespace rtx
         if (image.exists("maxDepth"))
             image.lookupValue("maxDepth", camera.maxDepth);
 
+        if (image.exists("automaticReload"))
+            image.lookupValue("automaticReload", camera.automaticReload);
+
         if (image.exists("plugins")) {
             const libconfig::Setting &plugins = image["plugins"];
             parsePlugins(plugins);

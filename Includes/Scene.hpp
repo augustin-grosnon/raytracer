@@ -32,6 +32,7 @@ namespace rtx
         HittableList &getWorld() { return world; }
         HittableList &getLights() { return lights; }
         bool getHasLights() const;
+        std::string getFileName() const;
 
     private:
         Scene();
