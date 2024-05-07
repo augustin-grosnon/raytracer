@@ -36,7 +36,6 @@ namespace rtx
 
     sf::Color SfmlImage::pixelData(int x, int y) const
     {
-        static sf::Color magenta(255, 0, 255);
         int clampedX = std::clamp(x, 0, width() - 1);
         int clampedY = std::clamp(y, 0, height() - 1);
         return image.getPixel(clampedX, clampedY);

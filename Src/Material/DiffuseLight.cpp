@@ -7,6 +7,7 @@
 
 #include "DiffuseLight.hpp"
 #include "SolidColor.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -19,7 +20,12 @@ namespace rtx
     Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
     {
         if (!rec.frontFace)
-            return Color(0,0,0);
+            return Color(0, 0, 0);
+
+        std::shared_ptr<ImageTexture> ptr = std::dynamic_pointer_cast<ImageTexture>(tex);
+
+        if (ptr)
+            ptr->setRotationAngleX(-150); // TODO: How to set rotation value in ImageTexture, in Primitive
         return tex->value(u, v, p);
     }
 };

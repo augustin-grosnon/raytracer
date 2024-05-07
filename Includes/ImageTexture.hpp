@@ -15,12 +15,21 @@ namespace rtx
 {
     class ImageTexture : public Texture {
         public:
-            ImageTexture(const std::string &filename);
+            ImageTexture(const std::string &filename,
+                         const double rotationAngleX = 0,
+                         const double rotationAngleY = 0);
 
             Color value(double u, double v, const Point3 &p) const override;
+            void setRotationAngleX(const double rotationAngleX);
+            void setRotationAngleY(const double rotationAngleY);
 
         private:
             SfmlImage image;
+            const int minInterval = 0;
+            const int maxInterval = 1;
+            const double shiftPerAngle = 0.0022;
+            double _rotationAngleX = 0;
+            double _rotationAngleY = 0;
     };
 };
 

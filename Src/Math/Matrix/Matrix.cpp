@@ -89,7 +89,7 @@ namespace rtx
     void Matrix::applyScale(const float radius)
     {
         applyScale(rtx::Vec3(radius, radius, radius));
-        type = Type::ScaleRadius;
+        type = Type::Scale;
     }
 
     // https://www.geeksforgeeks.org/computer-graphics-3d-shearing-transformation/

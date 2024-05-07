@@ -21,7 +21,6 @@ namespace rtx
             RotationY,
             RotationZ,
             Scale,
-            ScaleRadius,
             ShearX,
             ShearY,
             ShearZ,

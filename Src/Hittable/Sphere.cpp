@@ -126,11 +126,11 @@ namespace rtx
             case Matrix::Type::RotationX:
             case Matrix::Type::RotationY:
             case Matrix::Type::RotationZ: {
-
+                // TODO: rotate texture (in material) if there is one
                 break;
             }
 
-            case Matrix::Type::ScaleRadius: {
+            case Matrix::Type::Scale: {
                 radius *= matrix.data[0][0];
                 break;
             }

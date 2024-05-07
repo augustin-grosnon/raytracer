@@ -50,6 +50,7 @@ namespace rtx
                 break;
             }
             case Matrix::Type::Scale:
+                _b = _b * matrix;
                 break;
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:

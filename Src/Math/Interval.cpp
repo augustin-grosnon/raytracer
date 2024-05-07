@@ -58,6 +58,15 @@ namespace rtx
         return x;
     }
 
+    double Interval::overflow(double x) const
+    {
+        if (x < min)
+            return max - std::abs(x);
+        if (x > max)
+            return x - max;
+        return x;
+    }
+
     Interval Interval::expand(double delta) const
     {
         auto padding = delta / 2;
