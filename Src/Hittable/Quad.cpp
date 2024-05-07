@@ -11,8 +11,17 @@
 
 namespace rtx
 {
-    Quad::Quad(const Point3 &Q, const Vec3 &u, const Vec3 &v, std::shared_ptr<Material> mat)
-        : Q(Q), u(u), v(v), mat(mat)
+    Quad::Quad(
+        const Point3 &Q,
+        const Vec3 &u,
+        const Vec3 &v,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap)
+        : Q(Q),
+        u(u),
+        v(v),
+        mat(mat),
+        normalMap(normalMap)
     {
         auto n = Vec3::cross(u, v);
         normal = Vec3::unitVector(n);
@@ -67,12 +76,32 @@ namespace rtx
         if (!isInterior(alpha, beta, rec))
             return false;
 
+        // rec.t = t;
+        // rec.p = intersection;
+        // rec.mat = mat;
+        // rec.setFaceNormal(r, normal);
+
         rec.t = t;
         rec.p = intersection;
+
+        if (normalMap) {
+            rec.normal = getNormalFromMap(rec.p);
+        } else {
+            rec.normal = normal;
+        }
+
         rec.mat = mat;
-        rec.setFaceNormal(r, normal);
+        rec.setFaceNormal(r, rec.normal);
 
         return true;
+    }
+
+    Vec3 Quad::getNormalFromMap(const Point3 &p) const
+    {
+        Color normalMapColor = normalMap->value(0, 0, p);
+        Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
+        Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+        return perturbedNormal;
     }
 
     double Quad::pdfValue(const Point3 &origin, const Vec3 &direction) const

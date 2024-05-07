@@ -10,6 +10,7 @@
     #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "HittableList.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
@@ -20,7 +21,13 @@ namespace rtx
                 LIGHT
             };
 
-            Quad(const Point3 &Q, const Vec3 &u, const Vec3 &v, std::shared_ptr<Material> mat);
+            Quad(
+                const Point3 &Q,
+                const Vec3 &u,
+                const Vec3 &v,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             virtual void setBoundingBox();
             virtual bool isInterior(double a, double b, HitRecord &rec) const;
@@ -44,6 +51,10 @@ namespace rtx
             Vec3 normal;
             double D;
             double area;
+
+            std::shared_ptr<Texture> normalMap;
+
+            Vec3 getNormalFromMap(const Point3 &p) const;
     };
 };
 

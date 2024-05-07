@@ -9,12 +9,13 @@
     #define SPHERE_HPP_
     #include "Hittable.hpp"
     #include "Onb.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
     class Sphere : public Hittable {
         public:
-            Sphere(const Point3 &center, double radius, std::shared_ptr<Material> mat);
+            Sphere(const Point3 &center, double radius, std::shared_ptr<Material> mat, std::shared_ptr<Texture> normalMap = nullptr);
             Sphere(const Point3 &center1, const Point3 &center2, double radius, std::shared_ptr<Material> mat);
 
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
@@ -31,6 +32,10 @@ namespace rtx
             bool isMoving;
             Vec3 centerVec;
             Aabb bbox;
+
+            std::shared_ptr<Texture> normalMap;
+
+            Vec3 getNormalFromMap(const Point3 &p) const;
 
             Point3 sphereCenter(double time) const;
             static void getSphereUv(const Point3 &p, double &u, double &v);

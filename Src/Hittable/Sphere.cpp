@@ -11,8 +11,17 @@
 
 namespace rtx
 {
-    Sphere::Sphere(const Point3 &center, double radius, std::shared_ptr<Material> mat)
-        : center1(center), radius(fmax(0,radius)), mat(mat), isMoving(false)
+    Sphere::Sphere(
+        const Point3 &center,
+        double radius,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    )
+        : center1(center),
+        radius(fmax(0,radius)),
+        mat(mat),
+        isMoving(false),
+        normalMap(normalMap)
     {
         auto rvec = Vec3(radius, radius, radius);
         bbox = Aabb(center1 - rvec, center1 + rvec);
@@ -52,12 +61,25 @@ namespace rtx
 
         rec.t = root;
         rec.p = r.at(rec.t);
-        Vec3 outwardNormal = (rec.p - center) / radius;
-        rec.setFaceNormal(r, outwardNormal);
-        getSphereUv(outwardNormal, rec.u, rec.v);
+
+        if (normalMap) {
+            rec.normal = getNormalFromMap(rec.p);
+        } else {
+            rec.normal = (rec.p - center) / radius;
+        }
+
         rec.mat = mat;
+        rec.setFaceNormal(r, rec.normal);
 
         return true;
+    }
+
+    Vec3 Sphere::getNormalFromMap(const Point3 &p) const
+    {
+        Color normalMapColor = normalMap->value(0, 0, p);
+        Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
+        Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+        return perturbedNormal;
     }
 
     Aabb Sphere::boundingBox() const

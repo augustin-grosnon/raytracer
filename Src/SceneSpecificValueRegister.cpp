@@ -381,6 +381,7 @@ namespace rtx
             return;
 
         world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[matName]));
+        // world.add(createHittable<Sphere>(Point3(x, y, z), radius, materialMap[matName], std::make_shared<ImageTexture>("Images/normalMap.png")));
     }
 
     void Scene::registerQuad(const libconfig::Setting &quad, Quad::Type type)
@@ -418,7 +419,9 @@ namespace rtx
             if (registerMaterial(quad, mat, matName))
                 return;
             matName = mat == "light" ? mat : matName;
-            world.add(createHittable<Quad>(q, u, v, materialMap[matName]));
+            // world.add(createHittable<Quad>(q, u, v, materialMap[matName]));
+
+            // world.add(createHittable<Quad>(q, u, v, materialMap[matName], std::make_shared<ImageTexture>("Images/normalMap.png")));
         } else {
             lights.add(createHittable<Quad>(q, u, v, materialMap["m"]));
             hasLights = true;
