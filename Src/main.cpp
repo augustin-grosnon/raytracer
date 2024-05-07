@@ -23,6 +23,7 @@
 #include "DiffuseLight.hpp"
 #include "ImageTexture.hpp"
 #include "../Includes/Math/Matrix/Matrix.hpp"
+#include "../Includes/Box.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
@@ -58,15 +59,16 @@ int main(int argc, char **argv)
     rtx::Matrix matrixShearing;
 
     matrixTranslation.applyTranslation(rtx::Vec3(265, 0, 295));
-    matrixRotation.applyRotationY(10);
+    matrixRotation.applyRotationY(15);
     matrixScale.applyScale(rtx::Vec3(1.5, 1, 1));
     matrixScaleRadius.applyScale(1.5);
     matrixMinus.applyScale(rtx::Vec3(0.3, 0.3, 1));
     matrixShearing.applyShearX(0.5, 0.5);
 
-    //std::shared_ptr<rtx::Hittable> box1 = rtx::Quad::box(rtx::Point3(0, 0, 0), rtx::Point3(165,330,165), white);
-    //box1 = box1->applyTransformation(matrixTranslation);
-    //world.add(box1);
+    std::shared_ptr<rtx::Hittable> box1 = std::make_shared<rtx::Box>(rtx::Point3(0, 0, 0), rtx::Point3(165,330,165), white);
+    box1 = box1->applyTransformation(matrixTranslation);
+    box1 = box1->applyTransformation(matrixRotation);
+    world.add(box1);
 
     rtx::Camera &cam = scene.getCamera();
     cam.vup = rtx::Vec3(0, 1, 0);

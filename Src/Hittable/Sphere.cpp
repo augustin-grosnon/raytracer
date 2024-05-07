@@ -132,15 +132,12 @@ namespace rtx
 
             case Matrix::Type::ScaleRadius: {
                 radius *= matrix.data[0][0];
-                center1 /= matrix.data[0][0];
                 break;
             }
 
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
-                std::clog << "shear matrix test = " << std::endl << matrix << std::endl;
-
                 center1 = center1 * matrix;
                 break;
             }

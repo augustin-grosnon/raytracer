@@ -25,7 +25,6 @@ namespace rtx
     // https://en.wikipedia.org/wiki/Identity_matrix (first paragraph)
     void Matrix::applyIdentity()
     {
-        //clear(); // TODO: ?
         for (size_t i = 0; i < 4; i += 1)
             data[i][i] = 1.0f;
     }
@@ -46,17 +45,18 @@ namespace rtx
     void Matrix::applyRotationX(const float angle)
     {
         applyIdentity();
-        data[1][1] = cosf(angle);
-        data[1][2] = sinf(angle);
-        data[2][1] = -sinf(angle);
-        data[2][2] = cosf(angle);
+        const float radians = Math::degreesToRadians(angle);
+        data[1][1] = cosf(radians);
+        data[1][2] = sinf(radians);
+        data[2][1] = -sinf(radians);
+        data[2][2] = cosf(radians);
         type = Type::RotationX;
     }
 
     void Matrix::applyRotationY(const float angle)
     {
         applyIdentity();
-        float radians = Math::degreesToRadians(angle);
+        const float radians = Math::degreesToRadians(angle);
         data[0][0] = cosf(radians);
         data[0][2] = -sinf(radians);
         data[2][0] = sinf(radians);
@@ -67,10 +67,11 @@ namespace rtx
     void Matrix::applyRotationZ(const float angle)
     {
         applyIdentity();
-        data[0][0] = cosf(angle);
-        data[0][1] = sinf(angle);
-        data[1][0] = -sinf(angle);
-        data[1][1] = cosf(angle);
+        const float radians = Math::degreesToRadians(angle);
+        data[0][0] = cosf(radians);
+        data[0][1] = sinf(radians);
+        data[1][0] = -sinf(radians);
+        data[1][1] = cosf(radians);
         type = Type::RotationZ;
     }
 
