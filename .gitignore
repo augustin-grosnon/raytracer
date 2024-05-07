@@ -7,3 +7,4 @@ vgcore*
 raytracer
 *.ppm
 image.png
+*.so

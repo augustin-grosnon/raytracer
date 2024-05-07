@@ -15,11 +15,56 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "LibraryHandler.hpp"
 
 namespace fs = std::filesystem;
 
 namespace rtx
 {
+    std::unique_ptr<LibraryHandler> loadPlugin(const std::string &pluginPath)
+    {
+        LibraryHandler handler(pluginPath);
+
+        if (!handler.isOpen()) {
+            std::cerr << "Failed to open plugin: " << handler.getLastError() << std::endl;
+            return nullptr;
+        }
+
+        auto entryPoint = handler.getSymbol<std::unique_ptr<IPlugin>>("entryPoint");
+
+        if (!entryPoint) {
+            std::cerr << "Failed to retrieve entry point symbol from plugin" << std::endl;
+            return nullptr;
+        }
+
+        return std::make_unique<LibraryHandler>(pluginPath);
+    }
+
+    void Scene::parsePlugins(const libconfig::Setting &pluginsConfig)
+    {
+        for (int i = 0; i < pluginsConfig.getLength(); ++i) {
+            const libconfig::Setting &plugin = pluginsConfig[i];
+            std::string pluginName;
+            if (!plugin.lookupValue("name", pluginName)) {
+                std::cerr << "Missing name for plugin in configuration" << std::endl;
+                continue;
+            }
+
+            std::string pluginPath = "plugins/bin/" + pluginName;
+
+            double pluginThreshold = 0.0;
+            plugin.lookupValue("threshold", pluginThreshold);
+
+            auto loadedPlugin = loadPlugin(pluginPath);
+
+            if (loadedPlugin) {
+                camera.filterPlugins.emplace_back(std::move(loadedPlugin), pluginThreshold);
+            } else {
+                std::cerr << "Failed to load plugin: " << pluginName << std::endl;
+            }
+        }
+    }
+
     void Scene::registerImage(const libconfig::Setting &image)
     {
         if (image.exists("background")) {
@@ -47,11 +92,9 @@ namespace rtx
         if (image.exists("maxDepth"))
             image.lookupValue("maxDepth", camera.maxDepth);
 
-        if (image.exists("lowResFilter")) {
-            const libconfig::Setting &lowResFilter = image["lowResFilter"];
-
-            lowResFilter.lookupValue("a", camera.lowResFilterOn);
-            lowResFilter.lookupValue("t", camera.lowResThreshold);
+        if (image.exists("plugins")) {
+            const libconfig::Setting &plugins = image["plugins"];
+            parsePlugins(plugins);
         }
 
         if (image.exists("adaptativeSupersampling")) {
