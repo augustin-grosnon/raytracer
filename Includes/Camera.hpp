@@ -47,6 +47,8 @@ namespace rtx
 
             std::vector<std::pair<std::unique_ptr<LibraryHandler>, double>> filterPlugins;
 
+            bool automaticReload = false;
+
         private:
             size_t imageHeight;
             double pixelSamplesScale;
@@ -100,6 +102,8 @@ namespace rtx
             void rotateViewVertically(const Vec3 &axis, double angle);
             void rotateViewHorizontally(const Vec3 &axis, double angle);
             void barrelRoll(const Vec3 &axis, double angle);
+
+            bool checkReload();
     };
 };
 
