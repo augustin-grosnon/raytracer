@@ -56,6 +56,8 @@ namespace rtx
         bool registerDielectric(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
         bool colorBasedMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
 
+        std::shared_ptr<Texture> getMaterialTexture(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
+
         void registerPrimitives(const libconfig::Setting &primitives);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);

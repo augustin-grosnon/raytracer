@@ -14,13 +14,14 @@ namespace rtx
     class NoiseTexture : public Texture {
         public:
             NoiseTexture() = default;
-            NoiseTexture(double scale);
+            NoiseTexture(double scale, int type = -1);
 
             Color value(double u, double v, const Point3 &p) const override;
 
         private:
             Perlin noise;
             double scale;
+            int type;
     };
 };
 

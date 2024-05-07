@@ -9,7 +9,7 @@
 
 namespace rtx
 {
-    ImageTexture::ImageTexture(const char* filename)
+    ImageTexture::ImageTexture(const std::string &filename)
         : image(filename)
     {}
 

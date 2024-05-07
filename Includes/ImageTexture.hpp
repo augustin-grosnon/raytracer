@@ -15,7 +15,7 @@ namespace rtx
 {
     class ImageTexture : public Texture {
         public:
-            ImageTexture(const char* filename);
+            ImageTexture(const std::string &filename);
 
             Color value(double u, double v, const Point3 &p) const override;
 
