@@ -18,6 +18,7 @@ all: $(NAME)
 
 $(NAME):	$(OBJ)
 	g++ -shared $(OBJ) -o $(NAME) $(CPPFLAGS) -lconfig++
+	mkdir -p ../../bin
 	mv ./$(NAME) ../../bin/$(NAME)
 
 %.o:	%.cpp
