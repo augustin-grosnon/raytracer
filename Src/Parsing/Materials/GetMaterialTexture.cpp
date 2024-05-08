@@ -5,12 +5,13 @@
 ** GetMaterialTexture
 */
 
-#include "../../../Includes/Camera.hpp"
-#include "../../../Includes/Scene.hpp"
+#include "Camera.hpp"
+#include "Scene.hpp"
 #include "ImageTexture.hpp"
 #include "CheckerTexture.hpp"
 #include "SolidColor.hpp"
 #include "NoiseTexture.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
@@ -38,7 +39,7 @@ namespace rtx
                             colorSetting.lookupValue("r", color[0]);
                             colorSetting.lookupValue("g", color[1]);
                             colorSetting.lookupValue("b", color[2]);
-                            texturePtr = std::make_shared<SolidColor>(color);
+                            texturePtr = createTexture<SolidColor>(color);
                         }
 
                         matName += std::to_string(color[0]) + ";"
@@ -59,7 +60,7 @@ namespace rtx
 
                         matName += std::to_string(scale) + "even" + "odd";
 
-                        texturePtr = std::make_shared<CheckerTexture>(scale, evenTex, oddTex);
+                        texturePtr = createTexture<CheckerTexture>(scale, evenTex, oddTex);
                     } else if (textureSetting.exists("scale") && textureSetting.exists("c1") && textureSetting.exists("c2")) {
                         Color evenColor;
                         Color oddColor;
@@ -91,7 +92,7 @@ namespace rtx
 
                         matName += "scale";
 
-                        texturePtr = std::make_shared<CheckerTexture>(scale, evenColor, oddColor);
+                        texturePtr = createTexture<CheckerTexture>(scale, evenColor, oddColor);
                     }
                 } else if (textureType == "perlin") {
                     matName += "perlin";
@@ -106,7 +107,7 @@ namespace rtx
                         matName += std::to_string(scale);
                         matName += std::to_string(type);
 
-                        texturePtr = std::make_shared<NoiseTexture>(scale, type);
+                        texturePtr = createTexture<NoiseTexture>(scale, type);
                     }
                 }
             } else if (textureSetting.exists("path")) {
@@ -115,7 +116,7 @@ namespace rtx
 
                 matName += texturePath;
 
-                texturePtr = std::make_shared<ImageTexture>(texturePath);
+                texturePtr = createTexture<ImageTexture>(texturePath);
             }
         }
 

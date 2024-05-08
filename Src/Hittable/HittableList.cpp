@@ -6,6 +6,7 @@
 */
 
 #include "HittableList.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
@@ -73,7 +74,7 @@ namespace rtx
         }
         objects.clear();
 
-        auto hl = std::make_shared<HittableList>(objectsTemp[0]);
+        auto hl = createMaterial<HittableList>(objectsTemp[0]);
         bool first = 1;
         for (auto &object : objectsTemp) {
             if (first) {

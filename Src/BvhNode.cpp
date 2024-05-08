@@ -6,6 +6,7 @@
 */
 
 #include "BvhNode.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
@@ -37,8 +38,8 @@ namespace rtx
             std::sort(objects.begin() + start, objects.begin() + end, comparator);
 
             auto mid = start + objectSpan/2;
-            left = std::make_shared<BvhNode>(objects, start, mid);
-            right = std::make_shared<BvhNode>(objects, mid, end);
+            left = createHittable<BvhNode>(objects, start, mid);
+            right = createHittable<BvhNode>(objects, mid, end);
         }
     }
 

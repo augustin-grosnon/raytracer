@@ -6,10 +6,9 @@
 */
 
 #include "Camera.hpp"
-#include "../Includes/Factory.hpp"
-#include "../Includes/Sphere.hpp"
+#include "Sphere.hpp"
 #include "Quad.hpp"
-#include "../Includes/Scene.hpp"
+#include "Scene.hpp"
 #include "BvhNode.hpp"
 #include "ConstantMedium.hpp"
 #include "Hittable.hpp"
@@ -22,8 +21,9 @@
 #include "Lambertian.hpp"
 #include "DiffuseLight.hpp"
 #include "ImageTexture.hpp"
-#include "../Includes/Math/Matrix/Matrix.hpp"
-#include "../Includes/Box.hpp"
+#include "Math/Matrix/Matrix.hpp"
+#include "Box.hpp"
+#include "Factory.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
@@ -52,29 +52,20 @@ int main(int argc, char **argv)
     auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
     rtx::Matrix matrixTranslation;
-    rtx::Matrix matrixRotation;
-    rtx::Matrix matrixScale;
-    rtx::Matrix matrixMinus;
-    rtx::Matrix matrixShearing;
 
     matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
-    matrixRotation.applyRotationY(15);
-    matrixScale.applyScale(rtx::Vec3(1, 1, 1));
-    matrixMinus.applyScale(rtx::Vec3(0.3, 0.3, 1));
-    matrixShearing.applyShearX(0.5, 0.5);
 
-    std::shared_ptr<rtx::Hittable> box1 = std::make_shared<rtx::Box>(rtx::Point3(0, 0, 0), rtx::Point3(165,330,165), white);
-    box1 = box1->applyTransformation(matrixTranslation);
-    box1 = box1->applyTransformation(matrixScale);
-    world.add(box1);
+    //std::shared_ptr<rtx::Hittable> box1 = createHittable<rtx::Box>(rtx::Point3(0, 0, 0), rtx::Point3(165, 330, 165), white);
+    //box1 = box1->applyTransformation(matrixTranslation);
+    //world.add(box1);
 
     rtx::Camera &cam = scene.getCamera();
     cam.vup = rtx::Vec3(0, 1, 0);
     cam.defocusAngle = 0;
 
-    //auto emat = std::make_shared<rtx::Lambertian>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    auto emat = std::make_shared<rtx::DiffuseLight>(std::make_shared<rtx::ImageTexture>("Images/earthmap.jpg"));
-    std::shared_ptr<rtx::Hittable> earth = std::make_shared<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
+    //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
+    auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
+    std::shared_ptr<rtx::Hittable> earth = createHittable<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
     world.add(earth);
 
     scene.render();

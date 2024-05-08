@@ -5,11 +5,12 @@
 ** Box.cpp
 */
 
-#include "../../Includes/Box.hpp"
-#include "../../Includes/Quad.hpp"
-#include "../../Includes/Vec3.hpp"
-#include "../../Includes/Point3.hpp"
-#include "../../Includes/Math/Matrix/Matrix.hpp"
+#include "Box.hpp"
+#include "Quad.hpp"
+#include "Vec3.hpp"
+#include "Point3.hpp"
+#include "Math/Matrix/Matrix.hpp"
+#include "Factory.hpp"
 #include <memory>
 #include <cmath>
 
@@ -24,12 +25,12 @@ namespace rtx
         Vec3 dy(0, max.y() - min.y(), 0);
         Vec3 dz(0, 0, max.z() - min.z());
 
-        objects.push_back(std::make_shared<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
-        objects.push_back(std::make_shared<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
-        objects.push_back(std::make_shared<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
-        objects.push_back(std::make_shared<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
-        objects.push_back(std::make_shared<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
-        objects.push_back(std::make_shared<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
+        objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
+        objects.push_back(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
+        objects.push_back(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
+        objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
+        objects.push_back(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
+        objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
     }
 
     Box::~Box() {}
@@ -37,11 +38,7 @@ namespace rtx
     std::shared_ptr<Hittable> Box::applyTransformation(const Matrix &matrix)
     {
         switch (matrix.getType()) {
-            case Matrix::Type::Translation: {
-                _a = _a * matrix;
-                _b = _b * matrix;
-                break;
-            }
+            case Matrix::Type::Translation:
             case Matrix::Type::RotationX:
             case Matrix::Type::RotationY:
             case Matrix::Type::RotationZ: {
@@ -57,8 +54,6 @@ namespace rtx
             case Matrix::Type::ShearZ:
                 break;
         }
-        std::shared_ptr<Hittable> quad = std::make_shared<Box>(_a, _b, _mat);
-
-        return quad;
+        return createHittable<Box>(_a, _b, _mat);
     }
 };

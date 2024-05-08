@@ -8,11 +8,12 @@
 #include "Lambertian.hpp"
 #include "CosinePdf.hpp"
 #include "SolidColor.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
     Lambertian:: Lambertian(const Color &albedo)
-        : tex(std::make_shared<SolidColor>(albedo)) {}
+        : tex(createTexture<SolidColor>(albedo)) {}
 
     Lambertian::Lambertian(std::shared_ptr<Texture> tex)
         : tex(tex) {}
@@ -20,7 +21,7 @@ namespace rtx
     bool Lambertian::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
         srec.attenuation = tex->value(rec.u, rec.v, rec.p);
-        srec.pdfPtr = std::make_shared<CosinePdf>(rec.normal);
+        srec.pdfPtr = createHittable<CosinePdf>(rec.normal);
         srec.skipPdf = false;
         return true;
     }

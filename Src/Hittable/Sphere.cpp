@@ -7,7 +7,7 @@
 
 #include "Sphere.hpp"
 #include "HitRecord.hpp"
-#include "../../Includes/Math/Matrix/Matrix.hpp"
+#include "Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {

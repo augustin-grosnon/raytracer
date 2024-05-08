@@ -5,7 +5,7 @@
 ** matrix.cpp
 */
 
-#include "../../../Includes/Math/Matrix/Matrix.hpp"
+#include "Math/Matrix/Matrix.hpp"
 #include "Vec3.hpp"
 #include <cmath>
 

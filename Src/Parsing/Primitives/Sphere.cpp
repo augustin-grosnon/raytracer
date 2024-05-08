@@ -5,11 +5,11 @@
 ** Sphere.cpp
 */
 
-#include "../../../Includes/Camera.hpp"
-#include "../../../Includes/Factory.hpp"
-#include "../../../Includes/Sphere.hpp"
-#include "../../../Includes/Quad.hpp"
-#include "../../../Includes/Scene.hpp"
+#include "Camera.hpp"
+#include "Factory.hpp"
+#include "Sphere.hpp"
+#include "Quad.hpp"
+#include "Scene.hpp"
 #include "Dielectric.hpp"
 #include "Lambertian.hpp"
 #include "DiffuseLight.hpp"

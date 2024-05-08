@@ -5,7 +5,7 @@
 ** Interval.cpp
 */
 
-#include "../Includes/Interval.hpp"
+#include "Interval.hpp"
 
 namespace rtx
 {

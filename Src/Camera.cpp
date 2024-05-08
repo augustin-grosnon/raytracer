@@ -10,6 +10,7 @@
 #include "HittablePdf.hpp"
 #include "MixturePdf.hpp"
 #include "Scene.hpp"
+#include "Factory.hpp"
 #include <filesystem>
 #include <chrono>
 
@@ -630,7 +631,7 @@ namespace rtx
             return srec.attenuation * rayColor(srec.skipPdfRay, depth - 1, world, lights);
         }
 
-        auto lightPtr = std::make_shared<HittablePdf>(lights, rec.p);
+        auto lightPtr = createHittable<HittablePdf>(lights, rec.p);
         MixturePdf p(lightPtr, srec.pdfPtr);
 
         Ray scattered = Ray(rec.p, p.generate(), r.time());

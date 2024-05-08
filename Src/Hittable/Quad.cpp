@@ -6,7 +6,8 @@
 */
 
 #include "Quad.hpp"
-#include "../../Includes/Math/Matrix/Matrix.hpp"
+#include "Math/Matrix/Matrix.hpp"
+#include "Factory.hpp"
 #include <cmath>
 
 namespace rtx
@@ -157,17 +158,19 @@ namespace rtx
                 float newOriginY = Q.y() + (originalV.y() - v.y()) / 2;
                 float newOriginZ = Q.z() + (originalW.z() - w.z()) / 2;
                 Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
-
                 break;
             }
 
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
-
+                Q = Q * matrix;
+                u = u * matrix;
+                v = v * matrix;
+                w = w * matrix;
                 break;
             }
         }
-        return std::make_shared<Quad>(Q, u, v, mat);
+        return createHittable<Quad>(Q, u, v, mat);
     }
 };

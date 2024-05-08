@@ -8,6 +8,7 @@
 #include "DiffuseLight.hpp"
 #include "SolidColor.hpp"
 #include "ImageTexture.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
@@ -15,7 +16,7 @@ namespace rtx
         : tex(tex) {}
 
     DiffuseLight::DiffuseLight(const Color &emit)
-       : tex(std::make_shared<SolidColor>(emit)) {}
+       : tex(createTexture<SolidColor>(emit)) {}
 
     Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
     {

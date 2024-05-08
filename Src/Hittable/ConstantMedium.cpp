@@ -7,17 +7,18 @@
 
 #include "ConstantMedium.hpp"
 #include "Isotropic.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
     ConstantMedium::ConstantMedium(std::shared_ptr<Hittable> boundary, double density, std::shared_ptr<Texture> tex)
     : boundary(boundary), negInvDensity(-1/density),
-        phaseFunction(std::make_shared<Isotropic>(tex))
+        phaseFunction(createMaterial<Isotropic>(tex))
     {}
 
     ConstantMedium::ConstantMedium(std::shared_ptr<Hittable> boundary, double density, const Color &albedo)
     : boundary(boundary), negInvDensity(-1/density),
-        phaseFunction(std::make_shared<Isotropic>(albedo))
+        phaseFunction(createMaterial<Isotropic>(albedo))
     {}
 
     bool ConstantMedium::hit(const Ray &r, Interval rayT, HitRecord &rec) const

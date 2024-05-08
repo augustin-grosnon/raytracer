@@ -9,7 +9,7 @@
     #define TRANSLATE_HPP_
 
     #include "Hittable.hpp"
-    #include "../Includes/Math/Matrix/Matrix.hpp"
+    #include "Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {

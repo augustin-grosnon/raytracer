@@ -6,10 +6,10 @@
 */
 
 #include "Camera.hpp"
-#include "../../Includes/Factory.hpp"
-#include "../../Includes/Sphere.hpp"
+#include "Factory.hpp"
+#include "Sphere.hpp"
 #include "Quad.hpp"
-#include "../../Includes/Scene.hpp"
+#include "Scene.hpp"
 
 namespace rtx
 {
