@@ -82,7 +82,6 @@ namespace rtx
 
             std::pair<int, double> determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const;
             void display(const std::vector<Color> &combinedPixelBuffer) const;
-            void displayLowRes(const std::vector<Color> &combinedPixelBuffer) const;
             double colorDistance(const Color& c1, const Color& c2) const;
 
             void renderToPPM(const Hittable &world, const Hittable &lights);

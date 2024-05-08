@@ -39,6 +39,10 @@ namespace rtx
             Point3 &operator*=(double t);
             Point3 &operator/=(double t);
 
+            bool operator==(Point3 p);
+            bool operator==(const Point3 &p);
+            bool operator==(const Point3 &p) const;
+
             double length() const;
             double lengthSquared() const;
             bool nearZero() const;

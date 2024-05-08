@@ -62,9 +62,64 @@ namespace rtx
 
         hittable = std::move(registerMatrices(quad, hittable));
 
-        if (type == Quad::Type::STANDARD)
-            getWorldPart(q.x(), q.y(), q.z()).add(hittable);
-        else
+        if (type == Quad::Type::LIGHT) {
             _lights.add(hittable);
+            return;
+        }
+
+        static constexpr double clusterThreshold = 50.0;
+
+        auto &worldPartMap = getWorldPart(q.x(), q.y(), q.z());
+
+        Vec3 halfU = 0.5 * u;
+        Vec3 halfV = 0.5 * v;
+        Point3 q1 = q - halfU - halfV;
+        Point3 q2 = q + halfU - halfV;
+        Point3 q3 = q + halfU + halfV;
+        Point3 q4 = q - halfU + halfV;
+
+        Point3 minPoint(std::min({q1.x(), q2.x(), q3.x(), q4.x()}),
+                        std::min({q1.y(), q2.y(), q3.y(), q4.y()}),
+                        std::min({q1.z(), q2.z(), q3.z(), q4.z()}));
+        Point3 maxPoint(std::max({q1.x(), q2.x(), q3.x(), q4.x()}),
+                        std::max({q1.y(), q2.y(), q3.y(), q4.y()}),
+                        std::max({q1.z(), q2.z(), q3.z(), q4.z()}));
+
+        for (auto &cluster : worldPartMap) {
+            auto &points = cluster.first;
+            const auto &minClusterPoint = points.first;
+            const auto &maxClusterPoint = points.second;
+
+            if (minPoint.x() < maxClusterPoint.x() + clusterThreshold &&
+                minPoint.y() < maxClusterPoint.y() + clusterThreshold &&
+                minPoint.z() < maxClusterPoint.z() + clusterThreshold &&
+                maxPoint.x() > minClusterPoint.x() - clusterThreshold &&
+                maxPoint.y() > minClusterPoint.y() - clusterThreshold &&
+                maxPoint.z() > minClusterPoint.z() - clusterThreshold) {
+
+                Point3 newMinPoint(
+                    std::min(minPoint.x(), minClusterPoint.x()),
+                    std::min(minPoint.y(), minClusterPoint.y()),
+                    std::min(minPoint.z(), minClusterPoint.z())
+                );
+
+                Point3 newMaxPoint(
+                    std::max(maxPoint.x(), maxClusterPoint.x()),
+                    std::max(maxPoint.y(), maxClusterPoint.y()),
+                    std::max(maxPoint.z(), maxClusterPoint.z())
+                );
+
+                std::pair<Point3, Point3> newPoints(newMinPoint, newMaxPoint);
+
+                HittableList temp = worldPartMap[points];
+
+                worldPartMap.erase(points);
+                temp.add(hittable);
+                worldPartMap[newPoints] = temp;
+                return;
+            }
+        }
+
+        worldPartMap[{minPoint, maxPoint}].add(hittable);
     }
 }

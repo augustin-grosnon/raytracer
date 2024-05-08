@@ -16,6 +16,28 @@
     #include <SFML/Graphics.hpp>
     #include "Quad.hpp"
 
+namespace std {
+    template <>
+    struct hash<rtx::Point3> {
+        size_t operator()(const rtx::Point3 &p) const
+        {
+            return hash<double>()(p.x()) ^ hash<double>()(p.y()) ^ hash<double>()(p.z());
+        }
+    };
+}
+
+namespace std {
+    template <>
+    struct hash<std::pair<rtx::Point3, rtx::Point3>> {
+        size_t operator()(const std::pair<rtx::Point3, rtx::Point3>& p) const {
+            size_t h1 = std::hash<rtx::Point3>()(p.first);
+            size_t h2 = std::hash<rtx::Point3>()(p.second);
+            // Combine the hash values of the pair's components
+            return h1 ^ (h2 << 1);
+        }
+    };
+}
+
 namespace rtx
 {
     class Scene {
@@ -38,12 +60,13 @@ namespace rtx
         Scene();
         libconfig::Config _cfg;
         Camera _camera;
-        std::array<HittableList, 8> _worldParts;
+        std::array<std::pair<HittableList, std::unordered_map<std::pair<Point3, Point3>, HittableList>>, 8> _worldParts;
+
         HittableList _world;
         HittableList _lights;
         bool _hasLights;
 
-        HittableList &getWorldPart(int x, int y, int z);
+        std::unordered_map<std::pair<Point3, Point3>, HittableList> &getWorldPart(int x, int y, int z);
 
         std::unordered_map<std::string, sf::Keyboard::Key> _availableSfmlKeys;
 

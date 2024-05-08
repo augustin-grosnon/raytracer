@@ -29,6 +29,12 @@ namespace rtx
 
         size_t objectSpan = end - start;
 
+        if (objectSpan == 0) {
+            _left = nullptr;
+            _right = nullptr;
+            return;
+        }
+
         if (objectSpan == 1) {
             _left = _right = objects[start];
         } else if (objectSpan == 2) {
@@ -37,7 +43,7 @@ namespace rtx
         } else {
             std::sort(objects.begin() + start, objects.begin() + end, comparator);
 
-            auto mid = start + objectSpan/2;
+            auto mid = start + objectSpan /2;
             _left = createHittable<BvhNode>(objects, start, mid);
             _right = createHittable<BvhNode>(objects, mid, end);
         }

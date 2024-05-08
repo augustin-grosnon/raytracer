@@ -13,6 +13,7 @@
 #include "Factory.hpp"
 #include <filesystem>
 #include <chrono>
+#include "BvhNode.hpp"
 
 namespace rtx
 {

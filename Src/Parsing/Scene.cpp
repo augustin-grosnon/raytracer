@@ -10,6 +10,7 @@
 #include "Sphere.hpp"
 #include "Quad.hpp"
 #include "Scene.hpp"
+#include "BvhNode.hpp"
 
 namespace rtx
 {
@@ -21,7 +22,17 @@ namespace rtx
     }
 
     Scene::Scene()
-        : _hasLights(false)
+        : _hasLights(false),
+        _worldParts({
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})),
+            std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({}))
+        })
     {
         _availableSfmlKeys["o"] = sf::Keyboard::Key::O;
         _availableSfmlKeys["e"] = sf::Keyboard::Key::E;
@@ -130,9 +141,38 @@ namespace rtx
             return true;
         }
         parseRecursive(_cfg.getRoot());
-        for (auto &part : _worldParts)
-            _world.add(std::make_shared<HittableList>(part));
-        _worldParts.fill(HittableList());
+
+        for (auto &part : _worldParts) {
+            for(auto &[_, cluster] : part.second) {
+                switch (cluster._objects.size()) {
+                    case 0:
+                        break;
+                    case 1:
+                        part.first.add(cluster._objects[0]);
+                        break;
+                    default:
+                        part.first.add(createHittable<BvhNode>(cluster));
+                        break;
+                }
+            }
+        }
+
+        for (auto &part : _worldParts) {
+            if (part.first._objects.size()) {
+                switch (part.first._objects.size()) {
+                    case 0:
+                        break;
+                    case 1:
+                        _world.add(part.first._objects[0]);
+                        break;
+                    default:
+                        _world.add(createHittable<BvhNode>(part.first));
+                        break;
+                }
+            }
+        }
+        _worldParts.fill(std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})));
+
         return false;
     }
 
@@ -141,8 +181,8 @@ namespace rtx
         return _hasLights;
     }
 
-    HittableList &Scene::getWorldPart(int x, int y, int z)
+    std::unordered_map<std::pair<Point3, Point3>, HittableList> &Scene::getWorldPart(int x, int y, int z)
     {
-        return _worldParts[(x >= 0 ? 1 : 0) + (y >= 0 ? 2 : 0) + (z >= 0 ? 4 : 0)];
+        return _worldParts[(x >= 0 ? 1 : 0) + (y >= 0 ? 2 : 0) + (z >= 0 ? 4 : 0)].second;
     }
 };

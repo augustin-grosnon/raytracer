@@ -90,6 +90,21 @@ namespace rtx
         return *this *= 1 / t;
     }
 
+    bool Point3::operator==(Point3 p)
+    {
+        return x() == p.x() && y() == p.y() && z() == p.z();
+    }
+
+    bool Point3::operator==(const Point3 &p)
+    {
+        return x() == p.x() && y() == p.y() && z() == p.z();
+    }
+
+    bool Point3::operator==(const Point3 &p) const
+    {
+        return x() == p.x() && y() == p.y() && z() == p.z();
+    }
+
     double Point3::length() const
     {
         return sqrt(lengthSquared());
