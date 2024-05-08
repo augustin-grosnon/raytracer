@@ -31,13 +31,13 @@ namespace rtx
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
-                camera.lookfrom = Point3(x, y, z);
+                _camera._lookfrom = Point3(x, y, z);
             }
             if (name == "observation_position") {
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
-                camera.lookat = Point3(x, y, z);
+                _camera._lookat = Point3(x, y, z);
             }
             if (name == "rotation") {
                 element.lookupValue("x", x);
@@ -46,6 +46,6 @@ namespace rtx
                 // TODO: fulfill camera rotation
             }
         }
-        cameraLib.lookupValue("fieldOfView", camera.vfov);
+        cameraLib.lookupValue("fieldOfView", _camera._vfov);
     }
 };

@@ -11,35 +11,35 @@
 namespace rtx
 {
     Translate::Translate(std::shared_ptr<Hittable> object, const Vec3 &offset)
-        : object(object), offset(offset)
+        : _object(object), _offset(offset)
     {
-        bbox = object->boundingBox() + offset;
+        _bbox = object->boundingBox() + offset;
     }
 
     bool Translate::hit(const Ray &r, Interval ray_t, HitRecord &rec) const
     {
-        Ray offsetR(r.origin() - offset, r.direction(), r.time());
+        Ray offsetR(r.origin() - _offset, r.direction(), r.time());
 
-        if (!object->hit(offsetR, ray_t, rec))
+        if (!_object->hit(offsetR, ray_t, rec))
             return false;
 
-        rec.p += offset;
+        rec._p += _offset;
 
         return true;
     }
 
     Aabb Translate::boundingBox() const
     {
-        return bbox;
+        return _bbox;
     }
 
     double Translate::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        return object->pdfValue(origin - offset, direction);
+        return _object->pdfValue(origin - _offset, direction);
     }
 
     Vec3 Translate::random(const Point3 &origin) const
     {
-        return object->random(origin - offset);
+        return _object->random(origin - _offset);
     }
 };

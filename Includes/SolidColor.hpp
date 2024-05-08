@@ -19,7 +19,7 @@ namespace rtx
             Color value(double u, double v, const Point3 &p) const override;
 
         private:
-            Color albedo;
+            Color _albedo;
     };
 };
 

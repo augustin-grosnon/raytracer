@@ -16,6 +16,8 @@
 #include "Material.hpp"
 #include "Sphere.hpp"
 #include "Texture.hpp"
+#include "Cylinder.hpp"
+#include "Cone.hpp"
 #include "RotateY.hpp"
 #include "Translate.hpp"
 #include "Lambertian.hpp"
@@ -24,7 +26,6 @@
 #include "Math/Matrix/Matrix.hpp"
 #include "Box.hpp"
 #include "Factory.hpp"
-
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
 #include <SFML/Window.hpp>
@@ -59,9 +60,11 @@ int main(int argc, char **argv)
     //box1 = box1->applyTransformation(matrixTranslation);
     //world.add(box1);
 
+    // world.add(createHittable<rtx::Cylinder>(rtx::Point3(140.0, 10.0, 250.0), 100.f, rtx::Point3(0.0, 100.0, 0.0), white));
+    // world.add(createHittable<rtx::Cone>(rtx::Point3(360.0, 10.0, 250.0), 4.f, 200.f, white));
     rtx::Camera &cam = scene.getCamera();
-    cam.vup = rtx::Vec3(0, 1, 0);
-    cam.defocusAngle = 0;
+    cam._vup = rtx::Vec3(0, 1, 0);
+    cam._defocusAngle = 0;
 
     //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
     auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));

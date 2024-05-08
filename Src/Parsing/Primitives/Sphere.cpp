@@ -40,10 +40,10 @@ namespace rtx
             return;
 
         std::shared_ptr<Hittable> hittable =
-                createHittable<Sphere>(Point3(x, y, z), radius, materialMap[matName]);
+                createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
 
         hittable = std::move(registerMatrices(sphere, hittable));
 
-        world.add(hittable);
+        getWorldPart(x, y, z).add(hittable);
     };
 };

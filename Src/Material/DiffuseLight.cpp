@@ -13,20 +13,20 @@
 namespace rtx
 {
     DiffuseLight::DiffuseLight(std::shared_ptr<Texture> tex)
-        : tex(tex) {}
+        : _tex(tex) {}
 
     DiffuseLight::DiffuseLight(const Color &emit)
        : tex(createTexture<SolidColor>(emit)) {}
 
     Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
     {
-        if (!rec.frontFace)
+        if (!rec._frontFace)
             return Color(0, 0, 0);
 
-        std::shared_ptr<ImageTexture> ptr = std::dynamic_pointer_cast<ImageTexture>(tex);
+        std::shared_ptr<ImageTexture> ptr = std::dynamic_pointer_cast<ImageTexture>(_tex);
 
         if (ptr)
             ptr->setRotationAngleX(-150); // TODO: How to set rotation value in ImageTexture, in Primitive
-        return tex->value(u, v, p);
+        return _tex->value(u, v, p);
     }
 };

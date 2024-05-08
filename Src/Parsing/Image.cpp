@@ -58,7 +58,7 @@ namespace rtx
             auto loadedPlugin = loadPlugin(pluginPath);
 
             if (loadedPlugin) {
-                camera.filterPlugins.emplace_back(std::move(loadedPlugin), pluginThreshold);
+                _camera._filterPlugins.emplace_back(std::move(loadedPlugin), pluginThreshold);
             } else {
                 std::cerr << "Failed to load plugin: " << pluginName << std::endl;
             }
@@ -77,23 +77,23 @@ namespace rtx
             background.lookupValue("r", r);
             background.lookupValue("g", g);
             background.lookupValue("b", b);
-            camera.background = Color(r, g, b);
+            _camera._background = Color(r, g, b);
         }
 
         if (image.exists("aspectRatio"))
-            image.lookupValue("aspectRatio", camera.aspectRatio);
+            image.lookupValue("aspectRatio", _camera._aspectRatio);
 
         if (image.exists("imageWidth"))
-            image.lookupValue("imageWidth", camera.imageWidth);
+            image.lookupValue("imageWidth", _camera._imageWidth);
 
         if (image.exists("samplesPerPixel"))
-            image.lookupValue("samplesPerPixel", camera.samplesPerPixel);
+            image.lookupValue("samplesPerPixel", _camera._samplesPerPixel);
 
         if (image.exists("maxDepth"))
-            image.lookupValue("maxDepth", camera.maxDepth);
+            image.lookupValue("maxDepth", _camera._maxDepth);
 
         if (image.exists("automaticReload"))
-            image.lookupValue("automaticReload", camera.automaticReload);
+            image.lookupValue("automaticReload", _camera._automaticReload);
 
         if (image.exists("plugins")) {
             const libconfig::Setting &plugins = image["plugins"];
@@ -103,11 +103,11 @@ namespace rtx
         if (image.exists("adaptativeSupersampling")) {
             const libconfig::Setting &adaptativeSupersampling = image["adaptativeSupersampling"];
 
-            adaptativeSupersampling.lookupValue("a", camera.adaptativeSupersamplingOn);
-            adaptativeSupersampling.lookupValue("t", camera.adaptativeSupersamplingThreshold);
+            adaptativeSupersampling.lookupValue("a", _camera._adaptativeSupersamplingOn);
+            adaptativeSupersampling.lookupValue("t", _camera._adaptativeSupersamplingThreshold);
         }
 
-        image.lookupValue("sfmlDisplay", camera.sfmlDisplay);
+        image.lookupValue("sfmlDisplay", _camera._sfmlDisplay);
 
         if (image.exists("sfmlKeys")) {
             const libconfig::Setting &sfmlKeys = image["sfmlKeys"];
@@ -118,14 +118,14 @@ namespace rtx
                 std::string left = sfmlKeys.lookup("left");
                 std::string right = sfmlKeys.lookup("right");
 
-                if (availableSfmlKeys.contains(front))
-                    camera.sfmlKeys[0] = availableSfmlKeys[front];
-                if (availableSfmlKeys.contains(back))
-                    camera.sfmlKeys[1] = availableSfmlKeys[back];
-                if (availableSfmlKeys.contains(left))
-                    camera.sfmlKeys[2] = availableSfmlKeys[left];
-                if (availableSfmlKeys.contains(right))
-                    camera.sfmlKeys[3] = availableSfmlKeys[right];
+                if (_availableSfmlKeys.contains(front))
+                    _camera._sfmlKeys[0] = _availableSfmlKeys[front];
+                if (_availableSfmlKeys.contains(back))
+                    _camera._sfmlKeys[1] = _availableSfmlKeys[back];
+                if (_availableSfmlKeys.contains(left))
+                    _camera._sfmlKeys[2] = _availableSfmlKeys[left];
+                if (_availableSfmlKeys.contains(right))
+                    _camera._sfmlKeys[3] = _availableSfmlKeys[right];
             }
         }
     }

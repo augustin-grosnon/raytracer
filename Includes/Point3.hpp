@@ -18,7 +18,7 @@ namespace rtx
 
     class Point3 {
         public:
-            double e[4];
+            double _e[4];
 
             Point3();
             Point3(double e0, double e1, double e2);

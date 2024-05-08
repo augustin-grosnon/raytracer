@@ -11,17 +11,17 @@ namespace rtx
 {
     CosinePdf::CosinePdf(const Vec3 &w)
     {
-        uvw.buildFromW(w);
+        _uvw.buildFromW(w);
     }
 
     double CosinePdf::value(const Vec3 &direction) const
     {
-        auto cosineTheta = Vec3::dot(Vec3::unitVector(direction), uvw.w());
-        return fmax(0, cosineTheta / Math::pi);
+        auto cosineTheta = Vec3::dot(Vec3::unitVector(direction), _uvw.w());
+        return fmax(0, cosineTheta / Math::_pi);
     }
 
     Vec3 CosinePdf::generate() const
     {
-        return uvw.local(Vec3::randomCosineDirection());
+        return _uvw.local(Vec3::randomCosineDirection());
     }
 };

@@ -35,15 +35,15 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
 
         private:
-            Point3 Q;
-            Vec3 u;
-            Vec3 v;
-            Vec3 w;
-            std::shared_ptr<Material> mat;
-            Aabb bbox;
-            Vec3 normal;
-            double D;
-            double area;
+            Point3 _Q;
+            Vec3 _u;
+            Vec3 _v;
+            Vec3 _w;
+            std::shared_ptr<Material> _mat;
+            Aabb _bbox;
+            Vec3 _normal;
+            double _D;
+            double _area;
     };
 };
 

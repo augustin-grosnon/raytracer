@@ -16,9 +16,9 @@ namespace rtx
 {
     class Aabb {
         public:
-            Interval x;
-            Interval y;
-            Interval z;
+            Interval _x;
+            Interval _y;
+            Interval _z;
 
             Aabb() = default;
 
@@ -34,8 +34,8 @@ namespace rtx
 
             int longestAxis();
 
-            static const Aabb empty;
-            static const Aabb universe;
+            static const Aabb _empty;
+            static const Aabb _universe;
 
         private:
             void padToMinimums();

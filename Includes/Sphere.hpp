@@ -25,12 +25,12 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
 
     private:
-            Point3 center1;
-            double radius;
-            std::shared_ptr<Material> mat;
-            bool isMoving;
-            Vec3 centerVec;
-            Aabb bbox;
+            Point3 _center1;
+            double _radius;
+            std::shared_ptr<Material> _mat;
+            bool _isMoving;
+            Vec3 _centerVec;
+            Aabb _bbox;
 
             Point3 sphereCenter(double time) const;
             static void getSphereUv(const Point3 &p, double &u, double &v);

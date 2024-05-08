@@ -22,15 +22,15 @@ namespace rtx
     {
         initialize();
 
-        baseLookfrom = lookfrom;
-        baseLookat = lookat;
-        baseVup = vup;
+        _baseLookfrom = _lookfrom;
+        _baseLookat = _lookat;
+        _baseVup = _vup;
 
         DisplayFunction displayFunc = nullptr;
 
-        if (sfmlDisplay == "moving")
+        if (_sfmlDisplay == "moving")
             displayFunc = &Camera::handleMoving;
-        else if (sfmlDisplay == "on")
+        else if (_sfmlDisplay == "on")
             displayFunc = &Camera::handleSfmlDisplay;
         else
             displayFunc = &Camera::renderToPPM;
@@ -38,27 +38,27 @@ namespace rtx
         if (displayFunc)
             (this->*displayFunc)(world, lights);
         else
-            std::cerr << "Unknown display mode: " << sfmlDisplay << std::endl;
+            std::cerr << "Unknown display mode: " << _sfmlDisplay << std::endl;
     }
 
     void Camera::renderToPPM(const Hittable &world, const Hittable &lights)
     {
-        std::cout << "P3\n" << imageWidth << ' ' << imageHeight << "\n255\n";
+        std::cout << "P3\n" << _imageWidth << ' ' << _imageHeight << "\n255\n";
 
         const size_t numThreads = std::thread::hardware_concurrency();
         std::vector<std::thread> threads(numThreads);
         std::atomic<size_t> row(0);
         std::atomic<size_t> pixelsProcessed(0);
-        std::vector<std::vector<Color>> threadPixelBuffer(numThreads, std::vector<Color>(imageWidth * imageHeight));
+        std::vector<std::vector<Color>> threadPixelBuffer(numThreads, std::vector<Color>(_imageWidth * _imageHeight));
 
         auto renderRow = [&](size_t threadIndex) {
             while (true) {
                 size_t j = row.fetch_add(1, std::memory_order_relaxed);
-                if (j >= imageHeight)
+                if (j >= _imageHeight)
                     break;
 
-                for (size_t i = 0; i < imageWidth; ++i) {
-                    threadPixelBuffer[threadIndex][j * imageWidth + i] = renderPixel(i, j, world, lights, samplesPerPixel);
+                for (size_t i = 0; i < _imageWidth; ++i) {
+                    threadPixelBuffer[threadIndex][j * _imageWidth + i] = renderPixel(i, j, world, lights, _samplesPerPixel);
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
                 }
 
@@ -76,13 +76,13 @@ namespace rtx
 
         displayProgressBar(pixelsProcessed);
 
-        std::vector<Color> combinedPixelBuffer(imageWidth * imageHeight);
+        std::vector<Color> combinedPixelBuffer(_imageWidth * _imageHeight);
         for (size_t t = 0; t < numThreads; ++t)
-            for (size_t i = 0; i < imageWidth * imageHeight; ++i)
+            for (size_t i = 0; i < _imageWidth * _imageHeight; ++i)
                 combinedPixelBuffer[i] += threadPixelBuffer[t][i];
 
-        for (auto &[pluginHandler, t] : filterPlugins)
-            combinedPixelBuffer = pluginHandler->getSymbol<std::unique_ptr<IPlugin>>("entryPoint")->applyFilter(combinedPixelBuffer, imageWidth, imageHeight, t);
+        for (auto &[pluginHandler, t] : _filterPlugins)
+            combinedPixelBuffer = pluginHandler->getSymbol<std::unique_ptr<IPlugin>>("entryPoint")->applyFilter(combinedPixelBuffer, _imageWidth, _imageHeight, t);
 
         display(combinedPixelBuffer);
 
@@ -94,14 +94,14 @@ namespace rtx
         Color pixelColor(0, 0, 0);
 
         std::pair<int, double> samples(spp, 1.0 / spp);
-        if (checkSuperSampling && adaptativeSupersamplingOn)
+        if (checkSuperSampling && _adaptativeSupersamplingOn)
             samples = determineSampleCount(world, lights, i, j);
         int sqrtSam = int(sqrt(samples.first));
 
         for (int sJ = 0; sJ < sqrtSam; ++sJ) {
             for (int sI = 0; sI < sqrtSam; ++sI) {
                 Ray r = getRay(i, j, sI, sJ);
-                pixelColor += rayColor(r, maxDepth, world, lights);
+                pixelColor += rayColor(r, _maxDepth, world, lights);
             }
         }
 
@@ -112,7 +112,7 @@ namespace rtx
     {
         // ? denoise -> remove antialiasing for fast render
 
-        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(imageWidth * imageHeight * 4);
+        std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(_imageWidth * _imageHeight * 4);
 
         const size_t numThreads = std::thread::hardware_concurrency();
         std::vector<std::thread> threads(numThreads);
@@ -122,12 +122,12 @@ namespace rtx
         auto renderRow = [&](size_t threadIndex) {
             while (true) {
                 size_t j = row.fetch_add(1, std::memory_order_relaxed);
-                if (j >= imageHeight)
+                if (j >= _imageHeight)
                     break;
 
-                for (size_t i = 0; i < imageWidth; ++i) {
-                    size_t pixelIndex = (j * imageWidth + i) * 4;
-                    Color pixelColor = renderPixel(i, j, world, lights, lowRes ? 1 :samplesPerPixel, !lowRes);
+                for (size_t i = 0; i < _imageWidth; ++i) {
+                    size_t pixelIndex = (j * _imageWidth + i) * 4;
+                    Color pixelColor = renderPixel(i, j, world, lights, lowRes ? 1 : _samplesPerPixel, !lowRes);
                     setColorToPixels(pixelColor, pixelIndex, *pixels);
                     pixelsProcessed.fetch_add(1, std::memory_order_relaxed);
                 }
@@ -176,12 +176,12 @@ namespace rtx
 
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
 
-        double scaleX = 1920.0 / imageWidth;
-        double scaleY = 1080.0 / imageHeight;
+        double scaleX = 1920.0 / _imageWidth;
+        double scaleY = 1080.0 / _imageHeight;
         double scaleFactor = std::min(scaleX, scaleY);
 
-        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
-        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+        size_t scaledWidth = static_cast<size_t>(_imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(_imageHeight * scaleFactor);
 
         int posX = (1920 - scaledWidth) / 2;
         int posY = (1080 - scaledHeight) / 2;
@@ -192,25 +192,25 @@ namespace rtx
         std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights, true);
 
         sf::Texture texture;
-        texture.create(imageWidth, imageHeight);
+        texture.create(_imageWidth, _imageHeight);
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
         std::atomic<size_t> nextPixelIndex(0);
         std::vector<std::thread> threads = std::vector<std::thread>(numThreads);
 
-        threadsRunning = true;
+        _threadsRunning = true;
 
         auto renderPixels = [&](size_t threadId) {
-            while (threadsRunning) {
+            while (_threadsRunning) {
                 size_t i = nextPixelIndex.fetch_add(1);
-                if (i >= imageWidth * imageHeight)
+                if (i >= _imageWidth * _imageHeight)
                     break;
 
-                size_t j = i / imageWidth;
-                size_t pixelIndex = (j * imageWidth + i % imageWidth) * 4;
+                size_t j = i / _imageWidth;
+                size_t pixelIndex = (j * _imageWidth + i % _imageWidth) * 4;
 
-                setColorToPixels(renderPixel(i % imageWidth, j, world, lights, samplesPerPixel), pixelIndex, *pixels);
+                setColorToPixels(renderPixel(i % _imageWidth, j, world, lights, _samplesPerPixel), pixelIndex, *pixels);
             }
         };
 
@@ -222,7 +222,7 @@ namespace rtx
 
             while (window.pollEvent(event)) {
                 if (event.type == sf::Event::Closed) {
-                    threadsRunning = false;
+                    _threadsRunning = false;
                     window.close();
                     saveImageToFile(*pixels);
                 }
@@ -234,14 +234,14 @@ namespace rtx
                     Scene::getInstance().parse();
 
                     nextPixelIndex = 0;
-                    threadsRunning = true;
+                    _threadsRunning = true;
 
                     for (size_t t = 0; t < numThreads; ++t)
                         threads[t] = std::thread(renderPixels, t);
                 }
             }
 
-            if (automaticReload && checkReload()) {
+            if (_automaticReload && checkReload()) {
                 for (auto &thread : threads)
                     if (thread.joinable())
                         thread.join();
@@ -249,7 +249,7 @@ namespace rtx
                 Scene::getInstance().parse();
 
                 nextPixelIndex = 0;
-                threadsRunning = true;
+                _threadsRunning = true;
 
                 for (size_t t = 0; t < numThreads; ++t)
                     threads[t] = std::thread(renderPixels, t);
@@ -300,12 +300,12 @@ namespace rtx
 
         window.setFramerateLimit(60);
 
-        double scaleX = 1920.0 / imageWidth;
-        double scaleY = 1080.0 / imageHeight;
+        double scaleX = 1920.0 / _imageWidth;
+        double scaleY = 1080.0 / _imageHeight;
         double scaleFactor = std::min(scaleX, scaleY);
 
-        size_t scaledWidth = static_cast<size_t>(imageWidth * scaleFactor);
-        size_t scaledHeight = static_cast<size_t>(imageHeight * scaleFactor);
+        size_t scaledWidth = static_cast<size_t>(_imageWidth * scaleFactor);
+        size_t scaledHeight = static_cast<size_t>(_imageHeight * scaleFactor);
         int posX = (1920 - scaledWidth) / 2;
         int posY = (1080 - scaledHeight) / 2;
 
@@ -315,7 +315,7 @@ namespace rtx
         std::unique_ptr<std::vector<sf::Uint8>> pixels = renderSfmlPreview(world, lights);
 
         sf::Texture texture;
-        texture.create(imageWidth, imageHeight);
+        texture.create(_imageWidth, _imageHeight);
         texture.update(pixels->data());
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
@@ -330,32 +330,32 @@ namespace rtx
                     saveImageToFile(*pixels);
                 }
                 if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Key::Tab) {
-                    Point3 savedLookfrom = lookfrom;
-                    Point3 savedLookat = lookat;
-                    Vec3 savedVup = vup;
+                    Point3 savedLookfrom = _lookfrom;
+                    Point3 savedLookat = _lookat;
+                    Vec3 savedVup = _vup;
 
                     Scene::getInstance().parse();
 
-                    lookfrom = savedLookfrom;
-                    lookat = savedLookat;
-                    vup = savedVup;
+                    _lookfrom = savedLookfrom;
+                    _lookat = savedLookat;
+                    _vup = savedVup;
 
-                    moved = true;
+                    _moved = true;
                 }
             }
 
-            if (automaticReload && checkReload()) {
-                Point3 savedLookfrom = lookfrom;
-                Point3 savedLookat = lookat;
-                Vec3 savedVup = vup;
+            if (_automaticReload && checkReload()) {
+                Point3 savedLookfrom = _lookfrom;
+                Point3 savedLookat = _lookat;
+                Vec3 savedVup = _vup;
 
                 Scene::getInstance().parse();
 
-                lookfrom = savedLookfrom;
-                lookat = savedLookat;
-                vup = savedVup;
+                _lookfrom = savedLookfrom;
+                _lookat = savedLookat;
+                _vup = savedVup;
 
-                moved = true;
+                _moved = true;
             }
 
             if (window.hasFocus()) {
@@ -365,10 +365,10 @@ namespace rtx
 
             initialize();
 
-            if (moved) {
+            if (_moved) {
                 pixels = renderSfmlPreview(world, lights);
                 texture.update(pixels->data());
-                moved = false;
+                _moved = false;
             }
 
             window.clear(sf::Color::Black);
@@ -385,24 +385,24 @@ namespace rtx
     {
         double moveSpeed = 0.08;
 
-        if (sf::Keyboard::isKeyPressed(sfmlKeys[0]))
-            moveInDirection(lookat - lookfrom, moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sfmlKeys[1]))
-            moveInDirection(lookfrom - lookat, moveSpeed / 2);
-        if (sf::Keyboard::isKeyPressed(sfmlKeys[2]))
+        if (sf::Keyboard::isKeyPressed(_sfmlKeys[0]))
+            moveInDirection(_lookat - _lookfrom, moveSpeed);
+        if (sf::Keyboard::isKeyPressed(_sfmlKeys[1]))
+            moveInDirection(_lookfrom - _lookat, moveSpeed / 2);
+        if (sf::Keyboard::isKeyPressed(_sfmlKeys[2]))
             moveSideways(-moveSpeed);
-        if (sf::Keyboard::isKeyPressed(sfmlKeys[3]))
+        if (sf::Keyboard::isKeyPressed(_sfmlKeys[3]))
             moveSideways(moveSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space))
             moveVertically(moveSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::LControl))
             moveVertically(-moveSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Escape)) {
-            lookfrom = baseLookfrom;
-            lookat = baseLookat;
-            vup = baseVup;
-            alreadyRotated = false;
-            moved = true;
+            _lookfrom = _baseLookfrom;
+            _lookat = _baseLookat;
+            _vup = _baseVup;
+            _alreadyRotated = false;
+            _moved = true;
         }
     }
 
@@ -411,72 +411,72 @@ namespace rtx
         double rotateSpeed = 2.0;
 
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
-            rotateViewVertically(lookat - lookfrom, -rotateSpeed);
+            rotateViewVertically(_lookat - _lookfrom, -rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
-            rotateViewVertically(lookat - lookfrom, rotateSpeed);
+            rotateViewVertically(_lookat - _lookfrom, rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
-            rotateViewHorizontally(vup, -rotateSpeed);
+            rotateViewHorizontally(_vup, -rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
-            rotateViewHorizontally(vup, rotateSpeed);
+            rotateViewHorizontally(_vup, rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::R))
-            barrelRoll(lookfrom - lookat , rotateSpeed);
+            barrelRoll(_lookfrom - _lookat , rotateSpeed);
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::L))
-            barrelRoll(lookat - lookfrom, rotateSpeed);
+            barrelRoll(_lookat - _lookfrom, rotateSpeed);
     }
 
     void Camera::moveInDirection(const Vec3 &direction, double speed)
     {
-        lookfrom += speed * std::max(alreadyRotated * 1000, 1) * direction;
-        lookat += speed * std::max(alreadyRotated * 1000, 1) * direction;
-        moved = true;
+        _lookfrom += speed * std::max(_alreadyRotated * 1000, 1) * direction;
+        _lookat += speed * std::max(_alreadyRotated * 1000, 1) * direction;
+        _moved = true;
     }
 
     void Camera::moveSideways(double speed)
     {
-        Vec3 right = Vec3::cross(lookat - lookfrom, vup);
-        lookfrom += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
-        lookat += speed / 4 * std::max(alreadyRotated * 1000, 1) * right;
-        moved = true;
+        Vec3 right = Vec3::cross(_lookat - _lookfrom, _vup);
+        _lookfrom += speed / 4 * std::max(_alreadyRotated * 1000, 1) * right;
+        _lookat += speed / 4 * std::max(_alreadyRotated * 1000, 1) * right;
+        _moved = true;
     }
 
     void Camera::moveVertically(double speed)
     {
-        Vec3 up = Vec3::unitVector(vup);
-        lookfrom += speed / 4 * 1000 * up;
-        lookat += speed / 4 * 1000 * up;
-        moved = true;
+        Vec3 up = Vec3::unitVector(_vup);
+        _lookfrom += speed / 4 * 1000 * up;
+        _lookat += speed / 4 * 1000 * up;
+        _moved = true;
     }
 
     void Camera::rotateViewVertically(const Vec3 &axis, double angle)
     {
-        alreadyRotated = true;
+        _alreadyRotated = true;
         Vec3 viewDir = Point3::unitVector(axis);
-        Vec3 newDir = viewDir.rotate(angle, Vec3::cross(viewDir, vup));
-        lookat = lookfrom + newDir;
-        moved = true;
+        Vec3 newDir = viewDir.rotate(angle, Vec3::cross(viewDir, _vup));
+        _lookat = _lookfrom + newDir;
+        _moved = true;
     }
 
     void Camera::rotateViewHorizontally(const Vec3 &axis, double angle)
     {
-        alreadyRotated = true;
-        Vec3 viewDir = Point3::unitVector(lookat - lookfrom);
+        _alreadyRotated = true;
+        Vec3 viewDir = Point3::unitVector(_lookat - _lookfrom);
         Vec3 newDir = viewDir.rotate(angle, Vec3::unitVector(axis));
-        lookat = lookfrom + newDir;
-        moved = true;
+        _lookat = _lookfrom + newDir;
+        _moved = true;
     }
 
     void Camera::barrelRoll(const Vec3 &axis, double angle)
     {
-        Vec3 newVup = vup.rotate(angle, Vec3::unitVector(axis));
-        vup = Point3::unitVector(newVup);
-        lookat = lookfrom + Vec3(lookat - lookfrom).rotate(angle, Vec3::unitVector(axis));
-        moved = true;
+        Vec3 newVup = _vup.rotate(angle, Vec3::unitVector(axis));
+        _vup = Point3::unitVector(newVup);
+        _lookat = _lookfrom + Vec3(_lookat - _lookfrom).rotate(angle, Vec3::unitVector(axis));
+        _moved = true;
     }
 
     void Camera::saveImageToFile(const std::vector<sf::Uint8> &pixels)
     {
         sf::Image image;
-        image.create(imageWidth, imageHeight, pixels.data());
+        image.create(_imageWidth, _imageHeight, pixels.data());
 
         if (image.saveToFile("image.png"))
             std::cout << "Image saved to file: image.png" << std::endl;
@@ -486,9 +486,9 @@ namespace rtx
 
     void Camera::display(const std::vector<rtx::Color> &combinedPixelBuffer) const
     {
-        for (size_t j = 0; j < imageHeight; ++j) {
-            for (size_t i = 0; i < imageWidth; ++i) {
-                const Color &pixelColor = combinedPixelBuffer[j * imageWidth + i];
+        for (size_t j = 0; j < _imageHeight; ++j) {
+            for (size_t i = 0; i < _imageWidth; ++i) {
+                const Color &pixelColor = combinedPixelBuffer[j * _imageWidth + i];
                 Color::writeColor(std::cout, pixelColor);
             }
         }
@@ -496,26 +496,26 @@ namespace rtx
 
     std::pair<int, double> Camera::determineSampleCount(const Hittable &world, const Hittable &lights, size_t i, size_t j) const
     {
-        const double threshold = adaptativeSupersamplingThreshold;
+        const double threshold = _adaptativeSupersamplingThreshold;
 
-        Color centerColor = rayColor(getRay(i, j), maxDepth, world, lights);
+        Color centerColor = rayColor(getRay(i, j), _maxDepth, world, lights);
         double pixelContrast = 0.0;
         for (int di = -1; di <= 1; ++di) {
             for (int dj = -1; dj <= 1; ++dj) {
-                if (i + di >= 0 && i + di < imageWidth && j + dj >= 0 && j + dj < imageHeight) {
-                    Color neighborColor = rayColor(getRay(i + di, j + dj), maxDepth, world, lights);
+                if (i + di >= 0 && i + di < _imageWidth && j + dj >= 0 && j + dj < _imageHeight) {
+                    Color neighborColor = rayColor(getRay(i + di, j + dj), _maxDepth, world, lights);
                     pixelContrast += colorDistance(centerColor, neighborColor);
                 }
             }
         }
 
         int reducedSampleCount = 8;
-        int reducedSampleTotal = std::max(samplesPerPixel / reducedSampleCount, 1);
+        int reducedSampleTotal = std::max(_samplesPerPixel / reducedSampleCount, 1);
         double reducedScale = 1.0 / reducedSampleTotal;
 
         return (pixelContrast <= threshold) ?
             std::pair<int, double>(reducedSampleTotal, reducedScale)
-            : std::pair<int, double>(samplesPerPixel, pixelSamplesScale);
+            : std::pair<int, double>(_samplesPerPixel, _pixelSamplesScale);
     }
 
     double Camera::colorDistance(const Color& c1, const Color& c2) const
@@ -528,48 +528,48 @@ namespace rtx
 
     void Camera::initialize()
     {
-        imageHeight = size_t(imageWidth / aspectRatio);
-        imageHeight = (imageHeight < 1) ? 1 : imageHeight;
+        _imageHeight = size_t(_imageWidth / _aspectRatio);
+        _imageHeight = (_imageHeight < 1) ? 1 : _imageHeight;
 
-        sqrtSpp = int(sqrt(samplesPerPixel));
-        pixelSamplesScale = 1.0 / (sqrtSpp * sqrtSpp);
-        recipSqrtSpp = 1.0 / sqrtSpp;
+        _sqrtSpp = int(sqrt(_samplesPerPixel));
+        _pixelSamplesScale = 1.0 / (_sqrtSpp * _sqrtSpp);
+        _recipSqrtSpp = 1.0 / _sqrtSpp;
 
-        pixelSamplesScale = 1.0 / samplesPerPixel;
+        _pixelSamplesScale = 1.0 / _samplesPerPixel;
 
-        center = lookfrom;
+        _center = _lookfrom;
 
-        auto theta = Math::degreesToRadians(vfov);
-        auto h = tan(theta/2);
-        auto viewportHeight = 2 * h * focusDist;
-        auto viewportWidth = viewportHeight * (double(imageWidth) / imageHeight);
+        auto theta = Math::degreesToRadians(_vfov);
+        auto h = tan(theta / 2);
+        auto viewportHeight = 2 * h * _focusDist;
+        auto viewportWidth = viewportHeight * (double(_imageWidth) / _imageHeight);
 
-        w = Vec3::unitVector(lookfrom - lookat);
-        u = Vec3::unitVector(Vec3::cross(vup, w));
-        v = Vec3::cross(w, u);
+        _w = Vec3::unitVector(_lookfrom - _lookat);
+        _u = Vec3::unitVector(Vec3::cross(_vup, _w));
+        _v = Vec3::cross(_w, _u);
 
-        Vec3 viewportU = viewportWidth * u;
-        Vec3 viewportV = viewportHeight * -v;
+        Vec3 viewportU = viewportWidth * _u;
+        Vec3 viewportV = viewportHeight * -_v;
 
-        pixelDeltaU = viewportU / imageWidth;
-        pixelDeltaV = viewportV / imageHeight;
+        _pixelDeltaU = viewportU / _imageWidth;
+        _pixelDeltaV = viewportV / _imageHeight;
 
-        auto viewportUpperLeft = center - (focusDist * w) - viewportU / 2 - viewportV / 2;
-        pixel00Loc = viewportUpperLeft + 0.5 * (pixelDeltaU + pixelDeltaV);
+        auto viewportUpperLeft = _center - (_focusDist * _w) - viewportU / 2 - viewportV / 2;
+        _pixel00Loc = viewportUpperLeft + 0.5 * (_pixelDeltaU + _pixelDeltaV);
 
-        auto defocusRadius = focusDist * tan(Math::degreesToRadians(defocusAngle / 2));
-        defocusDiskU = u * defocusRadius;
-        defocusDiskV = v * defocusRadius;
+        auto defocusRadius = _focusDist * tan(Math::degreesToRadians(_defocusAngle / 2));
+        _defocusDiskU = _u * defocusRadius;
+        _defocusDiskV = _v * defocusRadius;
     }
 
     Ray Camera::getRay(int i, int j, int sI, int sJ) const
     {
         auto offset = sampleSquareStratified(sI, sJ);
-        auto pixelSample = pixel00Loc
-                        + ((i + offset.x()) * pixelDeltaU)
-                        + ((j + offset.y()) * pixelDeltaV);
+        auto pixelSample = _pixel00Loc
+                        + ((i + offset.x()) * _pixelDeltaU)
+                        + ((j + offset.y()) * _pixelDeltaV);
 
-        auto rayOrigin = (defocusAngle <= 0) ? center : defocusDiskSample();
+        auto rayOrigin = (_defocusAngle <= 0) ? _center : defocusDiskSample();
         auto rayDirection = pixelSample - rayOrigin;
         auto rayTime = Math::randomDouble();
 
@@ -578,9 +578,9 @@ namespace rtx
 
     Ray Camera::getRay(int i, int j) const
     {
-        auto pixelSample = pixel00Loc + i * pixelDeltaU + j * pixelDeltaV;
+        auto pixelSample = _pixel00Loc + i * _pixelDeltaU + j * _pixelDeltaV;
 
-        auto rayOrigin = (defocusAngle <= 0) ? center : defocusDiskSample();
+        auto rayOrigin = (_defocusAngle <= 0) ? _center : defocusDiskSample();
         auto rayDirection = pixelSample - rayOrigin;
         auto rayTime = Math::randomDouble();
 
@@ -589,8 +589,8 @@ namespace rtx
 
     Vec3 Camera::sampleSquareStratified(int sI, int sJ) const
     {
-        auto px = ((sI + Math::randomDouble()) * recipSqrtSpp) - 0.5;
-        auto py = ((sJ + Math::randomDouble()) * recipSqrtSpp) - 0.5;
+        auto px = ((sI + Math::randomDouble()) * _recipSqrtSpp) - 0.5;
+        auto py = ((sJ + Math::randomDouble()) * _recipSqrtSpp) - 0.5;
 
         return Vec3(px, py, 0);
     }
@@ -608,7 +608,7 @@ namespace rtx
     Point3 Camera::defocusDiskSample() const
     {
         auto p = Vec3::randomInUnitDisk();
-        return center + (p[0] * defocusDiskU) + (p[1] * defocusDiskV);
+        return _center + (p[0] * _defocusDiskU) + (p[1] * _defocusDiskV);
     }
 
     Color Camera::rayColor(const Ray &r, int depth, const Hittable &world, const Hittable &lights) const
@@ -618,36 +618,36 @@ namespace rtx
 
         HitRecord rec;
 
-        if (!world.hit(r, Interval(0.001, Math::infinity), rec))
-            return background;
+        if (!world.hit(r, Interval(0.001, Math::_infinity), rec))
+            return _background;
 
         ScatterRecord srec;
-        Color colorFromEmission = rec.mat->emitted(r, rec, rec.u, rec.v, rec.p);
+        Color colorFromEmission = rec._mat->emitted(r, rec, rec._u, rec._v, rec._p);
 
-        if (!rec.mat->scatter(r, rec, srec))
+        if (!rec._mat->scatter(r, rec, srec))
             return colorFromEmission;
 
-        if (srec.skipPdf) {
-            return srec.attenuation * rayColor(srec.skipPdfRay, depth - 1, world, lights);
+        if (srec._skipPdf) {
+            return srec._attenuation * rayColor(srec._skipPdfRay, depth - 1, world, lights);
         }
 
         auto lightPtr = createHittable<HittablePdf>(lights, rec.p);
         MixturePdf p(lightPtr, srec.pdfPtr);
 
-        Ray scattered = Ray(rec.p, p.generate(), r.time());
+        Ray scattered = Ray(rec._p, p.generate(), r.time());
         auto pdfVal = p.value(scattered.direction());
 
-        double scatteringPdf = rec.mat->scatteringPdf(r, rec, scattered);
+        double scatteringPdf = rec._mat->scatteringPdf(r, rec, scattered);
 
         Color sampleColor = rayColor(scattered, depth - 1, world, lights);
-        Color colorFromScatter = (srec.attenuation * scatteringPdf * sampleColor) / pdfVal;
+        Color colorFromScatter = (srec._attenuation * scatteringPdf * sampleColor) / pdfVal;
 
         return colorFromEmission + colorFromScatter;
     }
 
     void Camera::displayProgressBar(std::atomic_ulong &pixelsProcessed)
     {
-        double progress = static_cast<double>(pixelsProcessed.load(std::memory_order_relaxed)) / (imageWidth * imageHeight) * 100;
+        double progress = static_cast<double>(pixelsProcessed.load(std::memory_order_relaxed)) / (_imageWidth * _imageHeight) * 100;
         int barWidth = 100;
         std::stringstream progressBar;
         progressBar << "\rProgress: [";

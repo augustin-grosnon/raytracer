@@ -11,37 +11,37 @@ namespace rtx
 {
     Vec3 Onb::operator[](int i) const
     {
-        return axis[i];
+        return _axis[i];
     }
 
     Vec3 &Onb::operator[](int i)
     {
-        return axis[i];
+        return _axis[i];
     }
 
     Vec3 Onb::u() const
     {
-        return axis[0];
+        return _axis[0];
     }
 
     Vec3 Onb::v() const
     {
-        return axis[1];
+        return _axis[1];
     }
 
     Vec3 Onb::w() const
     {
-        return axis[2];
+        return _axis[2];
     }
 
     Vec3 Onb::local(double a, double b, double c) const
     {
-        return a*u() + b*v() + c*w();
+        return a * u() + b * v() + c * w();
     }
 
     Vec3 Onb::local(const Vec3 &a) const
     {
-        return a.x()*u() + a.y()*v() + a.z()*w();
+        return a.x() * u() + a.y() * v() + a.z() * w();
     }
 
     void Onb::buildFromW(const Vec3 &w)
@@ -50,8 +50,8 @@ namespace rtx
         Vec3 a = (fabs(unit_w.x()) > 0.9) ? Vec3(0,1,0) : Vec3(1,0,0);
         Vec3 v = Vec3::unitVector(Vec3::cross(unit_w, a));
         Vec3 u = Vec3::cross(unit_w, v);
-        axis[0] = u;
-        axis[1] = v;
-        axis[2] = unit_w;
+        _axis[0] = u;
+        _axis[1] = v;
+        _axis[2] = unit_w;
     }
 };

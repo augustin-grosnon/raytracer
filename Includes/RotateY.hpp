@@ -23,10 +23,10 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override {return nullptr; }
 
         private:
-            std::shared_ptr<Hittable> object;
-            double sinTheta;
-            double cosTheta;
-            Aabb bbox;
+            std::shared_ptr<Hittable> _object;
+            double _sinTheta;
+            double _cosTheta;
+            Aabb _bbox;
 
             Point3 rotate(const Point3 &p) const;
     };

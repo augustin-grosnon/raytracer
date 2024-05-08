@@ -13,21 +13,21 @@
 namespace rtx
 {
     Isotropic::Isotropic(const Color &albedo)
-        : tex(createTexture<SolidColor>(albedo)) {}
+        : _tex(createTexture<SolidColor>(albedo)) {}
 
     Isotropic::Isotropic(std::shared_ptr<Texture> tex)
-        : tex(tex) {}
+        : _tex(tex) {}
 
     bool Isotropic::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        srec.attenuation = tex->value(rec.u, rec.v, rec.p);
-        srec.pdfPtr = createHittable<SpherePdf>(); // TODO: replace SpherePdf to work with other shapes
-        srec.skipPdf = false;
+        srec._attenuation = tex->value(rec.u, rec.v, rec.p);
+        srec._pdfPtr = createHittable<SpherePdf>(); // TODO: replace SpherePdf to work with other shapes
+        srec._skipPdf = false;
         return true;
     }
 
     double Isotropic::scatteringPdf(const Ray &rIn, const HitRecord& rec, const Ray &scattered) const
     {
-        return 1 / (4 * Math::pi);
+        return 1 / (4 * Math::_pi);
     }
 };

@@ -13,8 +13,8 @@ namespace rtx
 {
     class Interval {
         public:
-            double min;
-            double max;
+            double _min;
+            double _max;
 
             Interval();
             Interval(double min, double max);
@@ -27,8 +27,8 @@ namespace rtx
             double overflow(double x) const;
             Interval expand(double delta) const;
 
-            static const Interval empty;
-            static const Interval universe;
+            static const Interval _empty;
+            static const Interval _universe;
     };
 
     Interval operator+(const Interval &ival, double displacement);

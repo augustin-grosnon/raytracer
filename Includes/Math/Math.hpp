@@ -25,8 +25,8 @@ namespace rtx
         static double randomDouble(double min, double max);
         static int randomInt(int min, int max);
 
-        static const double infinity;
-        static const double pi;
+        static const double _infinity;
+        static const double _pi;
     };
 };
 

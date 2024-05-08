@@ -21,14 +21,14 @@ namespace rtx
 
     bool Scene::registerMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName)
     {
-        if (materialMap.find(mat) != materialMap.end())
+        if (_materialMap.find(mat) != _materialMap.end())
             return false;
         if (mat == "Dielectric")
             return registerDielectric(primitive, mat, matName);
         if (mat == "Lambertian" || "DiffuseLight" || "Metal" || "Isotropic")
             return colorBasedMaterial(primitive, mat, matName);
         if (mat == "m") {
-            materialMap[mat] = createMaterial<Material>();
+            _materialMap[mat] = createMaterial<Material>();
             return false;
         }
         std::cerr << "Scene: Failed to create material \"" << mat << "\" (name not known)" << std::endl;

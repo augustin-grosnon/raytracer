@@ -27,9 +27,9 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
 
     private:
-            std::shared_ptr<Hittable> boundary;
-            double negInvDensity;
-            std::shared_ptr<Material> phaseFunction;
+            std::shared_ptr<Hittable> _boundary;
+            double _negInvDensity;
+            std::shared_ptr<Material> _phaseFunction;
     };
 };
 

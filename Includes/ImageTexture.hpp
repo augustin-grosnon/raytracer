@@ -24,10 +24,10 @@ namespace rtx
             void setRotationAngleY(const double rotationAngleY);
 
         private:
-            SfmlImage image;
-            const int minInterval = 0;
-            const int maxInterval = 1;
-            const double shiftPerAngle = 0.0022;
+            SfmlImage _image;
+            const int _minInterval = 0;
+            const int _maxInterval = 1;
+            const double _shiftPerAngle = 0.0022;
             double _rotationAngleX = 0;
             double _rotationAngleY = 0;
     };

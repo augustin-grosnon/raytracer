@@ -13,22 +13,22 @@
 namespace rtx
 {
     Lambertian:: Lambertian(const Color &albedo)
-        : tex(createTexture<SolidColor>(albedo)) {}
+        : _tex(createTexture<SolidColor>(albedo)) {}
 
     Lambertian::Lambertian(std::shared_ptr<Texture> tex)
-        : tex(tex) {}
+        : _tex(tex) {}
 
     bool Lambertian::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        srec.attenuation = tex->value(rec.u, rec.v, rec.p);
-        srec.pdfPtr = createHittable<CosinePdf>(rec.normal);
-        srec.skipPdf = false;
+        srec._attenuation = tex->value(rec.u, rec.v, rec.p);
+        srec._pdfPtr = createHittable<CosinePdf>(rec.normal);
+        srec._skipPdf = false;
         return true;
     }
 
     double Lambertian::scatteringPdf(const Ray & rIn, const HitRecord &rec, const Ray &scattered) const
     {
-        auto cosTheta = Vec3::dot(rec.normal, Vec3::unitVector(scattered.direction()));
-        return cosTheta < 0 ? 0 : cosTheta / Math::pi;
+        auto cosTheta = Vec3::dot(rec._normal, Vec3::unitVector(scattered.direction()));
+        return cosTheta < 0 ? 0 : cosTheta / Math::_pi;
     }
 }
