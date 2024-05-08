@@ -68,6 +68,9 @@ namespace rtx
         void registerPrimitives(const libconfig::Setting &primitives);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+        void registerBox(const libconfig::Setting &box);
+        void registerCylinder(const libconfig::Setting &cylinder);
+        void registerCone(const libconfig::Setting &cone);
 
         std::shared_ptr<Hittable> registerMatrices(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
         std::shared_ptr<Hittable> registerTranslationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);

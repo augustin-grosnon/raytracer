@@ -34,6 +34,12 @@ namespace rtx
     {
         return std::make_shared<TextureType>(std::forward<Args>(args)...);
     }
+
+    template<typename PdfType, typename... Args>
+    std::shared_ptr<PdfType> createPdf(Args&&... args)
+    {
+        return std::make_shared<PdfType>(std::forward<Args>(args)...);
+    }
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_RAYTRACER_HPP
