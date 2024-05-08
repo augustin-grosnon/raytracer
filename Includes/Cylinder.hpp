@@ -14,7 +14,7 @@ namespace rtx
 {
     class Cylinder : public Hittable {
         public:
-            Cylinder(const Point3 &origin, double radius, const Point3 &axis, std::shared_ptr<Material> mat);
+            Cylinder(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat);
 
             bool checkBotAndTop(const Ray &r, HitRecord &rec, double t) const;
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
@@ -22,17 +22,15 @@ namespace rtx
             double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
             Vec3 random(const Point3 &origin) const override;
 
-            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
 
         protected:
         private:
-            Point3 _origin;
+            Point3 _center;
             double _radius;
-            Point3 _axis;
             double _height;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
-            double _t;
     };
 }
 

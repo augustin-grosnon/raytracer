@@ -25,8 +25,10 @@ namespace rtx
 
         std::shared_ptr<ImageTexture> ptr = std::dynamic_pointer_cast<ImageTexture>(_tex);
 
-        if (ptr)
-            ptr->setRotationAngleX(-150); // TODO: How to set rotation value in ImageTexture, in Primitive
+        if (ptr) {
+            ptr->setRotationAngleX(0);
+            ptr->setRotationAngleY(0); // TODO: How to set rotation value in ImageTexture, in Primitive
+        }
         return _tex->value(u, v, p);
     }
 };

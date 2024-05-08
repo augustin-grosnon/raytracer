@@ -27,6 +27,12 @@ namespace rtx
                     registerSphere(element[i]);
                 if (name == "quads")
                     registerQuad(element[i], Quad::Type::STANDARD);
+                if (name == "boxes")
+                    registerBox(element[i]);
+                if (name == "cylinders")
+                    registerCylinder(element[i]);
+                if (name == "cones")
+                    registerCone(element[i]);
                 if (name == "lights")
                     registerQuad(element[i], Quad::Type::LIGHT);
             }

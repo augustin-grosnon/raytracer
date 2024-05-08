@@ -137,7 +137,6 @@ namespace rtx
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
-                _center1 = _center1 * matrix;
                 break;
             }
         }
