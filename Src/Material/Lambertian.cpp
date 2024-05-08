@@ -20,8 +20,8 @@ namespace rtx
 
     bool Lambertian::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        srec._attenuation = tex->value(rec.u, rec.v, rec.p);
-        srec._pdfPtr = createHittable<CosinePdf>(rec.normal);
+        srec._attenuation = _tex->value(rec._u, rec._v, rec._p);
+        srec._pdfPtr = createHittable<CosinePdf>(rec._normal);
         srec._skipPdf = false;
         return true;
     }

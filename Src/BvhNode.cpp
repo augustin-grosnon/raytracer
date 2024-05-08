@@ -38,8 +38,8 @@ namespace rtx
             std::sort(objects.begin() + start, objects.begin() + end, comparator);
 
             auto mid = start + objectSpan/2;
-            left = createHittable<BvhNode>(objects, start, mid);
-            right = createHittable<BvhNode>(objects, mid, end);
+            _left = createHittable<BvhNode>(objects, start, mid);
+            _right = createHittable<BvhNode>(objects, mid, end);
         }
     }
 

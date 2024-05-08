@@ -12,12 +12,12 @@
 namespace rtx
 {
     ConstantMedium::ConstantMedium(std::shared_ptr<Hittable> boundary, double density, std::shared_ptr<Texture> tex)
-    : boundary(boundary), _negInvDensity(-1/density),
+    : _boundary(boundary), _negInvDensity(-1 / density),
         _phaseFunction(createMaterial<Isotropic>(tex))
     {}
 
     ConstantMedium::ConstantMedium(std::shared_ptr<Hittable> boundary, double density, const Color &albedo)
-    : boundary(boundary), _negInvDensity(-1/density),
+    : _boundary(boundary), _negInvDensity(-1 / density),
         _phaseFunction(createMaterial<Isotropic>(albedo))
     {}
 

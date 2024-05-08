@@ -20,7 +20,7 @@ namespace rtx
 
     bool Isotropic::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        srec._attenuation = tex->value(rec.u, rec.v, rec.p);
+        srec._attenuation = _tex->value(rec._u, rec._v, rec._p);
         srec._pdfPtr = createHittable<SpherePdf>(); // TODO: replace SpherePdf to work with other shapes
         srec._skipPdf = false;
         return true;

@@ -14,9 +14,9 @@ namespace rtx
         : _invScale(1.0 / scale), _even(even), _odd(odd) {}
 
     CheckerTexture::CheckerTexture(double scale, const Color &c1, const Color &c2)
-        : invScale(1.0 / scale),
-        even(createTexture<SolidColor>(c1)),
-        odd(createTexture<SolidColor>(c2))
+        : _invScale(1.0 / scale),
+        _even(createTexture<SolidColor>(c1)),
+        _odd(createTexture<SolidColor>(c2))
     {}
 
     Color CheckerTexture::value(double u, double v, const Point3 &p) const

@@ -154,10 +154,10 @@ namespace rtx
                 _v = _v * y;
                 _w = _w * z;
 
-                float newOriginX = _Q.x() + (originalU.x() - u.x()) / 2;
-                float newOriginY = _Q.y() + (originalV.y() - v.y()) / 2;
-                float newOriginZ = _Q.z() + (originalW.z() - w.z()) / 2;
-                _Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
+                float newOriginX = _Q.x() + (originalU.x() - _u.x()) / 2;
+                float newOriginY = _Q.y() + (originalV.y() - _v.y()) / 2;
+                float newOriginZ = _Q.z() + (originalW.z() - _w.z()) / 2;
+                _Q = rtx::Vec3(newOriginX, newOriginY, _Q.z());
                 break;
             }
 
@@ -167,6 +167,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<Quad>(Q, u, v, mat);
+        return createHittable<Quad>(_Q, _u, _v, _mat);
     }
 };

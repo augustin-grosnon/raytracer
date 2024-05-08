@@ -631,8 +631,8 @@ namespace rtx
             return srec._attenuation * rayColor(srec._skipPdfRay, depth - 1, world, lights);
         }
 
-        auto lightPtr = createHittable<HittablePdf>(lights, rec.p);
-        MixturePdf p(lightPtr, srec.pdfPtr);
+        auto lightPtr = createHittable<HittablePdf>(lights, rec._p);
+        MixturePdf p(lightPtr, srec._pdfPtr);
 
         Ray scattered = Ray(rec._p, p.generate(), r.time());
         auto pdfVal = p.value(scattered.direction());
