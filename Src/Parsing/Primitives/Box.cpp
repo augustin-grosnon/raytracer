@@ -43,6 +43,56 @@ namespace rtx
 
         hittable = registerMatrices(box, hittable);
 
-        getWorldPart(posUpLeft.x(), posUpLeft.y(), posUpLeft.z()).add(hittable);
+        static constexpr double clusterThreshold = 50.0;
+
+        auto &worldPartMap = getWorldPart(posUpLeft.x(), posUpLeft.y(), posUpLeft.z());
+
+        Point3 minPoint(
+            std::min(posUpLeft.x(), posDownRight.x()),
+            std::min(posUpLeft.y(), posDownRight.y()),
+            std::min(posUpLeft.z(), posDownRight.z())
+        );
+        Point3 maxPoint(
+            std::max(posUpLeft.x(), posDownRight.x()),
+            std::max(posUpLeft.y(), posDownRight.y()),
+            std::max(posUpLeft.z(), posDownRight.z())
+        );
+
+        for (auto &cluster : worldPartMap) {
+            auto &points = cluster.first;
+            const auto &minClusterPoint = points.first;
+            const auto &maxClusterPoint = points.second;
+
+            if (minPoint.x() < maxClusterPoint.x() + clusterThreshold &&
+                minPoint.y() < maxClusterPoint.y() + clusterThreshold &&
+                minPoint.z() < maxClusterPoint.z() + clusterThreshold &&
+                maxPoint.x() > minClusterPoint.x() - clusterThreshold &&
+                maxPoint.y() > minClusterPoint.y() - clusterThreshold &&
+                maxPoint.z() > minClusterPoint.z() - clusterThreshold) {
+
+                Point3 newMinPoint(
+                    std::min(minPoint.x(), minClusterPoint.x()),
+                    std::min(minPoint.y(), minClusterPoint.y()),
+                    std::min(minPoint.z(), minClusterPoint.z())
+                );
+
+                Point3 newMaxPoint(
+                    std::max(maxPoint.x(), maxClusterPoint.x()),
+                    std::max(maxPoint.y(), maxClusterPoint.y()),
+                    std::max(maxPoint.z(), maxClusterPoint.z())
+                );
+
+                std::pair<Point3, Point3> newPoints(newMinPoint, newMaxPoint);
+
+                HittableList temp = worldPartMap[points];
+
+                worldPartMap.erase(points);
+                temp.add(hittable);
+                worldPartMap[newPoints] = temp;
+                return;
+            }
+        }
+
+        worldPartMap[{minPoint, maxPoint}].add(hittable);
     }
 };

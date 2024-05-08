@@ -78,12 +78,16 @@ namespace rtx
         Point3 q3 = q + halfU + halfV;
         Point3 q4 = q - halfU + halfV;
 
-        Point3 minPoint(std::min({q1.x(), q2.x(), q3.x(), q4.x()}),
-                        std::min({q1.y(), q2.y(), q3.y(), q4.y()}),
-                        std::min({q1.z(), q2.z(), q3.z(), q4.z()}));
-        Point3 maxPoint(std::max({q1.x(), q2.x(), q3.x(), q4.x()}),
-                        std::max({q1.y(), q2.y(), q3.y(), q4.y()}),
-                        std::max({q1.z(), q2.z(), q3.z(), q4.z()}));
+        Point3 minPoint(
+            std::min({q1.x(), q2.x(), q3.x(), q4.x()}),
+            std::min({q1.y(), q2.y(), q3.y(), q4.y()}),
+            std::min({q1.z(), q2.z(), q3.z(), q4.z()})
+        );
+        Point3 maxPoint(
+            std::max({q1.x(), q2.x(), q3.x(), q4.x()}),
+            std::max({q1.y(), q2.y(), q3.y(), q4.y()}),
+            std::max({q1.z(), q2.z(), q3.z(), q4.z()})
+        );
 
         for (auto &cluster : worldPartMap) {
             auto &points = cluster.first;

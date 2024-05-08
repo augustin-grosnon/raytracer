@@ -44,6 +44,50 @@ namespace rtx
 
         hittable = registerMatrices(cone, hittable);
 
-        getWorldPart(origin.x(), origin.y(), origin.z()).add(hittable);
+        static constexpr double clusterThreshold = 50.0;
+
+        auto &worldPartMap = getWorldPart(origin.x(), origin.y(), origin.z());
+
+        const double coneHalfHeight = height / 2.0;
+
+        Point3 minPoint(origin.x() - radius, origin.y() - coneHalfHeight, origin.z() - radius);
+        Point3 maxPoint(origin.x() + radius, origin.y() + coneHalfHeight, origin.z() + radius);
+
+        for (auto &cluster : worldPartMap) {
+            auto &points = cluster.first;
+            const auto &minClusterPoint = points.first;
+            const auto &maxClusterPoint = points.second;
+
+            if (minPoint.x() < maxClusterPoint.x() + clusterThreshold &&
+                minPoint.y() < maxClusterPoint.y() + clusterThreshold &&
+                minPoint.z() < maxClusterPoint.z() + clusterThreshold &&
+                maxPoint.x() > minClusterPoint.x() - clusterThreshold &&
+                maxPoint.y() > minClusterPoint.y() - clusterThreshold &&
+                maxPoint.z() > minClusterPoint.z() - clusterThreshold) {
+
+                Point3 newMinPoint(
+                    std::min(minPoint.x(), minClusterPoint.x()),
+                    std::min(minPoint.y(), minClusterPoint.y()),
+                    std::min(minPoint.z(), minClusterPoint.z())
+                );
+
+                Point3 newMaxPoint(
+                    std::max(maxPoint.x(), maxClusterPoint.x()),
+                    std::max(maxPoint.y(), maxClusterPoint.y()),
+                    std::max(maxPoint.z(), maxClusterPoint.z())
+                );
+
+                std::pair<Point3, Point3> newPoints(newMinPoint, newMaxPoint);
+
+                HittableList temp = worldPartMap[points];
+
+                worldPartMap.erase(points);
+                temp.add(hittable);
+                worldPartMap[newPoints] = temp;
+                return;
+            }
+        }
+
+        worldPartMap[{minPoint, maxPoint}].add(hittable);
     }
 };
