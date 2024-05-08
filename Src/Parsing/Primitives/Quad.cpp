@@ -63,7 +63,7 @@ namespace rtx
         hittable = std::move(registerMatrices(quad, hittable));
 
         if (type == Quad::Type::STANDARD)
-            _world.add(hittable);
+            getWorldPart(q.x(), q.y(), q.z()).add(hittable);
         else
             _lights.add(hittable);
     }

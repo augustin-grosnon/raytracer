@@ -58,19 +58,14 @@ namespace rtx
     {
         switch (element.getType()) {
             case libconfig::Setting::TypeInt:
-                //std::cout << element.getName() << " is int" << std::endl;
                 break;
             case libconfig::Setting::TypeInt64:
-                //std::cout << element.getName() << " is int64" << std::endl;
                 break;
             case libconfig::Setting::TypeFloat:
-                //std::cout << element.getName() << " is float" << std::endl;
                 break;
             case libconfig::Setting::TypeString:
-                //std::cout << element.getName() << " is string" << std::endl;
                 break;
             case libconfig::Setting::TypeBoolean:
-                //std::cout << element.getName() << " is bool" << std::endl;
                 break;
             default:
                 parseElementPerName(element);
@@ -135,11 +130,19 @@ namespace rtx
             return true;
         }
         parseRecursive(_cfg.getRoot());
+        for (auto &part : _worldParts)
+            _world.add(std::make_shared<HittableList>(part));
+        _worldParts.fill(HittableList());
         return false;
     }
 
     bool Scene::getHasLights() const
     {
         return _hasLights;
+    }
+
+    HittableList &Scene::getWorldPart(int x, int y, int z)
+    {
+        return _worldParts[(x >= 0 ? 1 : 0) + (y >= 0 ? 2 : 0) + (z >= 0 ? 4 : 0)];
     }
 };

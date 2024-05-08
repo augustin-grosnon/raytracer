@@ -44,6 +44,6 @@ namespace rtx
 
         hittable = std::move(registerMatrices(sphere, hittable));
 
-        _world.add(hittable);
+        getWorldPart(x, y, z).add(hittable);
     };
 };

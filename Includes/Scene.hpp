@@ -38,9 +38,13 @@ namespace rtx
         Scene();
         libconfig::Config _cfg;
         Camera _camera;
+        std::array<HittableList, 8> _worldParts;
         HittableList _world;
         HittableList _lights;
         bool _hasLights;
+
+        HittableList &getWorldPart(int x, int y, int z);
+
         std::unordered_map<std::string, sf::Keyboard::Key> _availableSfmlKeys;
 
         std::unordered_map<std::string, std::shared_ptr<Material>> _materialMap;
