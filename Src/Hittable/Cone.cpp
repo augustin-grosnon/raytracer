@@ -7,6 +7,8 @@
 
 #include "Cone.hpp"
 #include "HitRecord.hpp"
+#include "Math/Matrix/Matrix.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
@@ -118,6 +120,38 @@ namespace rtx
 
     Vec3 Cone::random(const Point3 &origin) const
     {
-        return Vec3(1,0,0);
+        return Vec3(1, 0, 0);
+    }
+
+    std::shared_ptr<Hittable> Cone::applyTransformation(const Matrix &matrix)
+    {
+        switch (matrix.getType()) {
+            case Matrix::Type::Translation: {
+                _center = _center * matrix;
+                break;
+            }
+
+            case Matrix::Type::RotationX:
+            case Matrix::Type::RotationY:
+            case Matrix::Type::RotationZ: {
+                break;
+            }
+
+            case Matrix::Type::Scale: {
+                std::clog << "(cone) matrix scale = " << std::endl << matrix << std::endl;
+                std::clog << "(cone) height scale = " << matrix._data[1][1] << std::endl;
+
+                _radius *= matrix._data[0][0];
+                _height *= matrix._data[1][1];
+                break;
+            }
+
+            case Matrix::Type::ShearX:
+            case Matrix::Type::ShearY:
+            case Matrix::Type::ShearZ: {
+                break;
+            }
+        }
+        return createHittable<Cone>(_center, _radius, _height, _mat);
     }
 }

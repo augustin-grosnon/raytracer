@@ -21,7 +21,7 @@ namespace rtx
             double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
             Vec3 random(const Point3 &origin) const override;
 
-            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
+            std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
         protected:
         private:
             Point3 _center;
