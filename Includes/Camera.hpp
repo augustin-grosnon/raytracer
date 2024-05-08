@@ -23,52 +23,52 @@ namespace rtx
 {
     class Camera {
         public:
-            double aspectRatio = 1.0f;
-            int imageWidth = 100;
-            int samplesPerPixel = 10;
-            int maxDepth = 10;
-            Color background;
+            double _aspectRatio = 1.0f;
+            int _imageWidth = 100;
+            int _samplesPerPixel = 10;
+            int _maxDepth = 10;
+            Color _background;
 
-            double vfov = 90;
-            Point3 lookfrom = Point3(0, 0, 0);
-            Point3 lookat = Point3(0, 0, -1);
-            Vec3 vup = Vec3(0, 1, 0);
+            double _vfov = 90;
+            Point3 _lookfrom = Point3(0, 0, 0);
+            Point3 _lookat = Point3(0, 0, -1);
+            Vec3 _vup = Vec3(0, 1, 0);
 
-            double defocusAngle = 0;
-            double focusDist = 10;
+            double _defocusAngle = 0;
+            double _focusDist = 10;
 
-            bool adaptativeSupersamplingOn = false;
-            double adaptativeSupersamplingThreshold = 0.0f;
+            bool _adaptativeSupersamplingOn = false;
+            double _adaptativeSupersamplingThreshold = 0.0f;
 
-            std::string sfmlDisplay = "none";
-            std::array<sf::Keyboard::Key, 4> sfmlKeys;
+            std::string _sfmlDisplay = "none";
+            std::array<sf::Keyboard::Key, 4> _sfmlKeys;
 
             void render(const Hittable &world, const Hittable &lights);
 
-            std::vector<std::pair<std::unique_ptr<LibraryHandler>, double>> filterPlugins;
+            std::vector<std::pair<std::unique_ptr<LibraryHandler>, double>> _filterPlugins;
 
-            bool automaticReload = false;
+            bool _automaticReload = false;
 
         private:
-            size_t imageHeight;
-            double pixelSamplesScale;
-            int sqrtSpp;
-            double recipSqrtSpp;
-            Point3 center;
-            Point3 pixel00Loc;
-            Vec3 pixelDeltaU;
-            Vec3 pixelDeltaV;
-            Vec3 u;
-            Vec3 v;
-            Vec3 w;
-            Vec3 defocusDiskU;
-            Vec3 defocusDiskV;
-            bool alreadyRotated = false;
-            bool moved = false;
-            Point3 baseLookfrom;
-            Point3 baseLookat;
-            Vec3 baseVup;
-            std::atomic<bool> threadsRunning = false;
+            size_t _imageHeight;
+            double _pixelSamplesScale;
+            int _sqrtSpp;
+            double _recipSqrtSpp;
+            Point3 _center;
+            Point3 _pixel00Loc;
+            Vec3 _pixelDeltaU;
+            Vec3 _pixelDeltaV;
+            Vec3 _u;
+            Vec3 _v;
+            Vec3 _w;
+            Vec3 _defocusDiskU;
+            Vec3 _defocusDiskV;
+            bool _alreadyRotated = false;
+            bool _moved = false;
+            Point3 _baseLookfrom;
+            Point3 _baseLookat;
+            Vec3 _baseVup;
+            std::atomic<bool> _threadsRunning = false;
 
             void initialize();
             Ray getRay(int i, int j, int sI, int sJ) const;

@@ -21,7 +21,7 @@ namespace rtx
             double scatteringPdf(const Ray &rIn, const HitRecord& rec, const Ray &scattered) const override;
 
         private:
-            std::shared_ptr<Texture> tex;
+            std::shared_ptr<Texture> _tex;
     };
 }
 

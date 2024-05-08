@@ -22,6 +22,7 @@ namespace rtx
     std::shared_ptr<Hittable> Scene::registerTranslationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable)
     {
         Vec3 posVec;
+        static const std::string nameToFind = "Don't know"; // ! ???
 
         if (!primitive.exists(nameToFind)) {
             std::cerr << "Scene: Failed to apply translationMatrix: " << nameToFind << " not found" << std::endl;

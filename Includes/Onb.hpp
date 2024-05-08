@@ -28,7 +28,7 @@ namespace rtx
             void buildFromW(const Vec3 &w);
 
         private:
-            Vec3 axis[3];
+            Vec3 _axis[3];
     };
 };
 

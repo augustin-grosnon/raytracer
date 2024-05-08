@@ -44,27 +44,27 @@ namespace rtx
             std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
 
             if (texture) {
-                materialMap[matName] = createMaterial<Lambertian>(texture);
+                _materialMap[matName] = createMaterial<Lambertian>(texture);
             } else {
-                materialMap[matName] = createMaterial<Lambertian>(colorVec);
+                _materialMap[matName] = createMaterial<Lambertian>(colorVec);
             }
         }
         if (mat == "DiffuseLight") {
             std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
 
             if (texture) {
-                materialMap[matName] = createMaterial<DiffuseLight>(texture);
+                _materialMap[matName] = createMaterial<DiffuseLight>(texture);
             } else {
-                materialMap[matName] = createMaterial<DiffuseLight>(colorVec);
+                _materialMap[matName] = createMaterial<DiffuseLight>(colorVec);
             }
         }
         if (mat == "Isotropic") {
             std::shared_ptr<Texture> texture = getMaterialTexture(primitive, mat, matName);
 
             if (texture) {
-                materialMap[matName] = createMaterial<Isotropic>(texture);
+                _materialMap[matName] = createMaterial<Isotropic>(texture);
             } else {
-                materialMap[matName] = createMaterial<Isotropic>(colorVec);
+                _materialMap[matName] = createMaterial<Isotropic>(colorVec);
             }
         }
         if (mat == "Metal") {
@@ -74,7 +74,7 @@ namespace rtx
             }
             primitive.lookupValue("fuzz", fuzz);
             matName += ";" + std::to_string(fuzz);
-            materialMap[matName] = createMaterial<Metal>(colorVec, fuzz);
+            _materialMap[matName] = createMaterial<Metal>(colorVec, fuzz);
         }
         return false;
     }

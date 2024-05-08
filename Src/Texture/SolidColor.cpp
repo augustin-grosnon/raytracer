@@ -10,13 +10,13 @@
 namespace rtx
 {
     SolidColor::SolidColor(const Color &albedo)
-        : albedo(albedo) {}
+        : _albedo(albedo) {}
 
     SolidColor::SolidColor(double red, double green, double blue)
         : SolidColor(Color(red, green, blue)) {}
 
     Color SolidColor::value(double u, double v, const Point3 &p) const
     {
-        return albedo;
+        return _albedo;
     }
 };

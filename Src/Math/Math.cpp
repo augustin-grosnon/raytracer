@@ -11,7 +11,7 @@ namespace rtx
 {
     double Math::degreesToRadians(double degrees)
     {
-        return degrees * Math::pi / 180.0;
+        return degrees * Math::_pi / 180.0;
     }
 
     double Math::randomDouble()
@@ -35,6 +35,6 @@ namespace rtx
         return int(randomDouble(min, max + 1));
     }
 
-    const double Math::infinity = std::numeric_limits<double>::infinity();
-    const double Math::pi = 3.1415926535897932385;
+    const double Math::_infinity = std::numeric_limits<double>::infinity();
+    const double Math::_pi = 3.1415926535897932385;
 };

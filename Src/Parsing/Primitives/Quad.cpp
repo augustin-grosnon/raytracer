@@ -54,17 +54,17 @@ namespace rtx
                 return;
             matName = mat == "light" ? mat : matName;
         } else
-            hasLights = true;
+            _hasLights = true;
 
         const std::string newMatName = type == Quad::Type::STANDARD ? matName : "m";
 
-        std::shared_ptr<Hittable> hittable = createHittable<Quad>(q, u, v, materialMap[newMatName]);
+        std::shared_ptr<Hittable> hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName]);
 
         hittable = std::move(registerMatrices(quad, hittable));
 
         if (type == Quad::Type::STANDARD)
-            world.add(hittable);
+            _world.add(hittable);
         else
-            lights.add(hittable);
+            _lights.add(hittable);
     }
 }

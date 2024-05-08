@@ -19,7 +19,7 @@ namespace rtx
             Vec3 generate() const override;
 
         private:
-            Onb uvw;
+            Onb _uvw;
     };
 };
 

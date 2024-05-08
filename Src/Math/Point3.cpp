@@ -12,76 +12,76 @@
 namespace rtx
 {
     Point3::Point3()
-        : e{0, 0, 0, 1}
+        : _e{0, 0, 0, 1}
     {}
 
     Point3::Point3(double e0, double e1, double e2)
-        : e{e0, e1, e2, 1}
+        : _e{e0, e1, e2, 1}
     {}
 
     Point3::~Point3()
     {}
 
     Point3::Point3(const Vec3 &v)
-        : e{v.x(), v.y(), v.z(), v.w()}
+        : _e{v.x(), v.y(), v.z(), v.w()}
     {}
 
     double Point3::x() const
     {
-        return e[0];
+        return _e[0];
     }
 
     double Point3::y() const
     {
-        return e[1];
+        return _e[1];
     }
 
     double Point3::z() const
     {
-        return e[2];
+        return _e[2];
     }
 
     double Point3::w() const
     {
-        return e[3];
+        return _e[3];
     }
 
     Point3 Point3::operator-() const
     {
-        return Point3(-e[0], -e[1], -e[2]);
+        return Point3(-_e[0], -_e[1], -_e[2]);
     }
 
     double Point3::operator[](int i) const
     {
-        return e[i];
+        return _e[i];
     }
 
     double &Point3::operator[](int i)
     {
-        return e[i];
+        return _e[i];
     }
 
     Point3 &Point3::operator+=(const Point3 &v)
     {
-        e[0] += v.e[0];
-        e[1] += v.e[1];
-        e[2] += v.e[2];
+        _e[0] += v._e[0];
+        _e[1] += v._e[1];
+        _e[2] += v._e[2];
         return *this;
     }
 
     Point3 &Point3::operator+=(const Vec3 &v)
     {
-        e[0] += v.e[0];
-        e[1] += v.e[1];
-        e[2] += v.e[2];
+        _e[0] += v._e[0];
+        _e[1] += v._e[1];
+        _e[2] += v._e[2];
         return *this;
     }
 
     Point3 &Point3::operator*=(double t)
     {
-        e[0] *= t;
-        e[1] *= t;
-        e[2] *= t;
+        _e[0] *= t;
+        _e[1] *= t;
+        _e[2] *= t;
         return *this;
     }
 
@@ -97,13 +97,13 @@ namespace rtx
 
     double Point3::lengthSquared() const
     {
-        return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+        return _e[0] * _e[0] + _e[1] * _e[1] + _e[2] * _e[2];
     }
 
     bool Point3::nearZero() const
     {
         auto s = 1e-8;
-        return (std::fabs(e[0]) < s) && (std::fabs(e[1]) < s) && (std::fabs(e[2]) < s);
+        return (std::fabs(_e[0]) < s) && (std::fabs(_e[1]) < s) && (std::fabs(_e[2]) < s);
     }
 
     Point3 Point3::random()
@@ -118,42 +118,42 @@ namespace rtx
 
     std::ostream &operator<<(std::ostream &out, const Point3 &v)
     {
-        return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2];
+        return out << v._e[0] << ' ' << v._e[1] << ' ' << v._e[2];
     }
 
     Point3 operator+(const Point3 &u, const Point3 &v)
     {
-        return Point3(u.e[0] + v.e[0], u.e[1] + v.e[1], u.e[2] + v.e[2]);
+        return Point3(u._e[0] + v._e[0], u._e[1] + v._e[1], u._e[2] + v._e[2]);
     }
 
     Point3 operator+(const Point3 &u, const Vec3 &v)
     {
-        return Point3(u.e[0] + v.e[0], u.e[1] + v.e[1], u.e[2] + v.e[2]);
+        return Point3(u._e[0] + v._e[0], u._e[1] + v._e[1], u._e[2] + v._e[2]);
     }
 
     Point3 operator-(const Point3 &u, const Point3 &v)
     {
-        return Point3(u.e[0] - v.e[0], u.e[1] - v.e[1], u.e[2] - v.e[2]);
+        return Point3(u._e[0] - v._e[0], u._e[1] - v._e[1], u._e[2] - v._e[2]);
     }
 
     Point3 operator-(const Point3 &u, const Vec3 &v)
     {
-        return Point3(u.e[0] - v.e[0], u.e[1] - v.e[1], u.e[2] - v.e[2]);
+        return Point3(u._e[0] - v._e[0], u._e[1] - v._e[1], u._e[2] - v._e[2]);
     }
 
     Point3 operator*(const Point3 &u, const Point3 &v)
     {
-        return Point3(u.e[0] * v.e[0], u.e[1] * v.e[1], u.e[2] * v.e[2]);
+        return Point3(u._e[0] * v._e[0], u._e[1] * v._e[1], u._e[2] * v._e[2]);
     }
 
     Point3 operator*(const Point3 &u, const Vec3 &v)
     {
-        return Point3(u.e[0] * v.e[0], u.e[1] * v.e[1], u.e[2] * v.e[2]);
+        return Point3(u._e[0] * v._e[0], u._e[1] * v._e[1], u._e[2] * v._e[2]);
     }
 
     Point3 operator*(double t, const Point3 &v)
     {
-        return Point3(t*v.e[0], t*v.e[1], t*v.e[2]);
+        return Point3(t*v._e[0], t*v._e[1], t*v._e[2]);
     }
 
     Point3 operator*(const Point3 &v, double t)
@@ -165,10 +165,10 @@ namespace rtx
     {
         Point3 result;
 
-        result[0] = v.x() * m.data[0][0] + v.y() * m.data[1][0] + v.z() * m.data[2][0] + v.w() * m.data[3][0];
-        result[1] = v.x() * m.data[0][1] + v.y() * m.data[1][1] + v.z() * m.data[2][1] + v.w() * m.data[3][1];
-        result[2] = v.x() * m.data[0][2] + v.y() * m.data[1][2] + v.z() * m.data[2][2] + v.w() * m.data[3][2];
-        result[3] = v.x() * m.data[0][0] + v.y() * m.data[1][3] + v.z() * m.data[2][3] + v.w() * m.data[3][3];
+        result[0] = v.x() * m._data[0][0] + v.y() * m._data[1][0] + v.z() * m._data[2][0] + v.w() * m._data[3][0];
+        result[1] = v.x() * m._data[0][1] + v.y() * m._data[1][1] + v.z() * m._data[2][1] + v.w() * m._data[3][1];
+        result[2] = v.x() * m._data[0][2] + v.y() * m._data[1][2] + v.z() * m._data[2][2] + v.w() * m._data[3][2];
+        result[3] = v.x() * m._data[0][0] + v.y() * m._data[1][3] + v.z() * m._data[2][3] + v.w() * m._data[3][3];
         return result;
     }
 
@@ -179,30 +179,30 @@ namespace rtx
 
     double Point3::dot(const Point3 &u, const Point3 &v)
     {
-        return u.e[0] * v.e[0]
-            + u.e[1] * v.e[1]
-            + u.e[2] * v.e[2];
+        return u._e[0] * v._e[0]
+            + u._e[1] * v._e[1]
+            + u._e[2] * v._e[2];
     }
 
     double Point3::dot(const Point3 &u, const Vec3 &v)
     {
-        return u.e[0] * v.e[0]
-            + u.e[1] * v.e[1]
-            + u.e[2] * v.e[2];
+        return u._e[0] * v._e[0]
+            + u._e[1] * v._e[1]
+            + u._e[2] * v._e[2];
     }
 
     Point3 Point3::cross(const Point3 &u, const Point3 &v)
     {
-        return Point3(u.e[1] * v.e[2] - u.e[2] * v.e[1],
-                    u.e[2] * v.e[0] - u.e[0] * v.e[2],
-                    u.e[0] * v.e[1] - u.e[1] * v.e[0]);
+        return Point3(u._e[1] * v._e[2] - u._e[2] * v._e[1],
+                    u._e[2] * v._e[0] - u._e[0] * v._e[2],
+                    u._e[0] * v._e[1] - u._e[1] * v._e[0]);
     }
 
     Point3 Point3::cross(const Point3 &u, const Vec3 &v)
     {
-        return Point3(u.e[1] * v.e[2] - u.e[2] * v.e[1],
-                    u.e[2] * v.e[0] - u.e[0] * v.e[2],
-                    u.e[0] * v.e[1] - u.e[1] * v.e[0]);
+        return Point3(u._e[1] * v._e[2] - u._e[2] * v._e[1],
+                    u._e[2] * v._e[0] - u._e[0] * v._e[2],
+                    u._e[0] * v._e[1] - u._e[1] * v._e[0]);
     }
 
     Point3 Point3::unitVector(const Point3 &v)
@@ -287,10 +287,10 @@ namespace rtx
         auto r1 = Math::randomDouble();
         auto r2 = Math::randomDouble();
 
-        auto phi = 2*Math::pi*r1;
-        auto x = cos(phi)*sqrt(r2);
-        auto y = sin(phi)*sqrt(r2);
-        auto z = sqrt(1-r2);
+        auto phi = 2*Math::_pi * r1;
+        auto x = cos(phi) * sqrt(r2);
+        auto y = sin(phi) * sqrt(r2);
+        auto z = sqrt(1 - r2);
 
         return Point3(x, y, z);
     }

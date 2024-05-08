@@ -25,7 +25,7 @@ namespace rtx
             sf::Color pixelData(int x, int y) const;
 
         private:
-            sf::Image image;
+            sf::Image _image;
     };
 }
 

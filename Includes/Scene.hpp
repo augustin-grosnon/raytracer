@@ -28,23 +28,23 @@ namespace rtx
         void parse();
         void render();
 
-        Camera &getCamera() { return camera; }
-        HittableList &getWorld() { return world; }
-        HittableList &getLights() { return lights; }
+        Camera &getCamera() { return _camera; }
+        HittableList &getWorld() { return _world; }
+        HittableList &getLights() { return _lights; }
         bool getHasLights() const;
         std::string getFileName() const;
 
     private:
         Scene();
-        libconfig::Config cfg;
-        Camera camera;
-        HittableList world;
-        HittableList lights;
-        bool hasLights;
-        std::unordered_map<std::string, sf::Keyboard::Key> availableSfmlKeys;
+        libconfig::Config _cfg;
+        Camera _camera;
+        HittableList _world;
+        HittableList _lights;
+        bool _hasLights;
+        std::unordered_map<std::string, sf::Keyboard::Key> _availableSfmlKeys;
 
-        std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
-        std::string fileName;
+        std::unordered_map<std::string, std::shared_ptr<Material>> _materialMap;
+        std::string _fileName;
 
         void parseRecursive(const libconfig::Setting &root);
         void parseElementType(const libconfig::Setting &element);

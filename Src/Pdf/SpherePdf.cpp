@@ -11,7 +11,7 @@ namespace rtx
 {
     double SpherePdf::value(const Vec3 &direction) const
     {
-        return 1 / (4 * Math::pi);
+        return 1 / (4 * Math::_pi);
     }
 
     Vec3 SpherePdf::generate() const

@@ -11,67 +11,64 @@ namespace rtx
 {
     HittableList::HittableList(std::shared_ptr<Hittable> object)
     {
-        objects.push_back(object);
+        _objects.push_back(object);
     }
 
     void HittableList::clear()
     {
-        objects.clear();
+        _objects.clear();
     }
 
     void HittableList::add(std::shared_ptr<Hittable> object)
     {
-        objects.push_back(object);
-        bbox = Aabb(bbox, object->boundingBox());
+        _objects.push_back(object);
+        _bbox = Aabb(_bbox, object->boundingBox());
     }
 
     bool HittableList::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
         HitRecord tempRec;
         bool hitAnything = false;
-        auto closestSoFar = rayT.max;
+        auto closestSoFar = rayT._max;
 
-        for (const auto &object : objects) {
-            if (object->hit(r, Interval(rayT.min, closestSoFar), tempRec)) {
+        for (const auto &object : _objects) {
+            if (object->hit(r, Interval(rayT._min, closestSoFar), tempRec)) {
                 hitAnything = true;
-                closestSoFar = tempRec.t;
+                closestSoFar = tempRec._t;
                 rec = tempRec;
             }
         }
-
         return hitAnything;
     }
 
     Aabb HittableList::boundingBox() const
     {
-        return bbox;
+        return _bbox;
     }
 
     double HittableList::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        auto weight = 1.0 / objects.size();
+        auto weight = 1.0 / _objects.size();
         auto sum = 0.0;
 
-        for (const auto &object : objects)
+        for (const auto &object : _objects)
             sum += weight * object->pdfValue(origin, direction);
-
         return sum;
     }
 
     Vec3 HittableList::random(const Point3 &origin) const
     {
-        auto int_size = int(objects.size());
-        return objects[Math::randomInt(0, int_size-1)]->random(origin);
+        auto int_size = int(_objects.size());
+        return _objects[Math::randomInt(0, int_size-1)]->random(origin);
     }
 
     std::shared_ptr<Hittable> HittableList::applyTransformation(const Matrix &matrix)
     {
         std::vector<std::shared_ptr<Hittable>> objectsTemp;
 
-        for (auto &object : objects) {
+        for (auto &object : _objects)
             objectsTemp.push_back(object->applyTransformation(matrix));
-        }
-        objects.clear();
+        _objects.clear();
 
         auto hl = std::make_shared<HittableList>(objectsTemp[0]);
         bool first = 1;

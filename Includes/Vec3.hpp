@@ -18,7 +18,7 @@ namespace rtx
 
     class Vec3 {
         public:
-            double e[4];
+            double _e[4];
 
             Vec3();
             Vec3(double e0, double e1, double e2);
@@ -43,6 +43,7 @@ namespace rtx
             double lengthSquared() const;
             bool nearZero() const;
             Vec3 rotate(double angle, const Vec3 &axis) const;
+            Vec3 normalized() const;
 
             static Vec3 random();
             static Vec3 random(double min, double max);
@@ -64,6 +65,7 @@ namespace rtx
             static Vec3 randomOnHemisphere(const Point3 &normal);
             static Vec3 reflect(const Vec3 &v, const Point3 &n);
             static Vec3 refract(const Vec3 &uv, const Point3 &n, double etaiOverEtat);
+            static float distance(const Vec3& self, const Vec3& other);
 
         private:
     };

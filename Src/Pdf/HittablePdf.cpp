@@ -10,16 +10,16 @@
 namespace rtx
 {
     HittablePdf::HittablePdf(const Hittable &objects, const Point3 &origin)
-        : objects(objects), origin(origin)
+        : _objects(objects), _origin(origin)
     {}
 
     double HittablePdf::value(const Vec3 &direction) const
     {
-        return objects.pdfValue(origin, direction);
+        return _objects.pdfValue(_origin, direction);
     }
 
     Vec3 HittablePdf::generate() const
     {
-        return objects.random(origin);
+        return _objects.random(_origin);
     }
 };

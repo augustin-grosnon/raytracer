@@ -40,6 +40,8 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/Quad.cpp	\
 		Src/Hittable/Sphere.cpp	\
 		Src/Hittable/Box.cpp \
+		Src/Hittable/Cylinder.cpp	\
+		Src/Hittable/Cone.cpp	\
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\

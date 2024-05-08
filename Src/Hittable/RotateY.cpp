@@ -11,25 +11,25 @@
 namespace rtx
 {
     RotateY::RotateY(std::shared_ptr<Hittable> object, double angle)
-        : object(object)
+        : _object(object)
     {
         auto radians = Math::degreesToRadians(angle);
-        sinTheta = sin(radians);
-        cosTheta = cos(radians);
-        bbox = object->boundingBox();
+        _sinTheta = sin(radians);
+        _cosTheta = cos(radians);
+        _bbox = object->boundingBox();
 
-        Point3 min( Math::infinity,  Math::infinity,  Math::infinity);
-        Point3 max(-Math::infinity, -Math::infinity, -Math::infinity);
+        Point3 min( Math::_infinity,  Math::_infinity,  Math::_infinity);
+        Point3 max(-Math::_infinity, -Math::_infinity, -Math::_infinity);
 
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < 2; k++) {
-                    auto x = i*bbox.x.max + (1-i)*bbox.x.min;
-                    auto y = j*bbox.y.max + (1-j)*bbox.y.min;
-                    auto z = k*bbox.z.max + (1-k)*bbox.z.min;
+                    auto x = i * _bbox._x._max + (1 - i) * _bbox._x._min;
+                    auto y = j * _bbox._y._max + (1 - j) * _bbox._y._min;
+                    auto z = k * _bbox._z._max + (1 - k) * _bbox._z._min;
 
-                    auto newx =  cosTheta*x + sinTheta*z;
-                    auto newz = -sinTheta*x + cosTheta*z;
+                    auto newx =  _cosTheta * x + _sinTheta * z;
+                    auto newz = -_sinTheta * x + _cosTheta * z;
 
                     Vec3 tester(newx, y, newz);
 
@@ -41,7 +41,7 @@ namespace rtx
             }
         }
 
-        bbox = Aabb(min, max);
+        _bbox = Aabb(min, max);
     }
 
     bool RotateY::hit(const Ray &r, Interval rayT, HitRecord &rec) const
@@ -49,50 +49,50 @@ namespace rtx
         auto origin = r.origin();
         auto direction = r.direction();
 
-        origin[0] = cosTheta*r.origin()[0] - sinTheta*r.origin()[2];
-        origin[2] = sinTheta*r.origin()[0] + cosTheta*r.origin()[2];
+        origin[0] = _cosTheta * r.origin()[0] - _sinTheta * r.origin()[2];
+        origin[2] = _sinTheta * r.origin()[0] + _cosTheta * r.origin()[2];
 
-        direction[0] = cosTheta*r.direction()[0] - sinTheta*r.direction()[2];
-        direction[2] = sinTheta*r.direction()[0] + cosTheta*r.direction()[2];
+        direction[0] = _cosTheta * r.direction()[0] - _sinTheta * r.direction()[2];
+        direction[2] = _sinTheta * r.direction()[0] + _cosTheta * r.direction()[2];
 
         Ray rotated_r(origin, direction, r.time());
 
-        if (!object->hit(rotated_r, rayT, rec))
+        if (!_object->hit(rotated_r, rayT, rec))
             return false;
 
-        auto p = rec.p;
-        p[0] =  cosTheta*rec.p[0] + sinTheta*rec.p[2];
-        p[2] = -sinTheta*rec.p[0] + cosTheta*rec.p[2];
+        auto p = rec._p;
+        p[0] =  _cosTheta * rec._p[0] + _sinTheta * rec._p[2];
+        p[2] = -_sinTheta * rec._p[0] + _cosTheta * rec._p[2];
 
-        auto normal = rec.normal;
-        normal[0] =  cosTheta*rec.normal[0] + sinTheta*rec.normal[2];
-        normal[2] = -sinTheta*rec.normal[0] + cosTheta*rec.normal[2];
+        auto normal = rec._normal;
+        normal[0] =  _cosTheta * rec._normal[0] + _sinTheta * rec._normal[2];
+        normal[2] = -_sinTheta * rec._normal[0] + _cosTheta * rec._normal[2];
 
-        rec.p = p;
-        rec.normal = normal;
+        rec._p = p;
+        rec._normal = normal;
 
         return true;
     }
 
     Aabb RotateY::boundingBox() const
     {
-        return bbox;
+        return _bbox;
     }
 
     double RotateY::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        return object->pdfValue(rotate(origin), rotate(direction));
+        return _object->pdfValue(rotate(origin), rotate(direction));
     }
 
     Vec3 RotateY::random(const Point3 &origin) const
     {
-        return object->random(rotate(origin));
+        return _object->random(rotate(origin));
     }
 
     Point3 RotateY::rotate(const Point3 &p) const
     {
-        double x =  cosTheta*p.x() + sinTheta*p.z();
-        double z = -sinTheta*p.x() + cosTheta*p.z();
+        double x =  _cosTheta * p.x() + _sinTheta * p.z();
+        double z = -_sinTheta * p.x() + _cosTheta * p.z();
         return Point3(x, p.y(), z);
     }
 

@@ -21,23 +21,23 @@ namespace rtx
     }
 
     Scene::Scene()
-        : hasLights(false)
+        : _hasLights(false)
     {
-        availableSfmlKeys["o"] = sf::Keyboard::Key::O;
-        availableSfmlKeys["e"] = sf::Keyboard::Key::E;
-        availableSfmlKeys["u"] = sf::Keyboard::Key::U;
-        availableSfmlKeys["i"] = sf::Keyboard::Key::I;
-        availableSfmlKeys["z"] = sf::Keyboard::Key::Z;
-        availableSfmlKeys["q"] = sf::Keyboard::Key::Q;
-        availableSfmlKeys["s"] = sf::Keyboard::Key::S;
-        availableSfmlKeys["d"] = sf::Keyboard::Key::D;
+        _availableSfmlKeys["o"] = sf::Keyboard::Key::O;
+        _availableSfmlKeys["e"] = sf::Keyboard::Key::E;
+        _availableSfmlKeys["u"] = sf::Keyboard::Key::U;
+        _availableSfmlKeys["i"] = sf::Keyboard::Key::I;
+        _availableSfmlKeys["z"] = sf::Keyboard::Key::Z;
+        _availableSfmlKeys["q"] = sf::Keyboard::Key::Q;
+        _availableSfmlKeys["s"] = sf::Keyboard::Key::S;
+        _availableSfmlKeys["d"] = sf::Keyboard::Key::D;
     }
 
     Scene::~Scene() {}
 
     void Scene::render()
     {
-        camera.render(world, lights);
+        _camera.render(_world, _lights);
     }
 
     void Scene::parseElementPerName(const libconfig::Setting &element)
@@ -94,37 +94,37 @@ namespace rtx
 
     std::string Scene::getFileName() const
     {
-        return fileName;
+        return _fileName;
     }
 
     void Scene::parse()
     {
-        if (!fileName.size())
+        if (!_fileName.size())
             return;
 
-        HittableList tempWorld = world;
-        HittableList tempLights = lights;
+        HittableList tempWorld = _world;
+        HittableList tempLights = _lights;
 
-        world = HittableList();
-        lights = HittableList();
+        _world = HittableList();
+        _lights = HittableList();
 
-        hasLights = false;
-        parse(fileName);
+        _hasLights = false;
+        parse(_fileName);
 
-        if (!hasLights) {
+        if (!_hasLights) {
             std::cerr << "no light in newly loaded scene" << std::endl;
             // ! do not throw, we want to inform but to keep it running
 
-            world = tempWorld;
-            lights = tempLights;
+            _world = tempWorld;
+            _lights = tempLights;
         }
     }
 
     bool Scene::parse(const std::string &sceneFilepath)
     {
-        fileName = sceneFilepath;
+        _fileName = sceneFilepath;
         try {
-            cfg.readFile(sceneFilepath.c_str());
+            _cfg.readFile(sceneFilepath.c_str());
         } catch (const libconfig::FileIOException &exception) {
             std::cerr << "Couldn't open scene file" << std::endl;
             return true;
@@ -134,12 +134,12 @@ namespace rtx
                 exception.getError() << std::endl;
             return true;
         }
-        parseRecursive(cfg.getRoot());
+        parseRecursive(_cfg.getRoot());
         return false;
     }
 
     bool Scene::getHasLights() const
     {
-        return hasLights;
+        return _hasLights;
     }
 };

@@ -19,8 +19,8 @@ namespace rtx
             Vec3 generate() const override;
 
         private:
-            const Hittable &objects;
-            Point3 origin;
+            const Hittable &_objects;
+            Point3 _origin;
     };
 };
 

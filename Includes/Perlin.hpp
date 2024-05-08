@@ -22,11 +22,11 @@ namespace rtx
             double turb(const Point3 &p, int depth) const;
 
         private:
-            static const int pointCount = 256;
-            Vec3 *randvec;
-            int *permX;
-            int *permY;
-            int *permZ;
+            static const int _pointCount = 256;
+            Vec3 *_randvec;
+            int *_permX;
+            int *_permY;
+            int *_permZ;
 
             static int *perlinGeneratePerm();
             static void permute(int *p, int n);
