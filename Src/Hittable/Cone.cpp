@@ -139,9 +139,6 @@ namespace rtx
             }
 
             case Matrix::Type::Scale: {
-                // std::clog << "(cone) matrix scale = " << std::endl << matrix << std::endl;
-                // std::clog << "(cone) height scale = " << matrix._data[1][1] << std::endl;
-
                 _radius *= matrix._data[0][0];
                 _height *= matrix._data[1][1];
                 break;
