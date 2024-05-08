@@ -20,7 +20,7 @@ namespace rtx
             ~LowResFilter() = default;
 
             std::vector<rtx::Color> applyFilter(const std::vector<rtx::Color> &pixelBuffer, size_t imageWidth, size_t imageHeight, double threshold) const override;
-            double colorDistance(const Color& c1, const Color& c2) const;
+            double colorDistance(const Color &c1, const Color &c2) const;
     };
 }
 

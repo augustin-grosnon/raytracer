@@ -70,6 +70,7 @@ SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 all: $(NAME)
 
 $(NAME):	$(OBJ)
+	make -C plugins/code/MedianFilter
 	make -C plugins/code/LowResFilter
 	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 
@@ -78,10 +79,12 @@ $(NAME):	$(OBJ)
 
 clean:
 	make clean -C plugins/code/LowResFilter
+	make clean -C plugins/code/MedianFilter
 	rm -f $(OBJ)
 
 fclean: clean
 	make fclean -C plugins/code/LowResFilter
+	make fclean -C plugins/code/MedianFilter
 	rm -f $(NAME)
 
 re: fclean all
