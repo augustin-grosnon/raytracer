@@ -25,12 +25,12 @@ namespace rtx
         Vec3 dy(0, max.y() - min.y(), 0);
         Vec3 dz(0, 0, max.z() - min.z());
 
-        _objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
-        _objects.push_back(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
-        _objects.push_back(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
-        _objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
-        _objects.push_back(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
-        _objects.push_back(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
+        add(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
+        add(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
+        add(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
+        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
+        add(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
+        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
     }
 
     Box::~Box() {}

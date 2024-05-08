@@ -60,7 +60,7 @@ namespace rtx
 
         std::shared_ptr<Hittable> hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName]);
 
-        hittable = std::move(registerMatrices(quad, hittable));
+        hittable = registerMatrices(quad, hittable);
 
         if (type == Quad::Type::LIGHT) {
             _lights.add(hittable);

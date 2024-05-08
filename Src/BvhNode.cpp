@@ -38,6 +38,7 @@ namespace rtx
         if (objectSpan == 1) {
             _left = _right = objects[start];
         } else if (objectSpan == 2) {
+
             _left = objects[start];
             _right = objects[start + 1];
         } else {

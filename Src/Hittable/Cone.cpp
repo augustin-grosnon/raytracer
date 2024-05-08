@@ -106,11 +106,12 @@ namespace rtx
         return checkBot(r, rayT, rec);
     }
 
-
-
     Aabb Cone::boundingBox() const
     {
-        return _bbox;
+        Vec3 minPoint(_center.x() - _radius, _center.y() - _height, _center.z() - _radius);
+        Vec3 maxPoint(_center.x() + _radius, _center.y(), _center.z() + _radius);
+
+        return Aabb(minPoint, maxPoint);
     }
 
     double Cone::pdfValue(const Point3 &origin, const Vec3 &direction) const

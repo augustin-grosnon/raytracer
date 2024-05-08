@@ -171,6 +171,7 @@ namespace rtx
                 }
             }
         }
+
         _worldParts.fill(std::make_pair(HittableList(), std::unordered_map<std::pair<Point3, Point3>, HittableList>({})));
 
         return false;
