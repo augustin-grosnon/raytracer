@@ -9,42 +9,41 @@
 
 namespace rtx
 {
-    Cylinder::Cylinder(const Point3 &origin, double radius, const Point3 &axis, std::shared_ptr<Material> mat) :
-    _origin(origin), _radius(radius), _axis(axis), _mat(mat)
+    Cylinder::Cylinder(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat) :
+    _center(center), _radius(radius), _height(height), _mat(mat)
     {
-        _height = _axis.length();
     }
 
     bool Cylinder::checkBotAndTop(const Ray &r, HitRecord &rec, double t) const
     {
-        double top = (_origin.y() + _height - r.origin().y()) / r.direction().y();
-        double bot = (_origin.y() - r.origin().y()) / r.direction().y();
+        double top = (_center.y() + _height - r.origin().y()) / r.direction().y();
+        double bot = (_center.y() - r.origin().y()) / r.direction().y();
         if (top <= 0 || bot <= 0)
             return false;
 
-        Vec3 hitPoint_top = r.origin() + r.direction() * top;
-        double dist_top = sqrt((hitPoint_top.x() - _origin.x()) * (hitPoint_top.x() - _origin.x()) + (hitPoint_top.z() - _origin.z()) * (hitPoint_top.z() - _origin.z()));
+        Vec3 hitPointTop = r.origin() + r.direction() * top;
+        double distTop = Vec3::distance(hitPointTop, _center);
 
-        Vec3 hitPoint_bot = r.origin() + r.direction() * bot;
-        double dist_bot = sqrt((hitPoint_bot.x() - _origin.x()) * (hitPoint_bot.x() - _origin.x()) + (hitPoint_bot.z() - _origin.z()) * (hitPoint_bot.z() - _origin.z()));
+        Vec3 hitPointBot = r.origin() + r.direction() * bot;
+        double distBot = Vec3::distance(hitPointBot, _center);
 
-        if (dist_top <= _radius) {
+        if (distTop <= _radius) {
             Vec3 origin = r.origin();
-            double dist1 = Vec3::distance(origin, hitPoint_top);
-            double dist2 = Vec3::distance(origin, hitPoint_bot);
-            if (dist1 < dist2 || !((dist_bot < _radius) || dist_bot == _radius)) {
+            double dist1 = Vec3::distance(origin, hitPointTop);
+            double dist2 = Vec3::distance(origin, hitPointBot);
+            if (dist1 < dist2 || distBot >= _radius) {
                 rec._t = t;
-                rec._p = hitPoint_top;
-                rec.setFaceNormal(r, hitPoint_top.normalized());
+                rec._p = hitPointTop;
+                rec.setFaceNormal(r, hitPointTop.normalized());
                 rec._mat = _mat;
                 return true;
             }
         }
 
-        if (dist_bot <= _radius) {
+        if (distBot <= _radius) {
             rec._t = t;
-            rec._p = hitPoint_bot;
-            rec.setFaceNormal(r, hitPoint_bot.normalized());
+            rec._p = hitPointBot;
+            rec.setFaceNormal(r, hitPointBot.normalized());
             rec._mat = _mat;
             return true;
         }
@@ -53,16 +52,15 @@ namespace rtx
 
     bool Cylinder::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
-        Vec3 oc = r.origin() - _origin;
+        Vec3 oc = r.origin() - _center;
         double a = pow(r.direction().x(), 2) + pow(r.direction().z(), 2);
         double b = 2 * (oc.x() * r.direction().x() + oc.z() * r.direction().z());
         double c = pow(oc.x(), 2) + pow(oc.z(), 2) - pow(_radius, 2);
 
         double discriminant = pow(b, 2) - 4.0 * a * c;
 
-        if (discriminant < 0) {
+        if (discriminant < 0)
             return false;
-        }
         double t = (-b - sqrt(discriminant)) / (2 * a);
         if (!rayT.surrounds(t)) {
             t = (-b + sqrt(discriminant)) / (2 * a);
@@ -73,9 +71,9 @@ namespace rtx
             return false;
 
         Vec3 hitPoint = r.at(t);
-        if (hitPoint.y() >= _origin.y() && hitPoint.y() <= _origin.y() + _height) {
+        if (hitPoint.y() >= _center.y() && hitPoint.y() <= _center.y() + _height) {
             rec._t = t;
-            rec._p = hitPoint;
+            rec._p = r.at(t);
             rec.setFaceNormal(r, hitPoint.normalized());
             rec._mat = _mat;
             return true;

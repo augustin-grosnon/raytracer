@@ -1,6 +1,6 @@
 /*
 ** EPITECH PROJECT, 2024
-** B-OOP-400-STG-4-1-raytracer-florent.guittre
+** B-OOP-400-STG-4-1-rtracer-florent.guittre
 ** File description:
 ** Cone
 */
@@ -10,58 +10,99 @@
 
 namespace rtx
 {
-    Cone::Cone(const Point3 &position, double radius,  double height, std::shared_ptr<Material> mat) :
-    _position(position), _radius(radius), _height(height), _mat(mat)
-    {}
-
-    bool Cone::checkBot(const Ray &r, HitRecord &rec, double t) const {
-    double bot = (_position.y() - r.origin().y()) / r.direction().y();
-    Vec3 hitPoint_bot = r.origin() + r.direction() * bot;
-    double dist_bot = (hitPoint_bot - _position).length(); // Distance entre le point d'intersection et le centre de la base
-    if (bot > 0 && dist_bot <= _radius) {
-        rec._t = t;
-        rec._p = hitPoint_bot;
-        Vec3 tmpOrigin = _position;
-        Vec3 outward_normal = (tmpOrigin - Vec3(_position.x(), hitPoint_bot.y(), _position.z())).normalized(); // Normale orientée vers l'extérieur
-        rec.setFaceNormal(r, outward_normal);
-        rec._mat = _mat;
-        return true;
+    Cone::Cone(const Point3 &center, double radius,  double height, std::shared_ptr<Material> mat) :
+    _center(center), _radius(radius), _height(height), _mat(mat)
+    {
+        _center = Vec3(center.x(), center.y() + height, center.z());
+        _base = center;
     }
-    return false;
-}
 
-bool Cone::hit(const Ray &r, Interval rayT, HitRecord &rec) const
-{
-    double a = Vec3::dot(r.direction(), r.direction()) - (1 + (_radius * _radius) / (_height * _height)) * (r.direction().z() * r.direction().z());
-    Vec3 oc = r.direction() - _position;
-    double b = 2.0 * (Vec3::dot(r.direction(), oc) - (1 + (_radius * _radius) / (_height * _height)) * (r.direction().z() * oc.z()));
-    double c = Vec3::dot(oc, oc) - (1 + (_radius * _radius) / (_height * _height)) * (oc.z() * oc.z());
+    bool Cone::checkBot(const Ray &r, Interval rayT, HitRecord &rec) const
+    {
+        Vec3 oc = r.origin() - _base;
+        double a = pow(r.direction().x(), 2) + pow(r.direction().z(), 2);
+        double b = 2 * (oc.x() * r.direction().x() + oc.z() * r.direction().z());
+        double c = pow(oc.x(), 2) + pow(oc.z(), 2) - pow(_radius, 2);
 
-    double discriminant = pow(b, 2) - 4.0 * a * c;
-    if (discriminant < 0) {
+        double discriminant = pow(b, 2) - 4.0 * a * c;
+
+        if (discriminant < 0)
+            return false;
+        double t = (-b - sqrt(discriminant)) / (2 * a);
+        if (!rayT.surrounds(t)) {
+            t = (-b + sqrt(discriminant)) / (2 * a);
+            if (!rayT.surrounds(t))
+                return false;
+        }
+        if (t < 0)
+            return false;
+        Vec3 hitPoint = r.at(t);
+        if (hitPoint.y() >= _base.y() && hitPoint.y() <= _base.y() + _height)
+            return false;
+        if (r.direction().y() == 0)
+            return false;
+
+        double top = (_base.y() + _height - r.origin().y()) / r.direction().y();
+        double bot = (_base.y() - r.origin().y()) / r.direction().y();
+
+        if (top <= 0 || bot <= 0)
+            return false;
+
+        Vec3 hitPointTop = r.origin() + r.direction() * top;
+        double distTop = Vec3::distance(hitPointTop, _base);
+
+        Vec3 hitPointBot = r.origin() + r.direction() * bot;
+        double distBot = Vec3::distance(hitPointBot, _base);
+
+        if (distTop <= _radius) {
+            Vec3 origin = r.origin();
+            double dist1 = Vec3::distance(origin, hitPointTop);
+            double dist2 = Vec3::distance(origin, hitPointBot);
+            if (dist1 < dist2 || !((distBot < _radius) || distBot == _radius))
+                return false;
+        }
+        if (distBot <= _radius) {
+            rec._t = t;
+            rec._p = hitPointBot;
+            rec.setFaceNormal(r, hitPointBot.normalized());
+            rec._mat = _mat;
+            return true;
+        }
         return false;
     }
 
-    double t = (-b - sqrt(discriminant)) / (2 * a);
-    // if (!rayT.surrounds(t)) {
-    //     t = (-b + sqrt(discriminant)) / (2 * a);
-    //     if (!rayT.surrounds(t))
-    //         return false;
-    // }
-    // if (t < 0)
-    //     return false;
+    bool Cone::hit(const Ray &r, Interval rayT, HitRecord &rec) const
+    {
+        Vec3 oc = r.origin() - _center;
+        double k = pow((_radius / _height), 2);
 
-    Vec3 hitPoint = r.at(t);
-    if (hitPoint.z() >= _position.z() && hitPoint.z() <= _position.z() + _height) {
-        rec._t = t;
-        rec._p = hitPoint;
-        Vec3 outward_normal = (hitPoint - Vec3(_position.x(), hitPoint.y(), _position.z())).normalized();
-        rec.setFaceNormal(r, outward_normal);
-        rec._mat = _mat;
-        return true;
+        double a = pow(r.direction().x(), 2)  - k * pow(r.direction().y(), 2) + pow(r.direction().z(), 2);
+        double b = 2 * (r.direction().x() * oc.x()  - k * r.direction().y() * oc.y() + r.direction().z() * oc.z());
+        double c = pow(oc.x(), 2) - k * pow(oc.y(), 2) + pow(oc.z(), 2);
+        double discriminant = pow(b, 2) - 4 * a * c;
+
+        if (discriminant < 0)
+            return checkBot(r, rayT, rec);;
+
+        double t = (-b - sqrt(discriminant)) / (2.0 * a);
+        if (!rayT.surrounds(t)) {
+            t = (-b + sqrt(discriminant)) / (2.0 * a);
+            if (!rayT.surrounds(t))
+                return checkBot(r, rayT, rec);;
+        }
+        if (t < 0)
+            return checkBot(r, rayT, rec);;
+        double y = r.origin().y() + t * r.direction().y();
+        if (y <= _center.y() && y >= _center.y() - _height) {
+            Vec3 hitPoint = r.at(t);
+            rec._t = t;
+            rec._p = hitPoint;
+            rec.setFaceNormal(r, hitPoint.normalized());
+            rec._mat = _mat;
+            return true;
+        }
+        return checkBot(r, rayT, rec);
     }
-    return checkBot(r, rec, t);
-}
 
 
 

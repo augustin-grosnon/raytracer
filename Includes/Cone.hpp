@@ -13,9 +13,9 @@ namespace rtx
 {
     class Cone : public Hittable {
         public:
-            Cone(const Point3 &position, double radius, double height, std::shared_ptr<Material> mat);
+            Cone(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat);
 
-            bool checkBot(const Ray &r, HitRecord &rec, double t) const;
+            bool checkBot(const Ray &r, Interval rayT, HitRecord &rec) const;
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
             Aabb boundingBox() const override;
             double pdfValue(const Point3 &origin, const Vec3 &direction) const override;
@@ -24,12 +24,12 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
         protected:
         private:
-            Point3 _position;
+            Point3 _center;
+            Point3 _base;
             double _radius;
             double _height;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
-            double _t;
     };
 }
 
