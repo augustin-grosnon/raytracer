@@ -15,6 +15,29 @@
     #include <filesystem>
     #include <SFML/Graphics.hpp>
     #include "Quad.hpp"
+    #include <functional>
+
+namespace std {
+    template <>
+    struct hash<rtx::Point3> {
+        size_t operator()(const rtx::Point3 &p) const
+        {
+            return hash<double>()(p.x()) ^ hash<double>()(p.y()) ^ hash<double>()(p.z());
+        }
+    };
+}
+
+namespace std {
+    template <>
+    struct hash<std::pair<rtx::Point3, rtx::Point3>> {
+        size_t operator()(const std::pair<rtx::Point3, rtx::Point3>& p) const {
+            size_t h1 = std::hash<rtx::Point3>()(p.first);
+            size_t h2 = std::hash<rtx::Point3>()(p.second);
+            // Combine the hash values of the pair's components
+            return h1 ^ (h2 << 1);
+        }
+    };
+}
 
 namespace rtx
 {
@@ -28,22 +51,28 @@ namespace rtx
         void parse();
         void render();
 
-        Camera &getCamera() { return camera; }
-        HittableList &getWorld() { return world; }
-        HittableList &getLights() { return lights; }
+        Camera &getCamera() { return _camera; }
+        HittableList &getWorld() { return _world; }
+        HittableList &getLights() { return _lights; }
         bool getHasLights() const;
+        std::string getFileName() const;
 
     private:
         Scene();
-        libconfig::Config cfg;
-        Camera camera;
-        HittableList world;
-        HittableList lights;
-        bool hasLights;
-        std::unordered_map<std::string, sf::Keyboard::Key> availableSfmlKeys;
+        libconfig::Config _cfg;
+        Camera _camera;
+        std::array<std::pair<HittableList, std::unordered_map<std::pair<Point3, Point3>, HittableList>>, 8> _worldParts;
 
-        std::unordered_map<std::string, std::shared_ptr<Material>> materialMap;
-        std::string fileName;
+        HittableList _world;
+        HittableList _lights;
+        bool _hasLights;
+
+        std::unordered_map<std::pair<Point3, Point3>, HittableList> &getWorldPart(int x, int y, int z);
+
+        std::unordered_map<std::string, sf::Keyboard::Key> _availableSfmlKeys;
+
+        std::unordered_map<std::string, std::shared_ptr<Material>> _materialMap;
+        std::string _fileName;
 
         void parseRecursive(const libconfig::Setting &root);
         void parseElementType(const libconfig::Setting &element);
@@ -52,15 +81,42 @@ namespace rtx
         void registerImage(const libconfig::Setting &image);
         void registerCamera(const libconfig::Setting &camera);
 
+        void parsePlugins(const libconfig::Setting &pluginsConfig);
+
         bool registerMaterial(const libconfig::Setting &sphere, const std::string &mat, std::string &matName);
         bool registerDielectric(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
         bool colorBasedMaterial(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
 
         std::shared_ptr<Texture> getMaterialTexture(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
 
+        size_t hash(const char *s);
+
         void registerPrimitives(const libconfig::Setting &primitives);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
+        void registerBox(const libconfig::Setting &box);
+        void registerCylinder(const libconfig::Setting &cylinder);
+        void registerCone(const libconfig::Setting &cone);
+        void registerUnlimitedCylinder(const libconfig::Setting &cylinder);
+        void registerUnlimitedCone(const libconfig::Setting &cone);
+
+        void checkConstantMedium(
+            const libconfig::Setting &parent,
+            std::shared_ptr<Hittable> container,
+            HittableList &list
+        );
+        bool registerConstantMedium(
+            const libconfig::Setting &medium,
+            std::shared_ptr<Hittable> container,
+            HittableList &list
+        );
+
+        std::shared_ptr<Hittable> registerMatrices(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
+        std::shared_ptr<Hittable> registerTranslationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
+        std::shared_ptr<Hittable> registerRotationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
+        std::shared_ptr<Hittable> registerScale(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
+        std::shared_ptr<Hittable> registerShear(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
+        std::shared_ptr<Hittable> registerCustom(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
 
         void registerSubscenes(const libconfig::Setting &setting);
     };

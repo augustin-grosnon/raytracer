@@ -20,7 +20,7 @@ namespace rtx
             Color emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const override;
 
         private:
-            std::shared_ptr<Texture> tex;
+            std::shared_ptr<Texture> _tex;
     };
 };
 

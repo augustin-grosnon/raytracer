@@ -7,7 +7,6 @@
 
 #ifndef HITRECORD_HPP_
     #define HITRECORD_HPP_
-    #include "Math/Math.hpp"
     #include "Aabb.hpp"
 
 namespace rtx
@@ -16,13 +15,13 @@ namespace rtx
 
     class HitRecord {
         public:
-            Point3 p;
-            Vec3 normal;
-            std::shared_ptr<Material> mat;
-            double t;
-            double u;
-            double v;
-            bool frontFace;
+            Point3 _p;
+            Vec3 _normal;
+            std::shared_ptr<Material> _mat;
+            double _t;
+            double _u;
+            double _v;
+            bool _frontFace;
 
             void setFaceNormal(const Ray &r, const Vec3 &outwardNormal);
     };

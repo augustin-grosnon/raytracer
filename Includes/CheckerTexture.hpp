@@ -19,9 +19,9 @@ namespace rtx
             Color value(double u, double v, const Point3 &p) const override;
 
         private:
-            double invScale;
-            std::shared_ptr<Texture> even;
-            std::shared_ptr<Texture> odd;
+            double _invScale;
+            std::shared_ptr<Texture> _even;
+            std::shared_ptr<Texture> _odd;
     };
 };
 

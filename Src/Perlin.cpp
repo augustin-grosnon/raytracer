@@ -11,22 +11,22 @@ namespace rtx
 {
     Perlin::Perlin()
     {
-        randvec = new Vec3[pointCount];
-        for (int i = 0; i < pointCount; i++) {
-            randvec[i] = Vec3::unitVector(Vec3::random(-1, 1));
+        _randvec = new Vec3[_pointCount];
+        for (int i = 0; i < _pointCount; i++) {
+            _randvec[i] = Vec3::unitVector(Vec3::random(-1, 1));
         }
 
-        permX = perlinGeneratePerm();
-        permY = perlinGeneratePerm();
-        permZ = perlinGeneratePerm();
+        _permX = perlinGeneratePerm();
+        _permY = perlinGeneratePerm();
+        _permZ = perlinGeneratePerm();
     }
 
     Perlin::~Perlin()
     {
-        delete[] randvec;
-        delete[] permX;
-        delete[] permY;
-        delete[] permZ;
+        delete[] _randvec;
+        delete[] _permX;
+        delete[] _permY;
+        delete[] _permZ;
     }
 
     double Perlin::noise(const Point3 &p) const
@@ -35,10 +35,9 @@ namespace rtx
         auto v = p.y() - floor(p.y());
         auto w = p.z() - floor(p.z());
 
-        // ! optional
-        u = u*u*(3-2*u);
-        v = v*v*(3-2*v);
-        w = w*w*(3-2*w);
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        w = w * w * (3 - 2 * w);
 
         auto i = int(floor(p.x()));
         auto j = int(floor(p.y()));
@@ -48,10 +47,10 @@ namespace rtx
         for (int di=0; di < 2; di++)
             for (int dj=0; dj < 2; dj++)
                 for (int dk=0; dk < 2; dk++)
-                    c[di][dj][dk] = randvec[
-                        permX[(i+di) & 255] ^
-                        permY[(j+dj) & 255] ^
-                        permZ[(k+dk) & 255]
+                    c[di][dj][dk] = _randvec[
+                        _permX[(i+di) & 255] ^
+                        _permY[(j+dj) & 255] ^
+                        _permZ[(k+dk) & 255]
                     ];
 
         return perlinInterp(c, u, v, w);
@@ -74,12 +73,12 @@ namespace rtx
 
     int *Perlin::perlinGeneratePerm()
     {
-        auto p = new int[pointCount];
+        auto p = new int[_pointCount];
 
-        for (int i = 0; i < pointCount; i++)
+        for (int i = 0; i < _pointCount; i++)
             p[i] = i;
 
-        permute(p, pointCount);
+        permute(p, _pointCount);
 
         return p;
     }

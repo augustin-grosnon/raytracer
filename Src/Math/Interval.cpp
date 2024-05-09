@@ -5,16 +5,16 @@
 ** Interval.cpp
 */
 
-#include "../Includes/Interval.hpp"
+#include "Interval.hpp"
 
 namespace rtx
 {
-    const Interval Interval::empty = Interval(+Math::infinity, -Math::infinity);
-    const Interval Interval::universe = Interval(-Math::infinity, +Math::infinity);
+    const Interval Interval::_empty = Interval(+Math::_infinity, -Math::_infinity);
+    const Interval Interval::_universe = Interval(-Math::_infinity, +Math::_infinity);
 
     Interval operator+(const Interval &ival, double displacement)
     {
-        return Interval(ival.min + displacement, ival.max + displacement);
+        return Interval(ival._min + displacement, ival._max + displacement);
     }
 
     Interval operator+(double displacement, const Interval &ival)
@@ -23,44 +23,53 @@ namespace rtx
     }
 
     Interval::Interval()
-        : min(+Math::infinity), max(-Math::infinity) {}
+        : _min(+Math::_infinity), _max(-Math::_infinity) {}
 
     Interval::Interval(double min, double max)
-        : min(min), max(max) {}
+        : _min(min), _max(max) {}
 
     Interval::Interval(const Interval &a, const Interval &b)
     {
-        min = a.min <= b.min ? a.min : b.min;
-        max = a.max >= b.max ? a.max : b.max;
+        _min = a._min <= b._min ? a._min : b._min;
+        _max = a._max >= b._max ? a._max : b._max;
     }
 
     double Interval::size() const
     {
-        return max - min;
+        return _max - _min;
     }
 
     bool Interval::contains(double x) const
     {
-        return min <= x && x <= max;
+        return _min <= x && x <= _max;
     }
 
     bool Interval::surrounds(double x) const
     {
-        return min < x && x < max;
+        return _min < x && x < _max;
     }
 
     double Interval::clamp(double x) const
     {
-        if (x < min)
-            return min;
-        if (x > max)
-            return max;
+        if (x < _min)
+            return _min;
+        if (x > _max)
+            return _max;
+        return x;
+    }
+
+    double Interval::overflow(double x) const
+    {
+        if (x < _min)
+            return _max - std::abs(x);
+        if (x > _max)
+            return x - _max;
         return x;
     }
 
     Interval Interval::expand(double delta) const
     {
         auto padding = delta / 2;
-        return Interval(min - padding, max + padding);
+        return Interval(_min - padding, _max + padding);
     }
 };

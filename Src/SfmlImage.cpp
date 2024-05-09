@@ -17,7 +17,7 @@ namespace rtx
 
     bool SfmlImage::load(const std::string &imageFilename)
     {
-        if (!image.loadFromFile(imageFilename)) {
+        if (!_image.loadFromFile(imageFilename)) {
             std::cerr << "ERROR: Could not load image file '" << imageFilename << "'.\n";
             return false;
         }
@@ -26,20 +26,18 @@ namespace rtx
 
     int SfmlImage::width() const
     {
-        return image.getSize().x;
+        return _image.getSize().x;
     }
 
     int SfmlImage::height() const
     {
-        return image.getSize().y;
+        return _image.getSize().y;
     }
 
-    // const sf::Color &SfmlImage::pixelData(int x, int y) const
     sf::Color SfmlImage::pixelData(int x, int y) const
     {
-        static sf::Color magenta(255, 0, 255);
         int clampedX = std::clamp(x, 0, width() - 1);
         int clampedY = std::clamp(y, 0, height() - 1);
-        return image.getPixel(clampedX, clampedY);
+        return _image.getPixel(clampedX, clampedY);
     }
 };

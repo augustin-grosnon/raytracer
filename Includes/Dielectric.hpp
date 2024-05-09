@@ -19,7 +19,7 @@ namespace rtx
             bool scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const override;
 
         private:
-            double refractionIndex;
+            double _refractionIndex;
 
             static double reflectance(double cosine, double refractionIndex);
     };

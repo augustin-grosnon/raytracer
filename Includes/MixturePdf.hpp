@@ -19,7 +19,7 @@ namespace rtx
             Vec3 generate() const override;
 
         private:
-            std::shared_ptr<Pdf> p[2];
+            std::shared_ptr<Pdf> _p[2];
     };
 };
 

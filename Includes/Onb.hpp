@@ -7,7 +7,6 @@
 
 #ifndef ONB_HPP_
     #define ONB_HPP_
-    #include "Math/Math.hpp"
     #include "Vec3.hpp"
 
 namespace rtx
@@ -28,7 +27,7 @@ namespace rtx
             void buildFromW(const Vec3 &w);
 
         private:
-            Vec3 axis[3];
+            Vec3 _axis[3];
     };
 };
 

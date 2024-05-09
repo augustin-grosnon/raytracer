@@ -7,19 +7,28 @@
 
 #include "DiffuseLight.hpp"
 #include "SolidColor.hpp"
+#include "ImageTexture.hpp"
+#include "Factory.hpp"
 
 namespace rtx
 {
     DiffuseLight::DiffuseLight(std::shared_ptr<Texture> tex)
-        : tex(tex) {}
+        : _tex(tex) {}
 
     DiffuseLight::DiffuseLight(const Color &emit)
-       : tex(std::make_shared<SolidColor>(emit)) {}
+       : _tex(createTexture<SolidColor>(emit)) {}
 
     Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
     {
-        if (!rec.frontFace)
-            return Color(0,0,0);
-        return tex->value(u, v, p);
+        if (!rec._frontFace)
+            return Color(0, 0, 0);
+
+        std::shared_ptr<ImageTexture> ptr = std::dynamic_pointer_cast<ImageTexture>(_tex);
+
+        if (ptr) {
+            ptr->setRotationAngleX(0);
+            ptr->setRotationAngleY(0); // TODO: How to set rotation value in ImageTexture, in Primitive
+        }
+        return _tex->value(u, v, p);
     }
 };

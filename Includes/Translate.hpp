@@ -7,9 +7,7 @@
 
 #ifndef TRANSLATE_HPP_
     #define TRANSLATE_HPP_
-
     #include "Hittable.hpp"
-    #include "../Includes/Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {
@@ -25,10 +23,10 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override {return nullptr; }
 
         private:
-            std::shared_ptr<Hittable> object;
-            Vec3 offset;
-            Aabb bbox;
-            Matrix matrix;
+            std::shared_ptr<Hittable> _object;
+            Vec3 _offset;
+            Aabb _bbox;
+            Matrix _matrix;
     };
 };
 

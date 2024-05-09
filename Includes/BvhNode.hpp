@@ -7,9 +7,7 @@
 
 #ifndef BVHNODE_HPP_
     #define BVHNODE_HPP_
-    #include "Math/Math.hpp"
     #include "Aabb.hpp"
-    #include "Hittable.hpp"
     #include "HittableList.hpp"
     #include <algorithm>
 
@@ -32,9 +30,9 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
 
     private:
-            std::shared_ptr<Hittable> left;
-            std::shared_ptr<Hittable> right;
-            Aabb bbox;
+            std::shared_ptr<Hittable> _left;
+            std::shared_ptr<Hittable> _right;
+            Aabb _bbox;
 
             static bool boxCompare(const std::shared_ptr<Hittable> a, const std::shared_ptr<Hittable> b, int axis_index);
             static bool boxXCompare(const std::shared_ptr<Hittable> a, const std::shared_ptr<Hittable> b);

@@ -12,11 +12,11 @@
 namespace rtx
 {
     Color::Color()
-        : e{0, 0, 0, 1}
+        : _e{0, 0, 0, 1}
     {}
 
     Color::Color(double e0, double e1, double e2)
-        : e{e0, e1, e2, 1}
+        : _e{e0, e1, e2, 1}
     {}
 
     Color::~Color()
@@ -24,52 +24,52 @@ namespace rtx
 
     double Color::r() const
     {
-        return e[0];
+        return _e[0];
     }
 
     double Color::g() const
     {
-        return e[1];
+        return _e[1];
     }
 
     double Color::b() const
     {
-        return e[2];
+        return _e[2];
     }
 
     double Color::a() const
     {
-        return e[3];
+        return _e[3];
     }
 
     Color Color::operator-() const
     {
-        return Color(-e[0], -e[1], -e[2]);
+        return Color(-_e[0], -_e[1], -_e[2]);
     }
 
     double Color::operator[](int i) const
     {
-        return e[i];
+        return _e[i];
     }
 
     double &Color::operator[](int i)
     {
-        return e[i];
+        return _e[i];
     }
 
     Color &Color::operator+=(const Color &v)
     {
-        e[0] += v.e[0];
-        e[1] += v.e[1];
-        e[2] += v.e[2];
+        _e[0] += v._e[0];
+        _e[1] += v._e[1];
+        _e[2] += v._e[2];
         return *this;
     }
 
     Color &Color::operator*=(double t)
     {
-        e[0] *= t;
-        e[1] *= t;
-        e[2] *= t;
+        _e[0] *= t;
+        _e[1] *= t;
+        _e[2] *= t;
         return *this;
     }
 
@@ -85,13 +85,13 @@ namespace rtx
 
     double Color::lengthSquared() const
     {
-        return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+        return _e[0] * _e[0] + _e[1] * _e[1] + _e[2] * _e[2];
     }
 
     bool Color::nearZero() const
     {
         auto s = 1e-8;
-        return (std::fabs(e[0]) < s) && (std::fabs(e[1]) < s) && (std::fabs(e[2]) < s);
+        return (std::fabs(_e[0]) < s) && (std::fabs(_e[1]) < s) && (std::fabs(_e[2]) < s);
     }
 
     Color Color::random()
@@ -106,42 +106,42 @@ namespace rtx
 
     std::ostream &operator<<(std::ostream &out, const Color &v)
     {
-        return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2];
+        return out << v._e[0] << ' ' << v._e[1] << ' ' << v._e[2];
     }
 
     Color operator+(const Color &u, const Color &v)
     {
-        return Color(u.e[0] + v.e[0], u.e[1] + v.e[1], u.e[2] + v.e[2]);
+        return Color(u._e[0] + v._e[0], u._e[1] + v._e[1], u._e[2] + v._e[2]);
     }
 
     Color operator+(const Color &u, const Vec3 &v)
     {
-        return Color(u.e[0] + v.e[0], u.e[1] + v.e[1], u.e[2] + v.e[2]);
+        return Color(u._e[0] + v._e[0], u._e[1] + v._e[1], u._e[2] + v._e[2]);
     }
 
     Color operator-(const Color &u, const Color &v)
     {
-        return Color(u.e[0] - v.e[0], u.e[1] - v.e[1], u.e[2] - v.e[2]);
+        return Color(u._e[0] - v._e[0], u._e[1] - v._e[1], u._e[2] - v._e[2]);
     }
 
     Color operator-(const Color &u, const Vec3 &v)
     {
-        return Color(u.e[0] - v.e[0], u.e[1] - v.e[1], u.e[2] - v.e[2]);
+        return Color(u._e[0] - v._e[0], u._e[1] - v._e[1], u._e[2] - v._e[2]);
     }
 
     Color operator*(const Color &u, const Color &v)
     {
-        return Color(u.e[0] * v.e[0], u.e[1] * v.e[1], u.e[2] * v.e[2]);
+        return Color(u._e[0] * v._e[0], u._e[1] * v._e[1], u._e[2] * v._e[2]);
     }
 
     Color operator*(const Color &u, const Vec3 &v)
     {
-        return Color(u.e[0] * v.e[0], u.e[1] * v.e[1], u.e[2] * v.e[2]);
+        return Color(u._e[0] * v._e[0], u._e[1] * v._e[1], u._e[2] * v._e[2]);
     }
 
     Color operator*(double t, const Color &v)
     {
-        return Color(t*v.e[0], t*v.e[1], t*v.e[2]);
+        return Color(t*v._e[0], t*v._e[1], t*v._e[2]);
     }
 
     Color operator*(const Color &v, double t)
@@ -153,10 +153,10 @@ namespace rtx
     {
         Color result;
 
-        result[0] = v.r() * m.data[0][0] + v.g() * m.data[1][0] + v.b() * m.data[2][0] + v.a() * m.data[3][0];
-        result[1] = v.r() * m.data[0][1] + v.g() * m.data[1][1] + v.b() * m.data[2][1] + v.a() * m.data[3][1];
-        result[2] = v.r() * m.data[0][2] + v.g() * m.data[1][2] + v.b() * m.data[2][2] + v.a() * m.data[3][2];
-        result[3] = v.r() * m.data[0][0] + v.g() * m.data[1][3] + v.b() * m.data[2][3] + v.a() * m.data[3][3];
+        result[0] = v.r() * m._data[0][0] + v.g() * m._data[1][0] + v.b() * m._data[2][0] + v.a() * m._data[3][0];
+        result[1] = v.r() * m._data[0][1] + v.g() * m._data[1][1] + v.b() * m._data[2][1] + v.a() * m._data[3][1];
+        result[2] = v.r() * m._data[0][2] + v.g() * m._data[1][2] + v.b() * m._data[2][2] + v.a() * m._data[3][2];
+        result[3] = v.r() * m._data[0][0] + v.g() * m._data[1][3] + v.b() * m._data[2][3] + v.a() * m._data[3][3];
         return result;
     }
 

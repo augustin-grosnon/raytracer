@@ -22,10 +22,23 @@ namespace rtx
     {
         return std::make_shared<HittableType>(std::forward<Args>(args)...);
     }
+
     template<typename TransformationType, typename... Args>
     std::shared_ptr<TransformationType> applyTransformation(Args&&... args)
     {
         return std::make_shared<TransformationType>(std::forward<Args>(args)...);
+    }
+
+    template<typename TextureType, typename... Args>
+    std::shared_ptr<TextureType> createTexture(Args&&... args)
+    {
+        return std::make_shared<TextureType>(std::forward<Args>(args)...);
+    }
+
+    template<typename PdfType, typename... Args>
+    std::shared_ptr<PdfType> createPdf(Args&&... args)
+    {
+        return std::make_shared<PdfType>(std::forward<Args>(args)...);
     }
 };
 

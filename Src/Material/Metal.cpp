@@ -10,17 +10,17 @@
 namespace rtx
 {
     Metal::Metal(const Color &albedo, double fuzz)
-        : albedo(albedo), fuzz(fuzz < 1 ? fuzz : 1) {}
+        : _albedo(albedo), _fuzz(fuzz < 1 ? fuzz : 1) {}
 
     bool Metal::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
-        Vec3 reflected = Vec3::reflect(rIn.direction(), rec.normal);
-        reflected = Vec3::unitVector(reflected) + (fuzz * Vec3::randomUnitVector());
+        Vec3 reflected = Vec3::reflect(rIn.direction(), rec._normal);
+        reflected = Vec3::unitVector(reflected) + (_fuzz * Vec3::randomUnitVector());
 
-        srec.attenuation = albedo;
-        srec.pdfPtr = nullptr;
-        srec.skipPdf = true;
-        srec.skipPdfRay = Ray(rec.p, reflected, rIn.time());
+        srec._attenuation = _albedo;
+        srec._pdfPtr = nullptr;
+        srec._skipPdf = true;
+        srec._skipPdfRay = Ray(rec._p, reflected, rIn.time());
 
         return true;
     }

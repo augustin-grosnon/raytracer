@@ -7,17 +7,14 @@
 
 #ifndef HITTABLELIST_HPP_
     #define HITTABLELIST_HPP_
-    #include "Math/Math.hpp"
-    #include "Aabb.hpp"
     #include "Hittable.hpp"
     #include <vector>
-    #include "HitRecord.hpp"
 
 namespace rtx
 {
     class HittableList : public Hittable {
         public:
-            std::vector<std::shared_ptr<Hittable>> objects;
+            std::vector<std::shared_ptr<Hittable>> _objects;
 
             HittableList() = default;
             HittableList(std::shared_ptr<Hittable> object);
@@ -32,7 +29,7 @@ namespace rtx
 
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
 
-            Aabb bbox;
+            Aabb _bbox;
         private:
 
     };

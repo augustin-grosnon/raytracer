@@ -19,8 +19,8 @@ namespace rtx
             bool scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const override;
 
         private:
-            Color albedo;
-            double fuzz;
+            Color _albedo;
+            double _fuzz;
     };
 };
 

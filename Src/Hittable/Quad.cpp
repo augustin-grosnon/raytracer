@@ -6,8 +6,6 @@
 */
 
 #include "Quad.hpp"
-#include "../../Includes/Math/Matrix/Matrix.hpp"
-#include <cmath>
 
 namespace rtx
 {
@@ -17,27 +15,27 @@ namespace rtx
         const Vec3 &v,
         std::shared_ptr<Material> mat,
         std::shared_ptr<Texture> normalMap)
-        : Q(Q),
-        u(u),
-        v(v),
-        mat(mat),
+        : _Q(Q),
+        _u(u),
+        _v(v),
+        _mat(mat),
         normalMap(normalMap)
     {
         auto n = Vec3::cross(u, v);
-        normal = Vec3::unitVector(n);
-        D = Vec3::dot(normal, Q);
-        w = n / Vec3::dot(n, n);
+        _normal = Vec3::unitVector(n);
+        _D = Vec3::dot(_normal, Q);
+        _w = n / Vec3::dot(n, n);
 
-        area = n.length();
+        _area = n.length();
 
         setBoundingBox();
     }
 
     void Quad::setBoundingBox()
     {
-        auto bboxDiagonal1 = Aabb(Q, Q + u + v);
-        auto bboxDiagonal2 = Aabb(Q + u, Q + v);
-        bbox = Aabb(bboxDiagonal1, bboxDiagonal2);
+        auto bboxDiagonal1 = Aabb(_Q, _Q + _u + _v);
+        auto bboxDiagonal2 = Aabb(_Q + _u, _Q + _v);
+        _bbox = Aabb(bboxDiagonal1, bboxDiagonal2);
     }
 
     bool Quad::isInterior(double a, double b, HitRecord &rec) const
@@ -47,31 +45,31 @@ namespace rtx
         if (!unitInterval.contains(a) || !unitInterval.contains(b))
             return false;
 
-        rec.u = a;
-        rec.v = b;
+        rec._u = a;
+        rec._v = b;
         return true;
     }
 
     Aabb Quad::boundingBox() const
     {
-        return bbox;
+        return _bbox;
     }
 
     bool Quad::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
-        auto denom = Vec3::dot(normal, r.direction());
+        auto denom = Vec3::dot(_normal, r.direction());
 
         if (fabs(denom) < 1e-8)
             return false;
 
-        auto t = (D - Vec3::dot(normal, r.origin())) / denom;
+        auto t = (_D - Vec3::dot(_normal, r.origin())) / denom;
         if (!rayT.contains(t))
             return false;
 
         auto intersection = r.at(t);
-        Vec3 planarHitptVector = intersection - Q;
-        auto alpha = Vec3::dot(w, Vec3::cross(planarHitptVector, v));
-        auto beta = Vec3::dot(w, Vec3::cross(u, planarHitptVector));
+        Vec3 planarHitptVector = intersection - _Q;
+        auto alpha = Vec3::dot(_w, Vec3::cross(planarHitptVector, _v));
+        auto beta = Vec3::dot(_w, Vec3::cross(_u, planarHitptVector));
 
         if (!isInterior(alpha, beta, rec))
             return false;
@@ -81,17 +79,17 @@ namespace rtx
         // rec.mat = mat;
         // rec.setFaceNormal(r, normal);
 
-        rec.t = t;
-        rec.p = intersection;
+        rec._t = t;
+        rec._p = intersection;
 
         if (normalMap) {
-            rec.normal = getNormalFromMap(rec.p);
+            rec._normal = getNormalFromMap(rec._p);
         } else {
-            rec.normal = normal;
+            rec._normal = _normal;
         }
 
-        rec.mat = mat;
-        rec.setFaceNormal(r, rec.normal);
+        rec._mat = _mat;
+        rec.setFaceNormal(r, rec._normal);
 
         return true;
     }
@@ -107,73 +105,52 @@ namespace rtx
     double Quad::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
         HitRecord rec;
-        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::infinity), rec))
+        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::_infinity), rec))
             return 0;
 
-        auto distance_squared = rec.t * rec.t * direction.lengthSquared();
-        auto cosine = fabs(Vec3::dot(direction, rec.normal) / direction.length());
+        auto distance_squared = rec._t * rec._t * direction.lengthSquared();
+        auto cosine = fabs(Vec3::dot(direction, rec._normal) / direction.length());
 
-        return distance_squared / (cosine * area);
+        return distance_squared / (cosine * _area);
     }
 
     Vec3 Quad::random(const Point3 &origin) const
     {
-        auto p = Q + (Math::randomDouble() * u) + (Math::randomDouble() * v);
+        auto p = _Q + (Math::randomDouble() * _u) + (Math::randomDouble() * _v);
         return p - origin;
-    }
-
-    std::shared_ptr<HittableList> Quad::box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat)
-    {
-        auto sides = std::make_shared<HittableList>();
-
-        auto min = Point3(fmin(a.x(), b.x()), fmin(a.y(), b.y()), fmin(a.z(), b.z()));
-        auto max = Point3(fmax(a.x(), b.x()), fmax(a.y(), b.y()), fmax(a.z(), b.z()));
-
-        auto dx = Vec3(max.x() - min.x(), 0, 0);
-        auto dy = Vec3(0, max.y() - min.y(), 0);
-        auto dz = Vec3(0, 0, max.z() - min.z());
-
-        sides->add(std::make_shared<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
-        sides->add(std::make_shared<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
-        sides->add(std::make_shared<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
-        sides->add(std::make_shared<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
-        sides->add(std::make_shared<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
-        sides->add(std::make_shared<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
-
-        return sides;
     }
 
     std::shared_ptr<Hittable> Quad::applyTransformation(const Matrix &matrix)
     {
         switch (matrix.getType()) {
             case Matrix::Type::Translation: {
-                Q = Q * matrix;
-                Vec3 offset(matrix.data[3][0], matrix.data[3][1], matrix.data[3][2]);
-                bbox = bbox + offset;
+                _Q = _Q * matrix;
+                Vec3 offset(matrix._data[3][0], matrix._data[3][1], matrix._data[3][2]);
+                _bbox = _bbox + offset;
                 break;
             }
 
             case Matrix::Type::RotationX:
             case Matrix::Type::RotationY:
             case Matrix::Type::RotationZ: {
-                Q = Q * matrix;
-                u = u * matrix;
-                v = v * matrix;
-                w = w * matrix;
+                _Q = _Q * matrix;
+                _u = _u * matrix;
+                _v = _v * matrix;
+                _w = _w * matrix;
 
-                double radians = Math::degreesToRadians(std::acos(matrix.data[0][0]));
+                double radians = Math::degreesToRadians(std::acos(matrix._data[0][0]));
                 float sinTheta = sin(radians);
                 float cosTheta = cos(radians);
 
-                Point3 min( Math::infinity,  Math::infinity,  Math::infinity);
-                Point3 max(-Math::infinity, -Math::infinity, -Math::infinity);
+                Point3 min( Math::_infinity,  Math::_infinity,  Math::_infinity);
+                Point3 max(-Math::_infinity, -Math::_infinity, -Math::_infinity);
 
                 for (int i = 0; i < 2; i++) {
                     for (int j = 0; j < 2; j++) {
                         for (int k = 0; k < 2; k++) {
-                            auto x = i * bbox.x.max + (1 - i) * bbox.x.min;
-                            auto y = j * bbox.y.max + (1 - j) * bbox.y.min;
-                            auto z = k * bbox.z.max + (1 - k) * bbox.z.min;
+                            auto x = i * _bbox._x._max + (1 - i) * _bbox._x._min;
+                            auto y = j * _bbox._y._max + (1 - j) * _bbox._y._min;
+                            auto z = k * _bbox._z._max + (1 - k) * _bbox._z._min;
 
                             auto newx = cosTheta * x + sinTheta * z;
                             auto newz = -sinTheta * x + cosTheta * z;
@@ -187,37 +164,35 @@ namespace rtx
                         }
                     }
                 }
-                bbox = Aabb(min, max);
+                _bbox = Aabb(min, max);
                 break;
             }
 
             case Matrix::Type::Scale: {
-                double x = matrix.data[0][0];
-                double y = matrix.data[1][1];
-                double z = matrix.data[2][2];
-                Vec3 originalU = u;
-                Vec3 originalV = v;
-                Vec3 originalW = w;
+                double x = matrix._data[0][0];
+                double y = matrix._data[1][1];
+                double z = matrix._data[2][2];
+                Vec3 originalU = _u;
+                Vec3 originalV = _v;
+                Vec3 originalW = _w;
 
-                u = u * x;
-                v = v * y;
-                w = w * z;
+                _u = _u * x;
+                _v = _v * y;
+                _w = _w * z;
 
-                float newOriginX = Q.x() + (originalU.x() - u.x()) / 2;
-                float newOriginY = Q.y() + (originalV.y() - v.y()) / 2;
-                float newOriginZ = Q.z() + (originalW.z() - w.z()) / 2;
-                Q = rtx::Vec3(newOriginX, newOriginY, Q.z());
-
+                float newOriginX = _Q.x() + (originalU.x() - _u.x()) / 2;
+                float newOriginY = _Q.y() + (originalV.y() - _v.y()) / 2;
+                float newOriginZ = _Q.z() + (originalW.z() - _w.z()) / 2;
+                _Q = rtx::Vec3(newOriginX, newOriginY, _Q.z());
                 break;
             }
 
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
-
                 break;
             }
         }
-        return std::make_shared<Quad>(Q, u, v, mat);
+        return createHittable<Quad>(_Q, _u, _v, _mat);
     }
 };

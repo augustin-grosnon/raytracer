@@ -11,7 +11,7 @@ namespace rtx
 {
     void HitRecord::setFaceNormal(const Ray &r, const Vec3 &outwardNormal)
     {
-        frontFace = Vec3::dot(r.direction(), outwardNormal) < 0;
-        normal = frontFace ? outwardNormal : -outwardNormal;
+        _frontFace = Vec3::dot(r.direction(), outwardNormal) < 0;
+        _normal = _frontFace ? outwardNormal : -outwardNormal;
     }
 };

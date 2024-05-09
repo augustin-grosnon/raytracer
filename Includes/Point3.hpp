@@ -18,7 +18,7 @@ namespace rtx
 
     class Point3 {
         public:
-            double e[4];
+            double _e[4];
 
             Point3();
             Point3(double e0, double e1, double e2);
@@ -38,6 +38,10 @@ namespace rtx
             Point3 &operator+=(const Vec3 &v);
             Point3 &operator*=(double t);
             Point3 &operator/=(double t);
+
+            bool operator==(Point3 p);
+            bool operator==(const Point3 &p);
+            bool operator==(const Point3 &p) const;
 
             double length() const;
             double lengthSquared() const;

@@ -21,7 +21,6 @@ namespace rtx
             RotationY,
             RotationZ,
             Scale,
-            ScaleRadius,
             ShearX,
             ShearY,
             ShearZ,
@@ -33,7 +32,7 @@ namespace rtx
         Matrix();
         ~Matrix();
 
-        Type getType() const { return type; }
+        Type getType() const { return _type; }
 
         void clear();
         void applyIdentity();
@@ -55,10 +54,10 @@ namespace rtx
         void applyReflectionYZ();
         void applyReflectionZX();
 
-        float data[4][4] = {0}; // yes it's public, it will be private one day, don't worry
+        float _data[4][4] = {0};
 
         private:
-            Type type;
+            Type _type;
     };
 
     std::ostream &operator<<(std::ostream &stream, const rtx::Matrix &m);

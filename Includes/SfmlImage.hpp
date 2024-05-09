@@ -7,7 +7,6 @@
 
 #ifndef SFMLIMAGE_HPP_
     #define SFMLIMAGE_HPP_
-
     #include <SFML/Graphics.hpp>
     #include <iostream>
     #include <algorithm>
@@ -25,7 +24,7 @@ namespace rtx
             sf::Color pixelData(int x, int y) const;
 
         private:
-            sf::Image image;
+            sf::Image _image;
     };
 }
 

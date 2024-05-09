@@ -6,8 +6,28 @@
 ##
 
 SRC	=	Src/main.cpp \
-		Src/Scene.cpp \
-		Src/SceneSpecificValueRegister.cpp \
+		Src/Parsing/Scene.cpp \
+		Src/Parsing/Image.cpp \
+		Src/Parsing/Camera.cpp \
+		Src/Parsing/Subscenes.cpp \
+		Src/Parsing/Materials/Materials.cpp \
+		Src/Parsing/Materials/Dielectric.cpp \
+		Src/Parsing/Materials/ColorBased.cpp \
+		Src/Parsing/Materials/GetMaterialTexture.cpp \
+		Src/Parsing/Primitives/Primitives.cpp \
+		Src/Parsing/Primitives/Sphere.cpp \
+		Src/Parsing/Primitives/Quad.cpp \
+		Src/Parsing/Primitives/Box.cpp \
+		Src/Parsing/Primitives/Cylinder.cpp \
+		Src/Parsing/Primitives/Cone.cpp \
+		Src/Parsing/Primitives/UnlimitedCylinder.cpp \
+		Src/Parsing/Primitives/UnlimitedCone.cpp \
+		Src/Parsing/Primitives/ConstantMedium.cpp \
+		Src/Parsing/Matrices/Matrix.cpp \
+		Src/Parsing/Matrices/TranslationMatrix.cpp \
+		Src/Parsing/Matrices/RotationMatrix.cpp \
+		Src/Parsing/Matrices/ScaleMatrix.cpp \
+		Src/Parsing/Matrices/ShearMatrix.cpp \
 		Src/Math/Math.cpp \
 		Src/Math/Vec3.cpp \
 		Src/Math/Point3.cpp \
@@ -25,6 +45,11 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/HittableList.cpp	\
 		Src/Hittable/Quad.cpp	\
 		Src/Hittable/Sphere.cpp	\
+		Src/Hittable/Box.cpp \
+		Src/Hittable/Cylinder.cpp	\
+		Src/Hittable/UnlimitedCylinder.cpp	\
+		Src/Hittable/Cone.cpp	\
+		Src/Hittable/UnlimitedCone.cpp	\
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\
@@ -41,7 +66,8 @@ SRC	=	Src/main.cpp \
 		Src/Texture/ImageTexture.cpp	\
 		Src/Texture/NoiseTexture.cpp	\
 		Src/Texture/SolidColor.cpp	\
-		Src/SfmlImage.cpp
+		Src/SfmlImage.cpp	\
+		Src/LibraryHandler.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
@@ -54,17 +80,22 @@ SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 all: $(NAME)
 
 $(NAME):	$(OBJ)
+	make -C plugins/code/MedianFilter
+	make -C plugins/code/LowResFilter
 	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 
 %.o:	%.cpp
 	g++ -c $< -o $@ $(CPPFLAGS) $(SFML_LIBS)
 
 clean:
+	make clean -C plugins/code/LowResFilter
+	make clean -C plugins/code/MedianFilter
 	rm -f $(OBJ)
 
 fclean: clean
+	make fclean -C plugins/code/LowResFilter
+	make fclean -C plugins/code/MedianFilter
 	rm -f $(NAME)
-	rm -rf lib
 
 re: fclean all
 

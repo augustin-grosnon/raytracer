@@ -14,10 +14,10 @@ namespace rtx
 {
     class ScatterRecord {
         public:
-            Color attenuation;
-            std::shared_ptr<Pdf> pdfPtr;
-            bool skipPdf;
-            Ray skipPdfRay;
+            Color _attenuation;
+            std::shared_ptr<Pdf> _pdfPtr;
+            bool _skipPdf;
+            Ray _skipPdfRay;
     };
 };
 

@@ -19,9 +19,9 @@ namespace rtx
             Color value(double u, double v, const Point3 &p) const override;
 
         private:
-            Perlin noise;
-            double scale;
-            int type;
+            Perlin _noise;
+            double _scale;
+            int _type;
     };
 };
 

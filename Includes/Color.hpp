@@ -16,7 +16,7 @@ namespace rtx
 
     class Color {
         public:
-            double e[4];
+            double _e[4];
 
             Color();
             Color(double e0, double e1, double e2);

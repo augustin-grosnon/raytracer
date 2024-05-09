@@ -6,8 +6,6 @@
 */
 
 #include "Sphere.hpp"
-#include "HitRecord.hpp"
-#include "../../Includes/Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {
@@ -17,36 +15,36 @@ namespace rtx
         std::shared_ptr<Material> mat,
         std::shared_ptr<Texture> normalMap
     )
-        : center1(center),
-        radius(fmax(0,radius)),
-        mat(mat),
-        isMoving(false),
+        : _center1(center),
+        _radius(fmax(0,radius)),
+        _mat(mat),
+        _isMoving(false),
         normalMap(normalMap)
     {
         auto rvec = Vec3(radius, radius, radius);
-        bbox = Aabb(center1 - rvec, center1 + rvec);
+        _bbox = Aabb(_center1 - rvec, _center1 + rvec);
     }
 
     Sphere::Sphere(const Point3 &center1, const Point3 &center2, double radius, std::shared_ptr<Material> mat)
-        : center1(center1), radius(fmax(0,radius)), mat(mat), isMoving(true)
+        : _center1(center1), _radius(fmax(0,radius)), _mat(mat), _isMoving(true)
     {
         auto rvec = Vec3(radius, radius, radius);
         Aabb box1(center1 - rvec, center1 + rvec);
         Aabb box2(center2 - rvec, center2 + rvec);
-        bbox = Aabb(box1, box2);
+        _bbox = Aabb(box1, box2);
 
-        centerVec = center2 - center1;
+        _centerVec = center2 - center1;
     }
 
     bool Sphere::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
-        Point3 center = isMoving ? sphereCenter(r.time()) : center1;
+        Point3 center = _isMoving ? sphereCenter(r.time()) : _center1;
         Vec3 oc = center - r.origin();
         auto a = r.direction().lengthSquared();
         auto h = Vec3::dot(r.direction(), oc);
-        auto c = oc.lengthSquared() - radius*radius;
+        auto c = oc.lengthSquared() - _radius * _radius;
 
-        auto discriminant = h*h - a*c;
+        auto discriminant = h * h - a * c;
         if (discriminant < 0)
             return false;
 
@@ -59,18 +57,19 @@ namespace rtx
                 return false;
         }
 
-        rec.t = root;
-        rec.p = r.at(rec.t);
+        rec._t = root;
+        rec._p = r.at(rec._t);
+        Vec3 outwardNormal = (rec._p - center) / _radius;
+        rec.setFaceNormal(r, outwardNormal);
+        getSphereUv(outwardNormal, rec._u, rec._v);
 
         if (normalMap) {
-            rec.normal = getNormalFromMap(rec.p);
+            rec._normal = getNormalFromMap(rec._p);
         } else {
-            rec.normal = (rec.p - center) / radius;
+            rec._normal = (rec._p - center) / _radius;
         }
 
-        rec.mat = mat;
-        rec.setFaceNormal(r, rec.normal);
-
+        rec._mat = _mat;
         return true;
     }
 
@@ -84,89 +83,85 @@ namespace rtx
 
     Aabb Sphere::boundingBox() const
     {
-        return bbox;
+        return _bbox;
     }
 
     double Sphere::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
         HitRecord rec;
-        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::infinity), rec))
+        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::_infinity), rec))
             return 0;
 
-        auto cosThetaMax = sqrt(1 - radius*radius/(center1 - origin).lengthSquared());
-        auto solidAngle = 2 * Math::pi * (1 - cosThetaMax);
+        auto cosThetaMax = sqrt(1 - _radius * _radius / (_center1 - origin).lengthSquared());
+        auto solidAngle = 2 * Math::_pi * (1 - cosThetaMax);
 
         return  1 / solidAngle;
     }
 
     Vec3 Sphere::random(const Point3 &origin) const
     {
-        Vec3 direction = center1 - origin;
+        Vec3 direction = _center1 - origin;
         auto distanceSquared = direction.lengthSquared();
         Onb uvw;
         uvw.buildFromW(direction);
-        return uvw.local(randomToSphere(radius, distanceSquared));
+        return uvw.local(randomToSphere(_radius, distanceSquared));
     }
 
     Point3 Sphere::sphereCenter(double time) const
     {
-        return center1 + time*centerVec;
+        return _center1 + time * _centerVec;
     }
 
     void Sphere::getSphereUv(const Point3 &p, double &u, double &v)
     {
         auto theta = acos(-p.y());
-        auto phi = atan2(-p.z(), p.x()) + Math::pi;
+        auto phi = atan2(-p.z(), p.x()) + Math::_pi;
 
-        u = phi / (2*Math::pi);
-        v = theta / Math::pi;
+        u = phi / (2*Math::_pi);
+        v = theta / Math::_pi;
     }
 
     Vec3 Sphere::randomToSphere(double radius, double distanceSquared)
     {
         auto r1 = Math::randomDouble();
         auto r2 = Math::randomDouble();
-        auto z = 1 + r2*(sqrt(1-radius*radius/distanceSquared) - 1);
+        auto z = 1 + r2 * (sqrt(1 - radius * radius / distanceSquared) - 1);
 
-        auto phi = 2*Math::pi*r1;
-        auto x = cos(phi)*sqrt(1-z*z);
-        auto y = sin(phi)*sqrt(1-z*z);
+        auto phi = 2 * Math::_pi * r1;
+        auto x = cos(phi) * sqrt(1 - z * z);
+        auto y = sin(phi) * sqrt(1 - z * z);
 
         return Vec3(x, y, z);
     }
 
     std::shared_ptr<Hittable> Sphere::applyTransformation(const Matrix &matrix)
     {
-        center1 = center1 * matrix;
-
         switch (matrix.getType()) {
             case Matrix::Type::Translation: {
-                //spherePtr->center1 = center1 * matrix;
-                Vec3 offset(matrix.data[3][0], matrix.data[3][1], matrix.data[3][2]);
-                bbox = bbox + offset;
+                _center1 = _center1 * matrix;
+                Vec3 offset(matrix._data[3][0], matrix._data[3][1], matrix._data[3][2]);
+                _bbox = _bbox + offset;
                 break;
             }
 
             case Matrix::Type::RotationX:
             case Matrix::Type::RotationY:
             case Matrix::Type::RotationZ: {
-
+                // TODO: rotate texture (in material) if there is one
                 break;
             }
 
-            case Matrix::Type::ScaleRadius: {
-                radius *= matrix.data[0][0];
-                center1 /= matrix.data[0][0];
+            case Matrix::Type::Scale: {
+                _radius *= matrix._data[0][0];
                 break;
             }
 
             case Matrix::Type::ShearX:
             case Matrix::Type::ShearY:
             case Matrix::Type::ShearZ: {
-                center1 = center1 * matrix;
                 break;
             }
         }
-        return make_shared<Sphere>(center1, radius, mat);
+        return make_shared<Sphere>(_center1, _radius, _mat);
     }
 };

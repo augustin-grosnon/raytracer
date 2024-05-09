@@ -7,10 +7,10 @@
 
 #ifndef CONSTANTMEDIUM_HPP_
     #define CONSTANTMEDIUM_HPP_
-    #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
     #include "Texture.hpp"
+    #include "Isotropic.hpp"
 
 namespace rtx
 {
@@ -27,9 +27,9 @@ namespace rtx
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override { return nullptr; }
 
     private:
-            std::shared_ptr<Hittable> boundary;
-            double negInvDensity;
-            std::shared_ptr<Material> phaseFunction;
+            std::shared_ptr<Hittable> _boundary;
+            double _negInvDensity;
+            std::shared_ptr<Material> _phaseFunction;
     };
 };
 
