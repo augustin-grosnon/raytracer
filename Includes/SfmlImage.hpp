@@ -7,7 +7,6 @@
 
 #ifndef SFMLIMAGE_HPP_
     #define SFMLIMAGE_HPP_
-
     #include <SFML/Graphics.hpp>
     #include <iostream>
     #include <algorithm>

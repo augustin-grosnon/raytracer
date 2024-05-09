@@ -7,9 +7,7 @@
 
 #ifndef TRANSLATE_HPP_
     #define TRANSLATE_HPP_
-
     #include "Hittable.hpp"
-    #include "Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {

@@ -7,7 +7,6 @@
 
 #ifndef LIBRARYHANDLER_HPP_
     #define LIBRARYHANDLER_HPP_
-
     #include "ILibraryHandler.hpp"
 
 namespace rtx

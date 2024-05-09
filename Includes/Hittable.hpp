@@ -7,13 +7,15 @@
 
 #ifndef HITTABLE_HPP_
     #define HITTABLE_HPP_
-    #include "Math/Math.hpp"
     #include "Aabb.hpp"
+    #include "HitRecord.hpp"
+    #include "Math/Matrix/Matrix.hpp"
+    #include "Factory.hpp"
 
 namespace rtx
 {
     class Material;
-    class HitRecord;
+    // class HitRecord;
 
     class Hittable {
         public:

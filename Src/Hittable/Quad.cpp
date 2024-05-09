@@ -6,9 +6,6 @@
 */
 
 #include "Quad.hpp"
-#include "Math/Matrix/Matrix.hpp"
-#include "Factory.hpp"
-#include <cmath>
 
 namespace rtx
 {

@@ -6,7 +6,6 @@
 */
 
 #include "RotateY.hpp"
-#include "HitRecord.hpp"
 
 namespace rtx
 {

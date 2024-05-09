@@ -7,7 +7,6 @@
 
 #ifndef IPLUGIN_HPP_
     #define IPLUGIN_HPP_
-
     #include <vector>
 
 namespace rtx

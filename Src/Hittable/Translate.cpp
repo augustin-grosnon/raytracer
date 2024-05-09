@@ -6,7 +6,6 @@
 */
 
 #include "Translate.hpp"
-#include "HitRecord.hpp"
 
 namespace rtx
 {

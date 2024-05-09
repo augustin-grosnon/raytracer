@@ -6,8 +6,6 @@
 */
 
 #include "ConstantMedium.hpp"
-#include "Isotropic.hpp"
-#include "Factory.hpp"
 
 namespace rtx
 {

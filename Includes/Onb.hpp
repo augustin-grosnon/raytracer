@@ -7,7 +7,6 @@
 
 #ifndef ONB_HPP_
     #define ONB_HPP_
-    #include "Math/Math.hpp"
     #include "Vec3.hpp"
 
 namespace rtx

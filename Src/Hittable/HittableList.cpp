@@ -6,7 +6,6 @@
 */
 
 #include "HittableList.hpp"
-#include "Factory.hpp"
 
 namespace rtx
 {

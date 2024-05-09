@@ -7,7 +7,6 @@
 
 #ifndef TEXTURE_HPP_
     #define TEXTURE_HPP_
-    #include "Math/Math.hpp"
     #include "Color.hpp"
     #include "Perlin.hpp"
 

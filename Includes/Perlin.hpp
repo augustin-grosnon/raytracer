@@ -7,7 +7,6 @@
 
 #ifndef PERLIN_HPP_
     #define PERLIN_HPP_
-    #include "Math/Math.hpp"
     #include "Vec3.hpp"
     #include "Point3.hpp"
 

@@ -6,9 +6,6 @@
 */
 
 #include "UnlimitedCone.hpp"
-#include "HitRecord.hpp"
-#include "Math/Matrix/Matrix.hpp"
-#include "Factory.hpp"
 
 namespace rtx
 {

@@ -7,10 +7,10 @@
 
 #ifndef CONSTANTMEDIUM_HPP_
     #define CONSTANTMEDIUM_HPP_
-    #include "Math/Math.hpp"
     #include "Hittable.hpp"
     #include "Material.hpp"
     #include "Texture.hpp"
+    #include "Isotropic.hpp"
 
 namespace rtx
 {

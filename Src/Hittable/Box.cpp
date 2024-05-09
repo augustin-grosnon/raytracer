@@ -6,13 +6,6 @@
 */
 
 #include "Box.hpp"
-#include "Quad.hpp"
-#include "Vec3.hpp"
-#include "Point3.hpp"
-#include "Math/Matrix/Matrix.hpp"
-#include "Factory.hpp"
-#include <memory>
-#include <cmath>
 
 namespace rtx
 {

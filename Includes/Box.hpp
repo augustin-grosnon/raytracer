@@ -7,7 +7,8 @@
 
 #ifndef B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_BOX_HPP
     #define B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_BOX_HPP
-    #include "HittableList.hpp"
+    #include "Quad.hpp"
+    #include <memory>
 
 namespace rtx
 {

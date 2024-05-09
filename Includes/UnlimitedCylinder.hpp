@@ -6,10 +6,8 @@
 */
 
 #ifndef UNLIMITEDCYLINDER_HPP_
-#define UNLIMITEDCYLINDER_HPP_
-
-#include "Hittable.hpp"
-    #include "HitRecord.hpp"
+    #define UNLIMITEDCYLINDER_HPP_
+    #include "Hittable.hpp"
 
 namespace rtx
 {

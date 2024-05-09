@@ -7,8 +7,6 @@
 
 #ifndef QUAD_HPP_
     #define QUAD_HPP_
-    #include "Math/Math.hpp"
-    #include "Hittable.hpp"
     #include "HittableList.hpp"
 
 namespace rtx

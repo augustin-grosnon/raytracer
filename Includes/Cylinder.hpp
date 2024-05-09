@@ -8,7 +8,6 @@
 #ifndef CYLINDER_HPP_
     #define CYLINDER_HPP_
     #include "Hittable.hpp"
-    #include "HitRecord.hpp"
 
 namespace rtx
 {

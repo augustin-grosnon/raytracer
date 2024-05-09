@@ -7,7 +7,6 @@
 
 #ifndef MATERIAL_HPP_
     #define MATERIAL_HPP_
-    #include "Math/Math.hpp"
     #include "Pdf.hpp"
     #include "Texture.hpp"
 

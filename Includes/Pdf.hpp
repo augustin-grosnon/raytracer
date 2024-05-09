@@ -7,7 +7,6 @@
 
 #ifndef PDF_HPP_
     #define PDF_HPP_
-    #include "Math/Math.hpp"
     #include "HittableList.hpp"
     #include "Onb.hpp"
 

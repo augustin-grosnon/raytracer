@@ -7,7 +7,6 @@
 
 #ifndef HITRECORD_HPP_
     #define HITRECORD_HPP_
-    #include "Math/Math.hpp"
     #include "Aabb.hpp"
 
 namespace rtx

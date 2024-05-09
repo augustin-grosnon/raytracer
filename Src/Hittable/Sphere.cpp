@@ -6,8 +6,6 @@
 */
 
 #include "Sphere.hpp"
-#include "HitRecord.hpp"
-#include "Math/Matrix/Matrix.hpp"
 
 namespace rtx
 {

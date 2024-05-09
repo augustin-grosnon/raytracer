@@ -5,32 +5,7 @@
 ** main
 */
 
-#include "Camera.hpp"
-#include "Sphere.hpp"
-#include "Quad.hpp"
-#include "Scene.hpp"
-#include "BvhNode.hpp"
-#include "ConstantMedium.hpp"
-#include "Hittable.hpp"
-#include "HittableList.hpp"
-#include "Material.hpp"
-#include "Sphere.hpp"
-#include "Texture.hpp"
-#include "Cylinder.hpp"
-#include "UnlimitedCylinder.hpp"
-#include "Cone.hpp"
-#include "UnlimitedCone.hpp"
-#include "RotateY.hpp"
-#include "Translate.hpp"
-#include "Lambertian.hpp"
-#include "DiffuseLight.hpp"
-#include "ImageTexture.hpp"
-#include "Math/Matrix/Matrix.hpp"
-#include "Box.hpp"
-#include "Factory.hpp"
-#include <SFML/Graphics.hpp>
-#include <SFML/System.hpp>
-#include <SFML/Window.hpp>
+#include "Main.hpp"
 
 int main(int argc, char **argv)
 {
@@ -54,17 +29,18 @@ int main(int argc, char **argv)
     auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
     auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
-    //rtx::Matrix matrixTranslation;
-    //matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
-
-    world.add(createHittable<rtx::UnlimitedCylinder>(rtx::Point3(140, 400.0, 200.0), 100.0f, white));
-    // world.add(createHittable<rtx::UnlimitedCone>(rtx::Point3(140, 400.0, 200.0), white));
-
-    //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
-    //auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
-    //std::shared_ptr<rtx::Hittable> earth = createHittable<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
-    //world.add(earth);
-
     scene.render();
     return 0;
 }
+
+// ?! Useless line for debugging or testing
+//rtx::Matrix matrixTranslation;
+//matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
+
+// world.add(createHittable<rtx::UnlimitedCone>(rtx::Point3(140, 400.0, 200.0), white));
+// world.add(createHittable<rtx::UnlimitedCylinder>(rtx::Point3(140, 400.0, 200.0), 100.0f, white));
+
+//auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
+//auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
+//std::shared_ptr<rtx::Hittable> earth = createHittable<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
+//world.add(earth);
