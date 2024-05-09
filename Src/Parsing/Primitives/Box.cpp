@@ -15,6 +15,7 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -38,8 +39,16 @@ namespace rtx
         if (registerMaterial(box, mat, matName))
             return;
 
-        std::shared_ptr<Hittable> hittable =
-                createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName]);
+        std::shared_ptr<Hittable> hittable;
+
+        if (box.exists("normalmap")) {
+            std::string path;
+
+            box.lookupValue("normalmap", path);
+            hittable = createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName], std::make_shared<ImageTexture>(path));
+        } else {
+            hittable = createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName]);
+        }
 
         hittable = registerMatrices(box, hittable);
 

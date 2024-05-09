@@ -9,7 +9,12 @@
 
 namespace rtx
 {
-    Box::Box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat)
+    Box::Box(
+        const Point3 &a,
+        const Point3 &b,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    )
         : _a(a), _b(b), _mat(mat) {
         Point3 min(fmin(a.x(), b.x()), fmin(a.y(), b.y()), fmin(a.z(), b.z()));
         Point3 max(fmax(a.x(), b.x()), fmax(a.y(), b.y()), fmax(a.z(), b.z()));
@@ -18,12 +23,12 @@ namespace rtx
         Vec3 dy(0, max.y() - min.y(), 0);
         Vec3 dz(0, 0, max.z() - min.z());
 
-        add(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
-        add(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
-        add(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
-        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
-        add(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
-        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
+        add(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat, normalMap)); // front
+        add(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat, normalMap)); // right
+        add(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat, normalMap)); // back
+        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat, normalMap)); // left
+        add(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat, normalMap)); // top
+        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat, normalMap)); // bottom
     }
 
     Box::~Box() {}

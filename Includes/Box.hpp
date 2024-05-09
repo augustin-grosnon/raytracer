@@ -14,7 +14,12 @@ namespace rtx
 {
     class Box : public HittableList {
     public:
-        Box(const Point3 &a, const Point3 &b, std::shared_ptr<Material> mat);
+        Box(
+            const Point3 &a,
+            const Point3 &b,
+            std::shared_ptr<Material> mat,
+            std::shared_ptr<Texture> normalMap = nullptr
+        );
         ~Box();
         std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix);
 
