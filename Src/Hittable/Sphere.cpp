@@ -74,6 +74,7 @@ namespace rtx
            outwardNormal = getNormalFromMap(rec);
         rec.setFaceNormal(r, outwardNormal);
         getSphereUv(outwardNormal, rec._u, rec._v);
+
         rec._mat = _mat;
 
         return true;
@@ -90,6 +91,7 @@ namespace rtx
         Color normalMapColor = _normalMap->value(u, v, rec._p);
         Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
         Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+
         return perturbedNormal;
     }
 
