@@ -50,7 +50,7 @@ namespace rtx
             double _D;
             double _area;
 
-            std::shared_ptr<Texture> normalMap;
+            std::shared_ptr<Texture> _normalMap;
 
             Vec3 getNormalFromMap(const HitRecord &rec) const;
     };

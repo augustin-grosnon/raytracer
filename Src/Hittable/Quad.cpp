@@ -19,7 +19,7 @@ namespace rtx
         _u(u),
         _v(v),
         _mat(mat),
-        normalMap(normalMap)
+        _normalMap(normalMap)
     {
         auto n = Vec3::cross(u, v);
         _normal = Vec3::unitVector(n);
@@ -78,7 +78,7 @@ namespace rtx
         rec._p = intersection;
         rec._mat = _mat;
 
-        if (normalMap)
+        if (_normalMap)
             rec.setFaceNormal(r, getNormalFromMap(rec));
         else
             rec.setFaceNormal(r, _normal);
@@ -88,7 +88,7 @@ namespace rtx
 
     Vec3 Quad::getNormalFromMap(const HitRecord &rec) const
     {
-        Color normalMapColor = normalMap->value(rec._u, rec._v, rec._p);
+        Color normalMapColor = _normalMap->value(rec._u, rec._v, rec._p);
         Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
         Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
         return perturbedNormal;

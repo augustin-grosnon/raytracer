@@ -40,8 +40,16 @@ namespace rtx
         if (registerMaterial(sphere, mat, matName))
             return;
 
-        std::shared_ptr<Hittable> hittable =
-            createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
+        std::shared_ptr<Hittable> hittable;
+
+        if (sphere.exists("normalmap")) {
+            std::string path;
+
+            sphere.lookupValue("normalmap", path);
+            hittable = createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName], std::make_shared<ImageTexture>(path));
+        } else {
+            hittable = createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
+        }
 
         hittable = std::move(registerMatrices(sphere, hittable));
 

@@ -15,8 +15,19 @@ namespace rtx
 {
     class Sphere : public Hittable {
         public:
-            Sphere(const Point3 &center, double radius, std::shared_ptr<Material> mat, std::shared_ptr<Texture> normalMap = nullptr);
-            Sphere(const Point3 &center1, const Point3 &center2, double radius, std::shared_ptr<Material> mat);
+            Sphere(
+                const Point3 &center,
+                double radius,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
+            Sphere(
+                const Point3 &center1,
+                const Point3 &center2,
+                double radius,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
             Aabb boundingBox() const override;
@@ -33,9 +44,9 @@ namespace rtx
             Vec3 _centerVec;
             Aabb _bbox;
 
-            std::shared_ptr<Texture> normalMap;
+            std::shared_ptr<Texture> _normalMap;
 
-            Vec3 getNormalFromMap(const Point3 &p) const;
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
 
             Point3 sphereCenter(double time) const;
             static void getSphereUv(const Point3 &p, double &u, double &v);

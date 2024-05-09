@@ -19,14 +19,24 @@ namespace rtx
         _radius(fmax(0,radius)),
         _mat(mat),
         _isMoving(false),
-        normalMap(normalMap)
+        _normalMap(normalMap)
     {
         auto rvec = Vec3(radius, radius, radius);
         _bbox = Aabb(_center1 - rvec, _center1 + rvec);
     }
 
-    Sphere::Sphere(const Point3 &center1, const Point3 &center2, double radius, std::shared_ptr<Material> mat)
-        : _center1(center1), _radius(fmax(0,radius)), _mat(mat), _isMoving(true)
+    Sphere::Sphere(
+        const Point3 &center1,
+        const Point3 &center2,
+        double radius,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    )
+        : _center1(center1),
+        _radius(fmax(0,radius)),
+        _mat(mat),
+        _isMoving(true),
+        _normalMap(normalMap)
     {
         auto rvec = Vec3(radius, radius, radius);
         Aabb box1(center1 - rvec, center1 + rvec);
@@ -60,22 +70,24 @@ namespace rtx
         rec._t = root;
         rec._p = r.at(rec._t);
         Vec3 outwardNormal = (rec._p - center) / _radius;
+        if (_normalMap)
+           outwardNormal = getNormalFromMap(rec);
         rec.setFaceNormal(r, outwardNormal);
         getSphereUv(outwardNormal, rec._u, rec._v);
-
-        if (normalMap) {
-            rec._normal = getNormalFromMap(rec._p);
-        } else {
-            rec._normal = (rec._p - center) / _radius;
-        }
-
         rec._mat = _mat;
+
         return true;
     }
 
-    Vec3 Sphere::getNormalFromMap(const Point3 &p) const
+    Vec3 Sphere::getNormalFromMap(const HitRecord &rec) const
     {
-        Color normalMapColor = normalMap->value(0, 0, p);
+        Vec3 pointOnSurface = rec._p - _center1;
+        double phi = atan2(pointOnSurface.z(), pointOnSurface.x());
+        double theta = asin(pointOnSurface.y() / _radius);
+        double u = 1 - (phi + Math::_pi) / (2 * Math::_pi);
+        double v = (theta + Math::_pi / 2) / Math::_pi;
+
+        Color normalMapColor = _normalMap->value(u, v, rec._p);
         Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
         Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
         return perturbedNormal;
