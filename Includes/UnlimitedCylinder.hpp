@@ -8,12 +8,18 @@
 #ifndef UNLIMITEDCYLINDER_HPP_
     #define UNLIMITEDCYLINDER_HPP_
     #include "Hittable.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
     class UnlimitedCylinder : public Hittable {
         public:
-            UnlimitedCylinder(const Point3 &center, double radius, std::shared_ptr<Material> mat);
+            UnlimitedCylinder(
+                const Point3 &center,
+                double radius,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
             Aabb boundingBox() const override;
@@ -28,6 +34,10 @@ namespace rtx
             double _radius;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
+            std::shared_ptr<Texture> _normalMap;
+
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
+
     };
 }
 #endif /* !UNLIMITEDCYLINDER_HPP_ */

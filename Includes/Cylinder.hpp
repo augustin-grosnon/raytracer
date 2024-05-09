@@ -8,12 +8,19 @@
 #ifndef CYLINDER_HPP_
     #define CYLINDER_HPP_
     #include "Hittable.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
     class Cylinder : public Hittable {
         public:
-            Cylinder(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat);
+            Cylinder(
+                const Point3 &center,
+                double radius,
+                double height,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             bool checkBotAndTop(const Ray &r, HitRecord &rec, double t) const;
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
@@ -23,13 +30,16 @@ namespace rtx
 
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
 
-        protected:
         private:
             Point3 _center;
             double _radius;
             double _height;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
+            std::shared_ptr<Texture> _normalMap;
+
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
+
     };
 }
 

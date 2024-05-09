@@ -6,11 +6,21 @@
 */
 
 #include "Cylinder.hpp"
+#include "Onb.hpp"
 
 namespace rtx
 {
-    Cylinder::Cylinder(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat) :
-    _center(center), _radius(radius), _height(height), _mat(mat)
+    Cylinder::Cylinder(
+        const Point3 &center,
+        double radius,
+        double height,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    ) : _center(center),
+    _radius(radius),
+    _height(height),
+    _mat(mat),
+    _normalMap(normalMap)
     {
     }
 
@@ -36,6 +46,8 @@ namespace rtx
                 rec._t = t;
                 rec._p = hitPointTop;
                 rec.setFaceNormal(r, hitPointTop.normalized());
+                if (_normalMap)
+                    rec.setFaceNormal(r, getNormalFromMap(rec));
                 rec._mat = _mat;
                 return true;
             }
@@ -45,6 +57,8 @@ namespace rtx
             rec._t = t;
             rec._p = hitPointBot;
             rec.setFaceNormal(r, hitPointBot.normalized());
+            if (_normalMap)
+                rec.setFaceNormal(r, getNormalFromMap(rec));
             rec._mat = _mat;
             return true;
         }
@@ -76,12 +90,27 @@ namespace rtx
             rec._t = t;
             rec._p = r.at(t);
             rec.setFaceNormal(r, hitPoint.normalized());
+            if (_normalMap)
+                rec.setFaceNormal(r, getNormalFromMap(rec));
             rec._mat = _mat;
             return true;
         }
         if (r.direction().y() == 0)
             return false;
         return checkBotAndTop(r, rec, t);
+    }
+
+    Vec3 Cylinder::getNormalFromMap(const HitRecord &rec) const
+    {
+        double phi = atan2(rec._p.z() - _center.z(), rec._p.x() - _center.x());
+        double u = (phi + Math::_pi) / (2 * Math::_pi);
+        double v = (rec._p.y() - _center.y()) / _height;
+
+        Color normalMapColor = _normalMap->value(u, v, rec._p);
+        Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
+        Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+
+        return perturbedNormal;
     }
 
     Aabb Cylinder::boundingBox() const
@@ -94,12 +123,31 @@ namespace rtx
 
     double Cylinder::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        return 0.0;
+        HitRecord rec;
+        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::_infinity), rec))
+            return 0.0;
+
+        double cosThetaMax = sqrt(1 - _radius * _radius / (_center - origin).lengthSquared());
+        double solidAngle = 2 * Math::_pi * (1 - cosThetaMax);
+
+        return 1.0 / solidAngle;
     }
 
     Vec3 Cylinder::random(const Point3 &origin) const
     {
-        return Vec3(1,0,0);
+        Vec3 direction = _center - origin;
+        double distanceSquared = direction.lengthSquared();
+        Onb uvw;
+        uvw.buildFromW(direction);
+        double rand1 = Math::randomDouble();
+        double rand2 = Math::randomDouble();
+        double phi = 2 * Math::_pi * rand1;
+        double h = _center.y() - origin.y() + _height * rand2;
+        double x = _center.x() + _radius * cos(phi);
+        double y = origin.y() + h;
+        double z = _center.z() + _radius * sin(phi);
+
+        return Vec3(x, y, z);
     }
 
     std::shared_ptr<Hittable> Cylinder::applyTransformation(const Matrix &matrix)

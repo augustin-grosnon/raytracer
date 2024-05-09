@@ -15,6 +15,7 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -36,8 +37,16 @@ namespace rtx
         if (registerMaterial(cylinder, mat, matName))
             return;
 
-        std::shared_ptr<Hittable> hittable =
-                createHittable<UnlimitedCylinder>(origin, radius, _materialMap[matName]);
+        std::shared_ptr<Hittable> hittable;
+
+        if (cylinder.exists("normalmap")) {
+            std::string path;
+
+            cylinder.lookupValue("normalmap", path);
+            hittable = createHittable<UnlimitedCylinder>(origin, radius, _materialMap[matName], std::make_shared<ImageTexture>(path));
+        } else {
+            hittable = createHittable<UnlimitedCylinder>(origin, radius, _materialMap[matName]);
+        }
 
         hittable = registerMatrices(cylinder, hittable);
 
