@@ -18,13 +18,14 @@ namespace rtx
 
     bool Cylinder::checkBotAndTop(const Ray &r, HitRecord &rec, double t) const
     {
-        double top = (_center.y() + _height - r.origin().y()) / r.direction().y();
+        Vec3 center = Vec3(_center.x(), _center.y() + _height, _center.z());
+        double top = (center.y() - r.origin().y()) / r.direction().y();
         double bot = (_center.y() - r.origin().y()) / r.direction().y();
         if (top <= 0 || bot <= 0)
             return false;
 
         Vec3 hitPointTop = r.origin() + r.direction() * top;
-        double distTop = Vec3::distance(hitPointTop, _center);
+        double distTop = Vec3::distance(hitPointTop, center);
 
         Vec3 hitPointBot = r.origin() + r.direction() * bot;
         double distBot = Vec3::distance(hitPointBot, _center);

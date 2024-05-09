@@ -55,7 +55,7 @@ int main(int argc, char **argv)
     //rtx::Matrix matrixTranslation;
     //matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
 
-    // world.add(createHittable<rtx::Cylinder>(rtx::Point3(140.0, 10.0, 250.0), 100.f, rtx::Point3(0.0, 100.0, 0.0), white));
+    // world.add(createHittable<rtx::Cylinder>(rtx::Point3(140  .0, 10.0, 250.0), 100.f, 200.f, white));
     // world.add(createHittable<rtx::Cone>(rtx::Point3(360.0, 10.0, 250.0), 4.f, 200.f, white));
 
     //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
