@@ -24,16 +24,16 @@ int main(int argc, char **argv)
         return 84;
     }
 
-    rtx::HittableList &world = scene.getWorld();
-
-    auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
-    auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
-
     scene.render();
     return 0;
 }
 
 // ?! Useless line for debugging or testing
+// rtx::HittableList &world = scene.getWorld();
+
+// auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
+// auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
+
 //rtx::Matrix matrixTranslation;
 //matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
 

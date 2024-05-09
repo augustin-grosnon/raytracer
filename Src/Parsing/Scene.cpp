@@ -186,4 +186,9 @@ namespace rtx
     {
         return _worldParts[(x >= 0 ? 1 : 0) + (y >= 0 ? 2 : 0) + (z >= 0 ? 4 : 0)].second;
     }
+
+    size_t Scene::hash(const char *s)
+    {
+        return *s ? static_cast<size_t>(*s) + 33 * hash(s + 1) : 5381;
+    }
 };

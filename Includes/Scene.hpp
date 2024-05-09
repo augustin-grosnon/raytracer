@@ -15,6 +15,7 @@
     #include <filesystem>
     #include <SFML/Graphics.hpp>
     #include "Quad.hpp"
+    #include <functional>
 
 namespace std {
     template <>
@@ -88,12 +89,16 @@ namespace rtx
 
         std::shared_ptr<Texture> getMaterialTexture(const libconfig::Setting &primitive, const std::string &mat, std::string &matName);
 
+        size_t hash(const char *s);
+
         void registerPrimitives(const libconfig::Setting &primitives);
         void registerSphere(const libconfig::Setting &sphere);
         void registerQuad(const libconfig::Setting &sphere, Quad::Type type);
         void registerBox(const libconfig::Setting &box);
         void registerCylinder(const libconfig::Setting &cylinder);
         void registerCone(const libconfig::Setting &cone);
+        void registerUnlimitedCylinder(const libconfig::Setting &cylinder);
+        void registerUnlimitedCone(const libconfig::Setting &cone);
 
         void checkConstantMedium(
             const libconfig::Setting &parent,
