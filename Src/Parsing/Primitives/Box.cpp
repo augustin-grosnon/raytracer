@@ -87,12 +87,20 @@ namespace rtx
                 HittableList temp = worldPartMap[points];
 
                 worldPartMap.erase(points);
-                temp.add(hittable);
+                checkConstantMedium(
+                    box,
+                    hittable,
+                    temp
+                );
                 worldPartMap[newPoints] = temp;
                 return;
             }
         }
 
-        worldPartMap[{minPoint, maxPoint}].add(hittable);
+        checkConstantMedium(
+            box,
+            hittable,
+            worldPartMap[{minPoint, maxPoint}]
+        );
     }
 };
