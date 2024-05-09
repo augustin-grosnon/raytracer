@@ -17,7 +17,9 @@
 #include "Sphere.hpp"
 #include "Texture.hpp"
 #include "Cylinder.hpp"
+#include "UnlimitedCylinder.hpp"
 #include "Cone.hpp"
+#include "UnlimitedCone.hpp"
 #include "RotateY.hpp"
 #include "Translate.hpp"
 #include "Lambertian.hpp"
@@ -55,8 +57,8 @@ int main(int argc, char **argv)
     //rtx::Matrix matrixTranslation;
     //matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
 
-    // world.add(createHittable<rtx::Cylinder>(rtx::Point3(140  .0, 10.0, 250.0), 100.f, 200.f, white));
-    // world.add(createHittable<rtx::Cone>(rtx::Point3(360.0, 10.0, 250.0), 4.f, 200.f, white));
+    world.add(createHittable<rtx::UnlimitedCylinder>(rtx::Point3(140, 400.0, 200.0), 100.0f, white));
+    // world.add(createHittable<rtx::UnlimitedCone>(rtx::Point3(140, 400.0, 200.0), white));
 
     //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));
     //auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Images/earthmap.jpg"));

@@ -44,7 +44,9 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/Sphere.cpp	\
 		Src/Hittable/Box.cpp \
 		Src/Hittable/Cylinder.cpp	\
+		Src/Hittable/UnlimitedCylinder.cpp	\
 		Src/Hittable/Cone.cpp	\
+		Src/Hittable/UnlimitedCone.cpp	\
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\
