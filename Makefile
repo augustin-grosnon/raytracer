@@ -20,6 +20,7 @@ SRC	=	Src/main.cpp \
 		Src/Parsing/Primitives/Box.cpp \
 		Src/Parsing/Primitives/Cylinder.cpp \
 		Src/Parsing/Primitives/Cone.cpp \
+		Src/Parsing/Primitives/ConstantMedium.cpp \
 		Src/Parsing/Matrices/Matrix.cpp \
 		Src/Parsing/Matrices/TranslationMatrix.cpp \
 		Src/Parsing/Matrices/RotationMatrix.cpp \

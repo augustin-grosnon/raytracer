@@ -95,6 +95,17 @@ namespace rtx
         void registerCylinder(const libconfig::Setting &cylinder);
         void registerCone(const libconfig::Setting &cone);
 
+        void checkConstantMedium(
+            const libconfig::Setting &parent,
+            std::shared_ptr<Hittable> container,
+            HittableList &list
+        );
+        bool registerConstantMedium(
+            const libconfig::Setting &medium,
+            std::shared_ptr<Hittable> container,
+            HittableList &list
+        );
+
         std::shared_ptr<Hittable> registerMatrices(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
         std::shared_ptr<Hittable> registerTranslationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);
         std::shared_ptr<Hittable> registerRotationMatrix(const libconfig::Setting &primitive, std::shared_ptr<Hittable> hittable);

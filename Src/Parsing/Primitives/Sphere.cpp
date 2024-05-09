@@ -77,17 +77,25 @@ namespace rtx
                 HittableList temp = worldPartMap[points];
 
                 worldPartMap.erase(points);
-                temp.add(hittable);
+                checkConstantMedium(
+                    sphere,
+                    hittable,
+                    temp
+                );
                 worldPartMap[newPoints] = temp;
                 return;
             }
         }
 
-        worldPartMap[
-            {
-                Point3(x - radius, y - radius, z - radius),
-                Point3(x + radius, y + radius, z + radius)
-            }
-        ].add(hittable);
+        checkConstantMedium(
+            sphere,
+            hittable,
+            worldPartMap[
+                {
+                    Point3(x - radius, y - radius, z - radius),
+                    Point3(x + radius, y + radius, z + radius)
+                }
+            ]
+        );
     };
 };
