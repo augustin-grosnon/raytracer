@@ -6,11 +6,21 @@
 */
 
 #include "Cone.hpp"
+#include "Onb.hpp"
 
 namespace rtx
 {
-    Cone::Cone(const Point3 &center, double radius,  double height, std::shared_ptr<Material> mat) :
-    _center(center), _radius(radius), _height(height), _mat(mat)
+    Cone::Cone(
+        const Point3 &center,
+        double radius,
+        double height,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    ) : _center(center),
+    _radius(radius),
+    _height(height),
+    _mat(mat),
+    _normalMap(normalMap)
     {
         _center = Vec3(center.x(), center.y() + height, center.z());
         _base = center;
@@ -64,6 +74,8 @@ namespace rtx
             rec._t = t;
             rec._p = hitPointBot;
             rec.setFaceNormal(r, hitPointBot.normalized());
+            if (_normalMap)
+                rec.setFaceNormal(r, getNormalFromMap(rec));
             rec._mat = _mat;
             return true;
         }
@@ -97,10 +109,25 @@ namespace rtx
             rec._t = t;
             rec._p = hitPoint;
             rec.setFaceNormal(r, hitPoint.normalized());
+            if (_normalMap)
+                rec.setFaceNormal(r, getNormalFromMap(rec));
             rec._mat = _mat;
             return true;
         }
         return checkBot(r, rayT, rec);
+    }
+
+    Vec3 Cone::getNormalFromMap(const HitRecord &rec) const
+    {
+        double phi = atan2(rec._p.z() - _base.z(), rec._p.x() - _base.x());
+        double u = (phi + Math::_pi) / (2 * Math::_pi);
+        double v = (rec._p.y() - _base.y()) / _height;
+
+        Color normalMapColor = _normalMap->value(u, v, rec._p);
+        Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
+        Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+
+        return perturbedNormal;
     }
 
     Aabb Cone::boundingBox() const
@@ -113,13 +140,30 @@ namespace rtx
 
     double Cone::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        return 0.0;
+        HitRecord rec;
+        if (!this->hit(Ray(origin, direction), Interval(0.001, Math::_infinity), rec))
+            return 0;
+
+        auto distanceSquared = rec._t * rec._t * direction.lengthSquared();
+        auto cosine = fabs(Vec3::dot(direction, rec._normal) / direction.length());
+        auto area = Math::_pi * _radius * (_radius + sqrt(_radius * _radius + _height * _height));
+
+        return distanceSquared / (cosine * area);
     }
 
     Vec3 Cone::random(const Point3 &origin) const
     {
-        return Vec3(1, 0, 0);
+        auto phi = 2 * Math::_pi * Math::randomDouble();
+        auto h = Math::randomDouble() * _height;
+        auto radius = h * _radius / _height;
+        Vec3 p(radius * cos(phi), h, radius * sin(phi));
+
+        Vec3 v = _center - origin;
+        Onb uvw;
+        uvw.buildFromW(v);
+        return uvw.local(p);
     }
+
 
     std::shared_ptr<Hittable> Cone::applyTransformation(const Matrix &matrix)
     {

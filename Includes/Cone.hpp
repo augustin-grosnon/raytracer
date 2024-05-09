@@ -8,12 +8,19 @@
 #ifndef CONE_HPP_
     #define CONE_HPP_
     #include "Hittable.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
     class Cone : public Hittable {
         public:
-            Cone(const Point3 &center, double radius, double height, std::shared_ptr<Material> mat);
+            Cone(
+                const Point3 &center,
+                double radius,
+                double height,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             bool checkBot(const Ray &r, Interval rayT, HitRecord &rec) const;
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
@@ -22,7 +29,7 @@ namespace rtx
             Vec3 random(const Point3 &origin) const override;
 
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
-        protected:
+
         private:
             Point3 _center;
             Point3 _base;
@@ -30,7 +37,10 @@ namespace rtx
             double _height;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
+            std::shared_ptr<Texture> _normalMap;
+
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
     };
-}
+};
 
 #endif /* !CONE_HPP_ */
