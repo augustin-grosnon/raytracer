@@ -8,12 +8,17 @@
 #ifndef UNLIMITEDCONE_HPP_
     #define UNLIMITEDCONE_HPP_
     #include "Hittable.hpp"
+    #include "Texture.hpp"
 
 namespace rtx
 {
     class UnlimitedCone : public Hittable {
         public:
-            UnlimitedCone(const Point3 &center, std::shared_ptr<Material> mat);
+            UnlimitedCone(
+                const Point3 &center,
+                std::shared_ptr<Material> mat,
+                std::shared_ptr<Texture> normalMap = nullptr
+            );
 
             bool hit(const Ray &r, Interval rayT, HitRecord &rec) const override;
             Aabb boundingBox() const override;
@@ -21,12 +26,15 @@ namespace rtx
             Vec3 random(const Point3 &origin) const override;
 
             std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
-        protected:
+
         private:
             Point3 _center;
             std::shared_ptr<Material> _mat;
             Aabb _bbox;
+            std::shared_ptr<Texture> _normalMap;
+
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
     };
-}
+};
 
 #endif /* !UNLIMITEDCONE_HPP_ */

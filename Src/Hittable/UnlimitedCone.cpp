@@ -9,8 +9,13 @@
 
 namespace rtx
 {
-    UnlimitedCone::UnlimitedCone(const Point3 &center, std::shared_ptr<Material> mat) :
-    _center(center), _mat(mat)
+    UnlimitedCone::UnlimitedCone(
+        const Point3 &center,
+        std::shared_ptr<Material> mat,
+        std::shared_ptr<Texture> normalMap
+    ) : _center(center),
+    _mat(mat),
+    _normalMap(normalMap)
     {
     }
 
@@ -39,8 +44,23 @@ namespace rtx
         rec._t = t;
         rec._p = hitPoint;
         rec.setFaceNormal(r, hitPoint.normalized());
+        if (_normalMap)
+            rec.setFaceNormal(r, getNormalFromMap(rec));
         rec._mat = _mat;
         return true;
+    }
+
+    Vec3 UnlimitedCone::getNormalFromMap(const HitRecord &rec) const
+    {
+        double phi = atan2(rec._p.z() - _center.z(), rec._p.x() - _center.x());
+        double u = (phi + Math::_pi) / (2 * Math::_pi);
+        double v = 0.5;
+
+        Color normalMapColor = _normalMap->value(u, v, rec._p);
+        Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
+        Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
+
+        return perturbedNormal;
     }
 
     Aabb UnlimitedCone::boundingBox() const
@@ -53,12 +73,13 @@ namespace rtx
 
     double UnlimitedCone::pdfValue(const Point3 &origin, const Vec3 &direction) const
     {
-        return 0.0;
+        return 1.0 / (2 * Math::_pi);
     }
 
     Vec3 UnlimitedCone::random(const Point3 &origin) const
     {
-        return Vec3(1, 0, 0);
+        Vec3 direction = Vec3::randomUnitVector();
+        return direction;
     }
 
     std::shared_ptr<Hittable> UnlimitedCone::applyTransformation(const Matrix &matrix)

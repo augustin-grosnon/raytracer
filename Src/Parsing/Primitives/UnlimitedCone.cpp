@@ -16,6 +16,7 @@
 #include "Metal.hpp"
 #include "Isotropic.hpp"
 #include "UnlimitedCone.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -35,8 +36,16 @@ namespace rtx
         if (registerMaterial(cone, mat, matName))
             return;
 
-        std::shared_ptr<Hittable> hittable =
-                createHittable<UnlimitedCone>(origin, _materialMap[matName]);
+        std::shared_ptr<Hittable> hittable;
+
+        if (cone.exists("normalmap")) {
+            std::string path;
+
+            cone.lookupValue("normalmap", path);
+            hittable = createHittable<UnlimitedCone>(origin, _materialMap[matName], std::make_shared<ImageTexture>(path));
+        } else {
+            hittable = createHittable<UnlimitedCone>(origin, _materialMap[matName]);
+        }
 
         hittable = registerMatrices(cone, hittable);
 
