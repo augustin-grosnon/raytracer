@@ -74,29 +74,21 @@ namespace rtx
         if (!isInterior(alpha, beta, rec))
             return false;
 
-        // rec.t = t;
-        // rec.p = intersection;
-        // rec.mat = mat;
-        // rec.setFaceNormal(r, normal);
-
         rec._t = t;
         rec._p = intersection;
-
-        if (normalMap) {
-            rec._normal = getNormalFromMap(rec._p);
-        } else {
-            rec._normal = _normal;
-        }
-
         rec._mat = _mat;
-        rec.setFaceNormal(r, rec._normal);
+
+        if (normalMap)
+            rec.setFaceNormal(r, getNormalFromMap(rec));
+        else
+            rec.setFaceNormal(r, _normal);
 
         return true;
     }
 
-    Vec3 Quad::getNormalFromMap(const Point3 &p) const
+    Vec3 Quad::getNormalFromMap(const HitRecord &rec) const
     {
-        Color normalMapColor = normalMap->value(0, 0, p);
+        Color normalMapColor = normalMap->value(rec._u, rec._v, rec._p);
         Vec3 normalMapVec = Vec3(normalMapColor.r(), normalMapColor.g(), normalMapColor.b());
         Vec3 perturbedNormal = 2 * normalMapVec - Vec3(1, 1, 1);
         return perturbedNormal;

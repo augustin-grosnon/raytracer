@@ -15,6 +15,7 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -58,7 +59,16 @@ namespace rtx
 
         const std::string newMatName = type == Quad::Type::STANDARD ? matName : "m";
 
-        std::shared_ptr<Hittable> hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName]);
+        std::shared_ptr<Hittable> hittable;
+
+        if (quad.exists("normalmap")) {
+            std::string path;
+
+            quad.lookupValue("normalmap", path);
+            hittable = createHittable<Quad>(q, u, v, _materialMap[matName], std::make_shared<ImageTexture>(path));
+        } else {
+            hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName]);
+        }
 
         hittable = registerMatrices(quad, hittable);
 

@@ -15,6 +15,7 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "ImageTexture.hpp"
 
 namespace rtx
 {
@@ -40,7 +41,7 @@ namespace rtx
             return;
 
         std::shared_ptr<Hittable> hittable =
-                createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
+            createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
 
         hittable = std::move(registerMatrices(sphere, hittable));
 

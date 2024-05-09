@@ -52,7 +52,7 @@ namespace rtx
 
             std::shared_ptr<Texture> normalMap;
 
-            Vec3 getNormalFromMap(const Point3 &p) const;
+            Vec3 getNormalFromMap(const HitRecord &rec) const;
     };
 };
 
