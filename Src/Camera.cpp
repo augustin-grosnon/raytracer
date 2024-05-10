@@ -510,13 +510,15 @@ namespace rtx
             }
         }
 
-        int reducedSampleCount = 8;
-        int reducedSampleTotal = std::max(_samplesPerPixel / reducedSampleCount, 1);
-        double reducedScale = 1.0 / reducedSampleTotal;
+        if (pixelContrast <= threshold) {
+            int reducedSampleCount = 8;
+            int reducedSampleTotal = std::max(_samplesPerPixel / reducedSampleCount, 1);
+            double reducedScale = 1.0 / reducedSampleTotal;
 
-        return (pixelContrast <= threshold) ?
-            std::pair<int, double>(reducedSampleTotal, reducedScale)
-            : std::pair<int, double>(_samplesPerPixel, _pixelSamplesScale);
+            return std::pair<int, double>(reducedSampleTotal, reducedScale);
+        } else {
+            return std::pair<int, double>(_samplesPerPixel, _pixelSamplesScale);
+        }
     }
 
     double Camera::colorDistance(const Color& c1, const Color& c2) const
