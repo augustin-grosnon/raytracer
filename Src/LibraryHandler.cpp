@@ -14,7 +14,7 @@ namespace rtx
         _libraryHandle = dlopen(filename.c_str(), RTLD_LAZY);
 
         if (!_libraryHandle)
-            std::cerr << "throw error later" << std::endl;
+            throw Error("LibraryHandler - LibraryHandler" + std::string(dlerror()));
     }
 
     LibraryHandler::~LibraryHandler()

@@ -16,15 +16,25 @@ int main(int argc, char **argv)
 
     rtx::Scene &scene = rtx::Scene::getInstance();
 
-    if (scene.parse(argv[1]))
+    try {
+        if (scene.parse(argv[1]))
+            return 84;
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << std::endl;
         return 84;
+    }
 
     if (!scene.getHasLights()) {
         std::cerr << "No light in config file" << std::endl;
         return 84;
     }
 
-    scene.render();
+    try {
+        scene.render();
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << std::endl;
+        return 84;
+    }
     return 0;
 }
 

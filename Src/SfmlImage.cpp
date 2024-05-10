@@ -6,19 +6,20 @@
 */
 
 #include "SfmlImage.hpp"
+#include "../Includes/Error/Error.hpp"
 
 namespace rtx
 {
     SfmlImage::SfmlImage(const std::string &imageFilename)
     {
         if (!load(imageFilename))
-            std::cerr << "ERROR: Could not load image file '" << imageFilename << "'.\n";
+            throw Error("SfmlImage - SfmlImage: Could not load image file '" + imageFilename + "'.");
     }
 
     bool SfmlImage::load(const std::string &imageFilename)
     {
         if (!_image.loadFromFile(imageFilename)) {
-            std::cerr << "ERROR: Could not load image file '" << imageFilename << "'.\n";
+            throw Error("SfmlImage - load: Could not load image file '" + imageFilename + "'.");
             return false;
         }
         return true;

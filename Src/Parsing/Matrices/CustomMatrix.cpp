@@ -25,7 +25,7 @@ namespace rtx
         static const std::string nameToFind = "Don't know"; // ! ???
 
         if (!primitive.exists(nameToFind)) {
-            std::cerr << "Scene: Failed to apply translationMatrix: " << nameToFind << " not found" << std::endl;
+            throw Error("Scene - registerTranslationMatrix: " + nameToFind + " variable not found");
             return hittable;
         }
 

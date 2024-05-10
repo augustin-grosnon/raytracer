@@ -24,12 +24,12 @@ namespace rtx
         double fuzz;
 
         if (!primitive.exists("color")) {
-            std::cerr << "RegisterMaterial: " << mat << ": color variable not found" << std::endl;
+            throw Error("Scene - colorBasedMaterial - RegisterMaterial: " + mat + ": color variable not found");
             return true;
         }
         const libconfig::Setting &color = primitive["color"];
         if (!color.exists("r") || !color.exists("g") || !color.exists("b")) {
-            std::cerr << "RegisterMaterial: " << mat << ": all color components not found" << std::endl;
+            throw Error("Scene - colorBasedMaterial - RegisterMaterial: " + mat + ": all color components not found");
             return true;
         }
         color.lookupValue("r", colorVec[0]);
@@ -69,7 +69,7 @@ namespace rtx
         }
         if (mat == "Metal") {
             if (!primitive.exists("fuzz")) {
-                std::cerr << "RegisterMaterial: " << mat << ": fuzz variable not found" << std::endl;
+                throw Error("Scene - colorBasedMaterial - RegisterMaterial: " + mat + ": fuzz variable not found");
                 return true;
             }
             primitive.lookupValue("fuzz", fuzz);

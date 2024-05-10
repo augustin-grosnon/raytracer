@@ -118,9 +118,7 @@ namespace rtx
         parse(_fileName);
 
         if (!_hasLights) {
-            std::cerr << "no light in newly loaded scene" << std::endl;
-            // ! do not throw, we want to inform but to keep it running
-
+            std::cerr << "Scene - parse - no light in newly loaded scene" << std::endl;
             _world = tempWorld;
             _lights = tempLights;
         }
@@ -132,12 +130,12 @@ namespace rtx
         try {
             _cfg.readFile(sceneFilepath.c_str());
         } catch (const libconfig::FileIOException &exception) {
-            std::cerr << "Couldn't open scene file" << std::endl;
+            throw Error("Scene - parse - Couldn't open scene file");
             return true;
         } catch (const libconfig::ParseException &exception) {
-            std::cerr << "Couldn't parse scene file: " <<
-                exception.getFile() << ":" << exception.getLine() << " - " <<
-                exception.getError() << std::endl;
+            throw Error(std::string("Scene - parse - Couldn't parse scene file: ") +
+                exception.getFile() + ":" + std::to_string(exception.getLine()) + " - " +
+                exception.getError());
             return true;
         }
         parseRecursive(_cfg.getRoot());

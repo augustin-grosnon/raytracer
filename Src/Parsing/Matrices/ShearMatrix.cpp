@@ -32,7 +32,7 @@ namespace rtx
 
         if (name == "ShearX") {
             if (!primitive.exists("y") || !primitive.exists("z")) {
-                std::cerr << "Scene: Failed to apply shearMatrix X: y or z not found" << std::endl;
+                throw Error("Scene - registerShear - Failed to apply shearMatrix X: y or z not found");
                 return hittable;
             }
             primitive.lookupValue("y", component1);
@@ -41,7 +41,7 @@ namespace rtx
         }
         if (name == "ShearY") {
             if (!primitive.exists("x") || !primitive.exists("z")) {
-                std::cerr << "Scene: Failed to apply shearMatrix Y: x or z not found" << std::endl;
+                throw Error("Scene - registerShear - Failed to apply shearMatrix Y: x or z not found");
                 return hittable;
             }
             primitive.lookupValue("x", component1);
@@ -50,7 +50,7 @@ namespace rtx
         }
         if (name == "ShearZ") {
             if (!primitive.exists("x") || !primitive.exists("y")) {
-                std::cerr << "Scene: Failed to apply shearMatrix Z: x or y not found" << std::endl;
+                throw Error("Scene - registerShear - Failed to apply shearMatrix Z: x or y not found");
                 return hittable;
             }
             primitive.lookupValue("x", component1);
