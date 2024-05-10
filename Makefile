@@ -69,7 +69,8 @@ SRC	=	Src/main.cpp \
 		Src/SfmlImage.cpp	\
 		Src/LibraryHandler.cpp
 
-OBJ = $(SRC:.cpp=.o)
+OBJ	= $(patsubst Src/%.cpp,build/%.o,$(SRC))
+DIRS	=	$(sort $(dir $(OBJ)))
 
 NAME	=	raytracer
 
@@ -77,20 +78,23 @@ CPPFLAGS	=	-g -std=c++20 -I./Includes -O3
 
 SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 
-all: $(NAME)
+all: build $(NAME)
+
+build:
+	mkdir -p $(DIRS)
 
 $(NAME):	$(OBJ)
 	make -C plugins/code/MedianFilter
 	make -C plugins/code/LowResFilter
-	g++ $(OBJ) -o $(NAME) $(CPPFLAGS) $(SFML_LIBS) -lconfig++
+	g++ $^ -o $@ $(CPPFLAGS) $(SFML_LIBS) -lconfig++
 
-%.o:	%.cpp
+build/%.o:	Src/%.cpp
 	g++ -c $< -o $@ $(CPPFLAGS) $(SFML_LIBS)
 
 clean:
 	make clean -C plugins/code/LowResFilter
 	make clean -C plugins/code/MedianFilter
-	rm -f $(OBJ)
+	rm -rf build
 
 fclean: clean
 	make fclean -C plugins/code/LowResFilter
@@ -99,4 +103,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all clean fclean re
+.PHONY: all clean fclean re build

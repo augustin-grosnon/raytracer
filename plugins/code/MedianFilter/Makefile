@@ -8,13 +8,16 @@
 SRC	=	MedianFilter.cpp \
 		../../../Src/Color.cpp
 
-OBJ = $(SRC:.cpp=.o)
+OBJ = $(patsubst Src/%.cpp,build/%.o,$(SRC))
 
 NAME	=	medianfilter.so
 
 CPPFLAGS	=	-g -std=c++20 -I./../../../Includes -O3 -fPIC -fno-gnu-unique
 
-all: $(NAME)
+all: build $(NAME)
+
+build:
+	mkdir -p build
 
 $(NAME):	$(OBJ)
 	g++ -shared $(OBJ) -o $(NAME) $(CPPFLAGS) -lconfig++
@@ -25,7 +28,7 @@ $(NAME):	$(OBJ)
 	g++ -c $< -o $@ $(CPPFLAGS)
 
 clean:
-	rm -f $(OBJ)
+	rm -rf build
 
 fclean: clean
 	rm -f $(NAME)
@@ -33,4 +36,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all clean fclean re
+.PHONY: all clean fclean re build
