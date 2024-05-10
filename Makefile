@@ -75,7 +75,7 @@ DIRS	=	$(sort $(dir $(OBJ)))
 
 NAME	=	raytracer
 
-CPPFLAGS	=	-g -std=c++20 -I./Includes -O3 -fPIC -fno-gnu-unique
+CPPFLAGS	=	-g -std=c++20 -I./Includes -O3 -fPIC -fno-gnu-unique -flto -fomit-frame-pointer -msse -msse2 -msse3 -mmmx -m3dnow
 
 SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 
