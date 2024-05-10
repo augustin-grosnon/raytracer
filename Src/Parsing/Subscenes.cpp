@@ -33,14 +33,13 @@ namespace rtx
                         const libconfig::Setting &primitivesSetting = subsceneConfig.lookup("primitives");
                         registerPrimitives(primitivesSetting);
                     } catch (const libconfig::FileIOException &exception) {
-                        std::cerr << "Couldn't open subscene file: " << subsceneFilepath << std::endl;
+                        throw Error("Scene - registerSubscenes - Couldn't open subscene file: " + subsceneFilepath);
                     } catch (const libconfig::ParseException &exception) {
-                        std::cerr << "Couldn't parse subscene file: " <<
-                                  exception.getFile() << ":" << exception.getLine() << " - " <<
-                                  exception.getError() << std::endl;
+                        throw Error(std::string("Scene - registerSubscenes - Couldn't parse subscene file: ")
+                        + exception.getFile() + ":" + std::to_string(exception.getLine()) + " - " + exception.getError());
                     }
                 } else {
-                    std::cerr << "Subscene file not found: " << subsceneFilepath << std::endl;
+                    throw Error("Scene - registerSubscenes - Subscene file not found: " + subsceneFilepath);
                 }
             }
         }

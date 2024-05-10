@@ -31,7 +31,7 @@ namespace rtx
             _materialMap[mat] = createMaterial<Material>();
             return false;
         }
-        std::cerr << "Scene: Failed to create material \"" << mat << "\" (name not known)" << std::endl;
+        throw Error("Scene - registerMaterial - Scene: Failed to create material \"" + mat + "\" (name not known)");
         return true;
     }
 };

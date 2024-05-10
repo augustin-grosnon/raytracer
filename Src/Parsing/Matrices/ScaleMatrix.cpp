@@ -26,7 +26,7 @@ namespace rtx
         static const std::string nameToFind = "scale";
 
         if (!primitive.exists(nameToFind)) {
-            std::cerr << "Scene: Failed to apply translationMatrix: " << nameToFind << " not found" << std::endl;
+            throw Error("Scene - registerScale - Failed to apply scaleMatrix: " + nameToFind + " not found");
             return hittable;
         }
 

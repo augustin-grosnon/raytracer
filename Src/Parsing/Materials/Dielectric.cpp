@@ -24,7 +24,7 @@ namespace rtx
         double intensity = 0;
 
         if (!primitive.exists("intensity")) {
-            std::cerr << "RegisterMaterial: Dielectric: intensity variable not found" << std::endl;
+            throw Error("Scene - RegisterMaterial: Dielectric: intensity variable not found");
             return true;
         }
         primitive.lookupValue("intensity", intensity);

@@ -27,7 +27,7 @@ namespace rtx
         static const std::string nameToFind = "angle";
 
         if (!primitive.exists(nameToFind)) {
-            std::cerr << "Scene: Failed to apply RotationMatrix: " << nameToFind << " not found" << std::endl;
+            throw Error("Scene - registerRotationMatrix - Failed to apply RotationMatrix: " + nameToFind + " not found");
             return hittable;
         }
 

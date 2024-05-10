@@ -8,6 +8,7 @@
 #ifndef LIBRARYHANDLER_HPP_
     #define LIBRARYHANDLER_HPP_
     #include "ILibraryHandler.hpp"
+    #include "Error/Error.hpp"
 
 namespace rtx
 {
@@ -58,14 +59,12 @@ namespace rtx
     T LibraryHandler::getSymbol(const std::string &symbolName)
     {
         if (!_libraryHandle) {
-            std::cerr << "throw error here" << std::endl;
-            return nullptr;
+            throw Error("LibraryHandler - getSymbol - Library not loaded");
         }
 
         void *symbol = dlsym(_libraryHandle, symbolName.c_str());
         if (!symbol) {
-            std::cerr << "throw error here" << std::endl;
-            return nullptr;
+            throw Error("LibraryHandler - getSymbol - Symbol not found");
         }
 
         using function_type = T (*)();

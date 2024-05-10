@@ -67,13 +67,14 @@ SRC	=	Src/main.cpp \
 		Src/Texture/NoiseTexture.cpp	\
 		Src/Texture/SolidColor.cpp	\
 		Src/SfmlImage.cpp	\
-		Src/LibraryHandler.cpp
+		Src/LibraryHandler.cpp \
+		Src/Error/Error.cpp \
 
 OBJ = $(SRC:.cpp=.o)
 
 NAME	=	raytracer
 
-CPPFLAGS	=	-g -std=c++20 -I./Includes -O3
+CPPFLAGS	=	-g -std=c++20 -I./Includes -O3 -fPIC -fno-gnu-unique
 
 SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 

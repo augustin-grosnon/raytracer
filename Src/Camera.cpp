@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <chrono>
 #include "BvhNode.hpp"
+// #include "../Includes/Error/Error.hpp"
 
 namespace rtx
 {
@@ -39,7 +40,7 @@ namespace rtx
         if (displayFunc)
             (this->*displayFunc)(world, lights);
         else
-            std::cerr << "Unknown display mode: " << _sfmlDisplay << std::endl;
+            throw Error("Camera - render - Unknown display mode: " + _sfmlDisplay);
     }
 
     void Camera::renderToPPM(const Hittable &world, const Hittable &lights)
@@ -480,9 +481,9 @@ namespace rtx
         image.create(_imageWidth, _imageHeight, pixels.data());
 
         if (image.saveToFile("image.png"))
-            std::cout << "Image saved to file: image.png" << std::endl;
+            std::clog << "Image saved to file: image.png" << std::endl;
         else
-            std::cerr << "Failed to save image to file" << std::endl;
+            throw Error(" Camera - saveImageToFile - Failed to save image to file");
     }
 
     void Camera::display(const std::vector<rtx::Color> &combinedPixelBuffer) const

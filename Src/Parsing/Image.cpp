@@ -26,14 +26,14 @@ namespace rtx
         LibraryHandler handler(pluginPath);
 
         if (!handler.isOpen()) {
-            std::cerr << "Failed to open plugin: " << handler.getLastError() << std::endl;
+            throw Error("loadPlugin - Failed to open plugin: " + handler.getLastError());
             return nullptr;
         }
 
         auto entryPoint = handler.getSymbol<std::unique_ptr<IPlugin>>("entryPoint");
 
         if (!entryPoint) {
-            std::cerr << "Failed to retrieve entry point symbol from plugin" << std::endl;
+            throw Error("loadPlugin - Failed to retrieve entry point symbol from plugin");
             return nullptr;
         }
 
@@ -46,7 +46,7 @@ namespace rtx
             const libconfig::Setting &plugin = pluginsConfig[i];
             std::string pluginName;
             if (!plugin.lookupValue("name", pluginName)) {
-                std::cerr << "Missing name for plugin in configuration" << std::endl;
+                throw Error("Scene - parsePlugins - Missing name for plugin in configuration");
                 continue;
             }
 
@@ -60,7 +60,7 @@ namespace rtx
             if (loadedPlugin) {
                 _camera._filterPlugins.emplace_back(std::move(loadedPlugin), pluginThreshold);
             } else {
-                std::cerr << "Failed to load plugin: " << pluginName << std::endl;
+                throw Error("Scene - parsePlugins - Failed to load plugin: " + pluginName);
             }
         }
     }
