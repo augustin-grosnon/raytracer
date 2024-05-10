@@ -103,8 +103,12 @@ namespace rtx
         if (image.exists("adaptativeSupersampling")) {
             const libconfig::Setting &adaptativeSupersampling = image["adaptativeSupersampling"];
 
-            adaptativeSupersampling.lookupValue("a", _camera._adaptativeSupersamplingOn);
-            adaptativeSupersampling.lookupValue("t", _camera._adaptativeSupersamplingThreshold);
+            if (adaptativeSupersampling.exists("activated"))
+                adaptativeSupersampling.lookupValue("activated", _camera._adaptativeSupersamplingOn);
+            if (adaptativeSupersampling.exists("threshold"))
+                adaptativeSupersampling.lookupValue("threshold", _camera._adaptativeSupersamplingThreshold);
+            if (adaptativeSupersampling.exists("intensity"))
+                adaptativeSupersampling.lookupValue("intensity", _camera._adaptativeSupersamplinngIntensity);
         }
 
         image.lookupValue("sfmlDisplay", _camera._sfmlDisplay);

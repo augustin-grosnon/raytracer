@@ -101,7 +101,7 @@ namespace rtx
 
         for (int sJ = 0; sJ < sqrtSam; ++sJ) {
             for (int sI = 0; sI < sqrtSam; ++sI) {
-                Ray r = getRay(i, j, sI, sJ);
+                Ray r = getRay(i, j, sI, sJ, samples);
                 pixelColor += rayColor(r, _maxDepth, world, lights);
             }
         }
@@ -511,7 +511,7 @@ namespace rtx
         }
 
         if (pixelContrast <= threshold) {
-            int reducedSampleCount = 8;
+            int reducedSampleCount = _adaptativeSupersamplinngIntensity;
             int reducedSampleTotal = std::max(_samplesPerPixel / reducedSampleCount, 1);
             double reducedScale = 1.0 / reducedSampleTotal;
 
@@ -535,9 +535,7 @@ namespace rtx
         _imageHeight = (_imageHeight < 1) ? 1 : _imageHeight;
 
         _sqrtSpp = int(sqrt(_samplesPerPixel));
-        _pixelSamplesScale = 1.0 / (_sqrtSpp * _sqrtSpp);
         _recipSqrtSpp = 1.0 / _sqrtSpp;
-
         _pixelSamplesScale = 1.0 / _samplesPerPixel;
 
         _center = _lookfrom;
@@ -565,9 +563,9 @@ namespace rtx
         _defocusDiskV = _v * defocusRadius;
     }
 
-    Ray Camera::getRay(int i, int j, int sI, int sJ) const
+    Ray Camera::getRay(int i, int j, int sI, int sJ, const std::pair<int, double> &samplecount) const
     {
-        auto offset = sampleSquareStratified(sI, sJ);
+        auto offset = sampleSquareStratified(sI, sJ, samplecount);
         auto pixelSample = _pixel00Loc
                         + ((i + offset.x()) * _pixelDeltaU)
                         + ((j + offset.y()) * _pixelDeltaV);
@@ -590,10 +588,12 @@ namespace rtx
         return Ray(rayOrigin, rayDirection, rayTime);
     }
 
-    Vec3 Camera::sampleSquareStratified(int sI, int sJ) const
+    Vec3 Camera::sampleSquareStratified(int sI, int sJ, const std::pair<int, double> &samplecount) const
     {
-        auto px = ((sI + Math::randomDouble()) * _recipSqrtSpp) - 0.5;
-        auto py = ((sJ + Math::randomDouble()) * _recipSqrtSpp) - 0.5;
+        double recipSqrtSpp = 1.0 / int(sqrt(samplecount.first));
+
+        auto px = ((sI + Math::randomDouble()) * recipSqrtSpp) - 0.5;
+        auto py = ((sJ + Math::randomDouble()) * recipSqrtSpp) - 0.5;
 
         return Vec3(px, py, 0);
     }

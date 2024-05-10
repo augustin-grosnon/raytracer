@@ -38,6 +38,7 @@ namespace rtx
 
             bool _adaptativeSupersamplingOn = false;
             double _adaptativeSupersamplingThreshold = 0.0f;
+            int _adaptativeSupersamplinngIntensity = 8;
 
             std::string _sfmlDisplay = "none";
             std::array<sf::Keyboard::Key, 4> _sfmlKeys;
@@ -70,9 +71,9 @@ namespace rtx
             std::atomic<bool> _threadsRunning = false;
 
             void initialize();
-            Ray getRay(int i, int j, int sI, int sJ) const;
+            Ray getRay(int i, int j, int sI, int sJ, const std::pair<int, double> &samplecount) const;
             Ray getRay(int i, int j) const;
-            Vec3 sampleSquareStratified(int sI, int sJ) const;
+            Vec3 sampleSquareStratified(int sI, int sJ, const std::pair<int, double> &samplecount) const;
             Vec3 sampleSquare() const;
             Vec3 sampleDisk(double radius) const;
             Point3 defocusDiskSample() const;
