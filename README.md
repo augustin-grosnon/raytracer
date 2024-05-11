@@ -118,9 +118,9 @@ primitives:
 
 If you wish to contribute to the project, you can follow these guidelines:
 
-- [Adding a Hittable](doc/md/ADDING-HITTABLE.md)
-- [Adding a Material](doc/md/ADDING-MATERIAL.md)
-- [Adding a Plugin](doc/md/ADDING-PLUGIN.md)
+- [Adding a Hittable](Doc/md/ADDING-HITTABLE.md)
+- [Adding a Material](Doc/md/ADDING-MATERIAL.md)
+- [Adding a Plugin](Doc/md/ADDING-PLUGIN.md)
 
 ## Plugins
 
