@@ -1,50 +1,127 @@
 # Raytracer
 
-This repository contains the source code for our raytracer project. The raytracer is implemented in C++ and uses SFML and PPM for graphics.
+This repository contains the source code for our raytracer project implemented in C++, which supports various features including but not limited to materials, lighting models, and advanced primitives.
 
-## Directory Structure
+## Features
 
-The project is organized into several directories:
+### Materials
 
-- **Includes**: Contains the header files for the project.
-- **Src**: Contains the source files for the project.
-- **plugins**: Contains the source code for plugins used in the project.
+- Dielectric
+- Isotropic
+- Lambertian
+- Metal
 
-## Main Components
+### Lighting models
 
-### Camera
+- Diffuse lights
+- Ambient light
+- Specular reflections
 
-The Camera class is responsible for rendering the scene and handling user input for camera movement and rotation. It provides methods for saving the rendered image to a file and for rendering a preview of the scene.
+### Supported primitives
 
-### Hittable Objects
+- Sphere
+- Plane
+- Cylinder
+- Cone
+- Unlimited Cylinder
+- Unlimited Cone
 
-The project includes several classes that represent hittable objects. These classes are used to define the objects in the scene that can be hit by rays. The base class for these objects is Hittable.
+### Transformations (matrix based)
 
-### PDFs
+- Translation
+- Rotation (X, Y, Z)
+- Scale
 
-The project includes several classes that represent probability density functions (PDFs). These are used for importance sampling, which can improve the efficiency of the raytracer. The base class for these PDFs is Pdf.
+### Lighting
 
-## Building the Project
+- Directional light
+- Ambient light
+- Drop shadows
 
-The project can be built using the provided Makefile. To build the project, run the following command in the terminal:
+### Additional features
 
-```makefile
+- Phong reflection model
+- Ambient occlusion
+- Transparency, refraction, reflection in materials
+- Texturing from file or procedural generation
+- Normal mapping
+
+### Performance optimizations
+
+- Adaptive supersampling
+- Multithreading
+- Clustering
+- Space partitioning
+
+## Directory structure
+
+The project is organized as follows:
+
+- **Includes**: Contains the header files.
+- **Src**: Contains the source files.
+- **plugins**: Contains source code for plugins.
+- **Images**: Contains images usable for configurations.
+- **Doc**: Contains the documentation.
+- **scenes**: Contains the scene `.cfg` files.
+
+## Building the project
+
+The project can be built using the provided Makefile. To compile the source code and produce an executable named `raytracer`, run the following command in the terminal:
+
+```bash
 make
 ```
 
-This will compile the source code and produce an executable named raytracer.
+## Configuration file
 
-## Plugins
+We use libconfig++ for parsing config files (.cfg). Below is an example configuration for a scene:
 
-The project includes two plugins: LowResFilter and MedianFilter. These plugins can be built using their respective Makefiles in the plugins/code directory.
+```cfg
+image:
+{
+    aspectRatio = 1.0;
+    imageWidth = 400;
+    samplesPerPixel = 400;
+    maxDepth = 50;
+    background = { r = 0.0; g = 0.0; b = 0.0; };
+    adaptativeSupersampling = { activated = true, threshold = 10.0 };
+}
+
+camera:
+{
+    position = { x = 278.0; y = 278.0; z = -765.0; };
+    observation_position = { x = 278.0; y = 278.0; z = 0.0; };
+    fieldOfView = 40.0;
+};
+
+primitives:
+{
+    spheres = (
+        { x = 190.0; y = 90.0; z = 190.0; r = 90.0; material = "Dielectric"; intensity = 1.5; },
+        { x = 240.0; y = 300.0; z = 500.0; r = 90.0; material = "Lambertian"; color = { r = 0.65; g = 0.05; b = 0.05; } }
+    );
+    quads = (
+        { q = { x = 555.0; y = 0.0; z = 0.0; }; u = { x = 0.0; y = 0.0; z = 555.0; }; v = { x = 0.0; y = 555.0; z = 0.0; }; material = "Lambertian"; color = { r = 1.0; g = 0.0; b = 0.5; } },
+        { q = { x = 0.0; y = 0.0; z = 555.0; }; u = { x = 0.0; y = 0.0; z = -555.0; }; v = { x = 0.0; y = 555.0; z = 0.0; }; material = "Lambertian"; color = { r = 1.0; g = 0.0; b = 0.5; } },
+        { q = { x = 0.0; y = 555.0; z = 0.0; }; u = { x = 555.0; y = 0.0; z = 0.0; }; v = { x = 0.0; y = 0.0; z = 555.0; }; material = "Lambertian"; color = { r = 1.0; g = 0.0; b = 0.5; } },
+        { q = { x = 0.0; y = 0.0; z = 555.0; }; u = { x = 555.0; y = 0.0; z = 0.0; }; v = { x = 0.0; y = 0.0; z = -555.0; }; material = "Dielectric"; intensity = 1.5 },
+        { q = { x = 555.0; y = 0.0; z = 555.0; }; u = { x = -555.0; y = 0.0; z = 0.0; }; v = { x = 0.0; y = 555.0; z = 0.0; }; material = "Lambertian"; color = { r = 1.0; g = 0.0; b = 0.5; } },
+        { q = { x = 213.0; y = 554.0; z = 227.0; }; u = { x = 130.0; y = 0.0; z = 0.0; }; v = { x = 0.0; y = 0.0; z = 105.0; }; material = "DiffuseLight"; color = { r = 15.0; g = 15.0; b = 15.0; } }
+    );
+    lights = (
+        { q = { x = 343.0; y = 554.0; z = 332.0; }; u = { x = -130.0; y = 0.0; z = 0.0; }; v = { x = 0.0; y = 0.0; z = -105.0; }; }
+    );
+}
+```
 
 ## Contributing
 
-How to add a hittable
-How to add a material
-How to add a plugin
+If you wish to contribute to the project, you can follow these guidelines:
 
-## Configuration file
+- [Adding a Hittable](doc/md/ADDING-HITTABLE.md)
+- [Adding a Material](doc/md/ADDING-MATERIAL.md)
+- [Adding a Plugin](doc/md/ADDING-PLUGIN.md)
 
-Talk about libconfig++
-Explain each detail of a conf file
+## Plugins
+
+The project includes two plugins: LowResFilter and MedianFilter. You can build them using their respective Makefiles in the plugins/code directory.
