@@ -26,7 +26,6 @@ namespace rtx
 
         for (const libconfig::Setting &element : cameraLib) {
             const std::string name(element.getName());
-            // TODO: replace ifs by "switch cases with hashed string"
             if (name == "position") {
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
@@ -43,7 +42,6 @@ namespace rtx
                 element.lookupValue("x", x);
                 element.lookupValue("y", y);
                 element.lookupValue("z", z);
-                // TODO: fulfill camera rotation
             }
         }
         cameraLib.lookupValue("fieldOfView", _camera._vfov);

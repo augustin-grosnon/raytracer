@@ -13,12 +13,14 @@
 
     // Utils
     #include "HittableList.hpp"
+    #include "Factory.hpp"
 
     // Materials
     #include "Lambertian.hpp"
     #include "DiffuseLight.hpp"
     #include "ConstantMedium.hpp"
     #include "ImageTexture.hpp"
+    #include "Dielectric.hpp"
 
     // Primitives
     #include "Sphere.hpp"
@@ -29,6 +31,8 @@
     #include "Cone.hpp"
     #include "UnlimitedCone.hpp"
     #include "BvhNode.hpp"
+    #include "Triangle.hpp"
+    #include "Obj.hpp"
 
     // Matrix
     #include "RotateY.hpp"
