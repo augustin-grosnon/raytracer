@@ -25,6 +25,7 @@ This repository contains the source code for our raytracer project implemented i
 - Cone
 - Unlimited Cylinder
 - Unlimited Cone
+- Box
 
 ### Transformations (matrix based)
 
