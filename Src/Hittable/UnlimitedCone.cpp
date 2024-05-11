@@ -65,8 +65,8 @@ namespace rtx
 
     Aabb UnlimitedCone::boundingBox() const
     {
-        Vec3 minPoint(_center.x(), _center.y(), _center.z());
-        Vec3 maxPoint(_center.x(), _center.y(), _center.z());
+        Vec3 minPoint(_center.x() - Math::_infinity, _center.y() - Math::_infinity, _center.z() - Math::_infinity);
+        Vec3 maxPoint(_center.x() + Math::_infinity, _center.y() + Math::_infinity, _center.z() + Math::_infinity);
 
         return Aabb(minPoint, maxPoint);
     }
