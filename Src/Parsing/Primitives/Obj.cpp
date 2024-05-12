@@ -15,6 +15,7 @@
 #include "DiffuseLight.hpp"
 #include "Metal.hpp"
 #include "Isotropic.hpp"
+#include "BvhNode.hpp"
 
 namespace rtx
 {
@@ -44,7 +45,6 @@ namespace rtx
             _hasLights = true;
         }
 
-        _world.add(hittable);
-        //getWorldPart(posUpLeft.x(), posUpLeft.y(), posUpLeft.z()).add(hittable);
+        _world.add(createHittable<BvhNode>(hittable));
     }
 };
