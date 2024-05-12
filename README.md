@@ -61,7 +61,7 @@ The project is organized as follows:
 - **Includes**: Contains the header files.
 - **Src**: Contains the source files.
 - **plugins**: Contains source code for plugins.
-- **Images**: Contains images usable for configurations.
+- **Assets**: Contains assets usable for configurations.
 - **Doc**: Contains the documentation.
 - **scenes**: Contains the scene `.cfg` files.
 
