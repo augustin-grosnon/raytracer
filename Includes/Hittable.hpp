@@ -15,7 +15,6 @@
 namespace rtx
 {
     class Material;
-    // class HitRecord;
 
     class Hittable {
         public:

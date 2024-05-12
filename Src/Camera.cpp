@@ -14,7 +14,6 @@
 #include <filesystem>
 #include <chrono>
 #include "BvhNode.hpp"
-// #include "../Includes/Error/Error.hpp"
 
 namespace rtx
 {
@@ -112,8 +111,6 @@ namespace rtx
 
     std::unique_ptr<std::vector<sf::Uint8>> Camera::renderSfmlPreview(const Hittable &world, const Hittable &lights, bool lowRes)
     {
-        // ? denoise -> remove antialiasing for fast render
-
         std::unique_ptr<std::vector<sf::Uint8>> pixels = std::make_unique<std::vector<sf::Uint8>>(_imageWidth * _imageHeight * 4);
 
         const size_t numThreads = std::thread::hardware_concurrency();
@@ -322,8 +319,6 @@ namespace rtx
         sprite.setTexture(texture);
         sprite.setScale(scaleFactor, scaleFactor);
 
-        // sf::Clock clock;
-
         while (window.isOpen()) {
             sf::Event event;
             while (window.pollEvent(event)) {
@@ -376,10 +371,6 @@ namespace rtx
             window.clear(sf::Color::Black);
             window.draw(sprite);
             window.display();
-
-            // sf::Time elapsed = clock.restart();
-            // float fps = 1.f / elapsed.asSeconds();
-            // std::cout << "FPS: " << fps << std::endl;
         }
     }
 

@@ -33,7 +33,6 @@ namespace std {
         size_t operator()(const std::pair<rtx::Point3, rtx::Point3>& p) const {
             size_t h1 = std::hash<rtx::Point3>()(p.first);
             size_t h2 = std::hash<rtx::Point3>()(p.second);
-            // Combine the hash values of the pair's components
             return h1 ^ (h2 << 1);
         }
     };

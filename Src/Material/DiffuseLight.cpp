@@ -27,7 +27,7 @@ namespace rtx
 
         if (ptr) {
             ptr->setRotationAngleX(0);
-            ptr->setRotationAngleY(0); // TODO: How to set rotation value in ImageTexture, in Primitive
+            ptr->setRotationAngleY(0);
         }
         return _tex->value(u, v, p);
     }

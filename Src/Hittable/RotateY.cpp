@@ -94,11 +94,4 @@ namespace rtx
         double z = -_sinTheta * p.x() + _cosTheta * p.z();
         return Point3(x, p.y(), z);
     }
-
-    // Vec3 rotate(const Vec3 &v) const
-    // {
-    //     double x =  cosTheta*v.x() + sinTheta*v.z();
-    //     double z = -sinTheta*v.x() + cosTheta*v.z();
-    //     return Vec3(x, v.y(), z);
-    // }
 };
