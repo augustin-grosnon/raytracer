@@ -27,6 +27,7 @@ This repository contains the source code for our raytracer project implemented i
 - Unlimited Cone
 - Box
 - Triangle
+- .obj files
 
 ### Transformations (matrix based)
 
