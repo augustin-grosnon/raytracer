@@ -5,6 +5,9 @@
 ** Error
 */
 
+#ifndef ERROR_HPP_
+    #define ERROR_HPP_
+
 #include <exception>
 #include <string>
 
@@ -30,3 +33,5 @@ namespace rtx
             std::string _what;
     };
 };
+
+#endif /* !ERROR_HPP_ */
