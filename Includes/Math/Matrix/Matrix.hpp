@@ -23,10 +23,7 @@ namespace rtx
             Scale,
             ShearX,
             ShearY,
-            ShearZ,
-            ReflectionXY,
-            ReflectionYZ,
-            ReflectionZX
+            ShearZ
         };
 
         Matrix();
@@ -49,10 +46,6 @@ namespace rtx
         void applyShearX(const float y, const float z);
         void applyShearY(const float x, const float z);
         void applyShearZ(const float x, const float y);
-
-        void applyReflectionXY();
-        void applyReflectionYZ();
-        void applyReflectionZX();
 
         float _data[4][4] = {0};
 

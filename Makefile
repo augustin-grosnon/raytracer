@@ -20,6 +20,7 @@ SRC	=	Src/main.cpp \
 		Src/Parsing/Primitives/Box.cpp \
 		Src/Parsing/Primitives/Cylinder.cpp \
 		Src/Parsing/Primitives/Cone.cpp \
+		Src/Parsing/Primitives/Obj.cpp \
 		Src/Parsing/Primitives/UnlimitedCylinder.cpp \
 		Src/Parsing/Primitives/UnlimitedCone.cpp \
 		Src/Parsing/Primitives/ConstantMedium.cpp \
@@ -51,6 +52,8 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/Cone.cpp	\
 		Src/Hittable/UnlimitedCone.cpp	\
 		Src/Hittable/Torus.cpp	\
+		Src/Hittable/Triangle.cpp \
+		Src/Hittable/Obj.cpp \
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\

@@ -97,6 +97,7 @@ namespace rtx
         void registerBox(const libconfig::Setting &box);
         void registerCylinder(const libconfig::Setting &cylinder);
         void registerCone(const libconfig::Setting &cone);
+        void registerObj(const libconfig::Setting &obj);
         void registerUnlimitedCylinder(const libconfig::Setting &cylinder);
         void registerUnlimitedCone(const libconfig::Setting &cone);
 

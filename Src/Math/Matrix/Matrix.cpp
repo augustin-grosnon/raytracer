@@ -117,28 +117,6 @@ namespace rtx
         _type = Type::ShearZ;
     }
 
-    // https://www.geeksforgeeks.org/computer-graphics-reflection-transformation-in-3d/
-    void Matrix::applyReflectionXY()
-    {
-        applyIdentity();
-        _data[2][2] = -1;
-        _type = Type::ReflectionXY;
-    }
-
-    void Matrix::applyReflectionYZ()
-    {
-        applyIdentity();
-        _data[0][0] = -1;
-        _type = Type::ReflectionYZ;
-    }
-
-    void Matrix::applyReflectionZX()
-    {
-        applyIdentity();
-        _data[1][1] = -1;
-        _type = Type::ReflectionZX;
-    }
-
     std::ostream &operator<<(std::ostream &out, const Matrix &m)
     {
         for (int i = 0; i < 4; i += 1) {
