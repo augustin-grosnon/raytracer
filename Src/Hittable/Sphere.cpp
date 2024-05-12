@@ -161,7 +161,6 @@ namespace rtx
             case Matrix::Type::RotationX:
             case Matrix::Type::RotationY:
             case Matrix::Type::RotationZ: {
-                // TODO: rotate texture (in material) if there is one
                 break;
             }
 

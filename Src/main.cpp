@@ -58,16 +58,8 @@ int main(int argc, char **argv)
 
 // --- MISC ---
 
-//rtx::Matrix matrixTranslation;
-//matrixTranslation.applyTranslation(rtx::Vec3(320, 0, 295));
-
 //auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
 //auto light = rtx::createMaterial<rtx::DiffuseLight>(rtx::Color(7, 7, 7));
 
-// world.add(createHittable<rtx::UnlimitedCone>(rtx::Point3(140, 400.0, 200.0), white));
-// world.add(createHittable<rtx::UnlimitedCylinder>(rtx::Point3(140, 400.0, 200.0), 100.0f, white));
-
 //auto emat = createMaterial<rtx::Lambertian>(rtx::createTexture<rtx::ImageTexture>("Assets/Images/earthmap.jpg"));
 //auto emat = createMaterial<rtx::DiffuseLight>(rtx::createTexture<rtx::ImageTexture>("Assets/Images/earthmap.jpg"));
-//std::shared_ptr<rtx::Hittable> earth = createHittable<rtx::Sphere>(rtx::Point3(400, 90, 190), 100, emat);
-//world.add(earth);
