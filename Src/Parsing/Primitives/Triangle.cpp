@@ -52,6 +52,52 @@ namespace rtx
 
         hittablePtr = registerMatrices(triangle, hittablePtr);
 
-        // TODO: how to do with clustering?
+        Point3 minPoint(
+            fmin(a.x(), fmin(b.x(), c.x())),
+            fmin(a.y(), fmin(b.y(), c.y())),
+            fmin(a.z(), fmin(b.z(), c.z()))
+        );
+        Point3 maxPoint(
+            fmax(a.x(), fmax(b.x(), c.x())),
+            fmax(a.y(), fmax(b.y(), c.y())),
+            fmax(a.z(), fmax(b.z(), c.z()))
+        );
+
+        auto &worldPartMap = getWorldPart(minPoint.x(), minPoint.y(), minPoint.z());
+
+        for (auto &cluster : worldPartMap) {
+            auto &points = cluster.first;
+            const auto &minClusterPoint = points.first;
+            const auto &maxClusterPoint = points.second;
+
+            if (minPoint.x() < maxClusterPoint.x() && minPoint.y() < maxClusterPoint.y() && minPoint.z() < maxClusterPoint.z() &&
+                maxPoint.x() > minClusterPoint.x() && maxPoint.y() > minClusterPoint.y() && maxPoint.z() > minClusterPoint.z()) {
+
+                Point3 newMinPoint(
+                    std::min(minPoint.x(), minClusterPoint.x()),
+                    std::min(minPoint.y(), minClusterPoint.y()),
+                    std::min(minPoint.z(), minClusterPoint.z())
+                );
+                Point3 newMaxPoint(
+                    std::max(maxPoint.x(), maxClusterPoint.x()),
+                    std::max(maxPoint.y(), maxClusterPoint.y()),
+                    std::max(maxPoint.z(), maxClusterPoint.z())
+                );
+
+                std::pair<Point3, Point3> newPoints(newMinPoint, newMaxPoint);
+
+                HittableList temp = worldPartMap[points];
+                worldPartMap.erase(points);
+                checkConstantMedium(triangle, hittablePtr, temp);
+                worldPartMap[newPoints] = temp;
+                return;
+            }
+        }
+
+        checkConstantMedium(
+            triangle,
+            hittablePtr,
+            worldPartMap[{minPoint, maxPoint}]
+        );
     }
 };
