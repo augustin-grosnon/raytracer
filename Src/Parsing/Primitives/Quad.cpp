@@ -53,7 +53,7 @@ namespace rtx
             quad.lookupValue("material", mat);
             if (registerMaterial(quad, mat, matName))
                 return;
-            matName = mat == "light" ? mat : matName;
+            matName = mat == "light" ? mat : matName; // ! never happens, "light" does not exist
         } else
             _hasLights = true;
 
@@ -71,6 +71,11 @@ namespace rtx
         }
 
         hittable = registerMatrices(quad, hittable);
+
+        if (mat == "DiffuseLight") {
+            _lights.add(hittable);
+            _hasLights = true;
+        }
 
         if (type == Quad::Type::LIGHT) {
             _lights.add(hittable);

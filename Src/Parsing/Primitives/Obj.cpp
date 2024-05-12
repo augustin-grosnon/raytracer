@@ -39,6 +39,11 @@ namespace rtx
 
         hittable = registerMatrices(obj, hittable);
 
+        if (mat == "DiffuseLight") {
+            _lights.add(hittable);
+            _hasLights = true;
+        }
+
         _world.add(hittable);
         //getWorldPart(posUpLeft.x(), posUpLeft.y(), posUpLeft.z()).add(hittable);
     }
