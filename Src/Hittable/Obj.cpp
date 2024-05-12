@@ -81,8 +81,10 @@ namespace rtx
 
         _triangles.clear();
 
+        _bbox = Aabb();
+
         for (Triangle &triangle : newTriangles)
-            _triangles.push_back(triangle);
+            add(Factory::createHittable<Triangle>(triangle));
         return *this;
     }
 };
