@@ -48,7 +48,7 @@ namespace rtx
         triangle.lookupValue("material", mat);
         if (registerMaterial(triangle, mat, matName))
             return;
-        std::shared_ptr<Hittable> hittablePtr = createHittable<Triangle>(a, b, c, _materialMap[matName]);
+        std::shared_ptr<Hittable> hittablePtr = Factory::createHittable<Triangle>(a, b, c, _materialMap[matName]);
 
         hittablePtr = registerMatrices(triangle, hittablePtr);
 

@@ -113,6 +113,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<UnlimitedCylinder>(_center, _radius, _mat);
+        return Factory::createHittable<UnlimitedCylinder>(_center, _radius, _mat);
     }
 }

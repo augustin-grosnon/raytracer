@@ -106,6 +106,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<UnlimitedCone>(_center, _mat);
+        return Factory::createHittable<UnlimitedCone>(_center, _mat);
     }
 }

@@ -45,8 +45,8 @@ namespace rtx
             std::sort(objects.begin() + start, objects.begin() + end, comparator);
 
             auto mid = start + objectSpan /2;
-            _left = createHittable<BvhNode>(objects, start, mid);
-            _right = createHittable<BvhNode>(objects, mid, end);
+            _left = Factory::createHittable<BvhNode>(objects, start, mid);
+            _right = Factory::createHittable<BvhNode>(objects, mid, end);
         }
     }
 

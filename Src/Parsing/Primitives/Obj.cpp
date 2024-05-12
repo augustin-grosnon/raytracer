@@ -34,7 +34,7 @@ namespace rtx
             return;
 
         std::shared_ptr<Hittable> hittable =
-                createHittable<Obj>(filepath, _materialMap[matName]);
+                Factory::createHittable<Obj>(filepath, _materialMap[matName]);
 
         std::shared_ptr<Triangle> trianglePtr = std::dynamic_pointer_cast<Triangle>(hittable);
 
@@ -45,6 +45,6 @@ namespace rtx
             _hasLights = true;
         }
 
-        _world.add(createHittable<BvhNode>(hittable));
+        _world.add(Factory::createHittable<BvhNode>(hittable));
     }
 };

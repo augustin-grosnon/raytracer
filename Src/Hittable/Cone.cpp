@@ -191,6 +191,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<Cone>(_center, _radius, _height, _mat);
+        return Factory::createHittable<Cone>(_center, _radius, _height, _mat);
     }
 }

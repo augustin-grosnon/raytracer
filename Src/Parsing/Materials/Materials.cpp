@@ -28,7 +28,7 @@ namespace rtx
         if (mat == "Lambertian" || "DiffuseLight" || "Metal" || "Isotropic")
             return colorBasedMaterial(primitive, mat, matName);
         if (mat == "m") {
-            _materialMap[mat] = createMaterial<Material>();
+            _materialMap[mat] = Factory::createMaterial<Material>();
             return false;
         }
         throw Error("Scene - registerMaterial - Scene: Failed to create material \"" + mat + "\" (name not known)");

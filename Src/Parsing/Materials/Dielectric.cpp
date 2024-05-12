@@ -29,7 +29,7 @@ namespace rtx
         }
         primitive.lookupValue("intensity", intensity);
         matName = mat + std::to_string(intensity);
-        _materialMap[matName] = createMaterial<Dielectric>(intensity);
+        _materialMap[matName] = Factory::createMaterial<Dielectric>(intensity);
         return false;
     }
 };

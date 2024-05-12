@@ -100,6 +100,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<Torus>(_center, _minorRadius, _majorRadius, _mat);
+        return Factory::createHittable<Torus>(_center, _minorRadius, _majorRadius, _mat);
     }
 }

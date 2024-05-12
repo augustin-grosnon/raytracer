@@ -176,6 +176,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<Cylinder>(_center, _radius, _height, _mat);
+        return Factory::createHittable<Cylinder>(_center, _radius, _height, _mat);
     }
 }

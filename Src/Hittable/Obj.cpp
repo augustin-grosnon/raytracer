@@ -21,7 +21,7 @@ namespace rtx
         matrix.applyTranslation(Vec3(190, 0, 0));
 
         for (Triangle &triangle : _triangles) {
-            std::shared_ptr<Hittable> hittablePtr = createHittable<Triangle>(triangle);
+            std::shared_ptr<Hittable> hittablePtr = Factory::createHittable<Triangle>(triangle);
             add(hittablePtr->applyTransformation(matrix));
         }
     }
@@ -69,7 +69,7 @@ namespace rtx
     {
         std::clog << "matrix transformation for obj " << (int)(matrix.getType()) << std::endl;
 
-        std::shared_ptr<Obj> objPtr = createHittable<Obj>(_filepath, _mat);
+        std::shared_ptr<Obj> objPtr = Factory::createHittable<Obj>(_filepath, _mat);
 
         *objPtr * matrix;
 

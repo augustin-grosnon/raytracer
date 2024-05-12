@@ -13,7 +13,7 @@
 namespace rtx
 {
     Lambertian:: Lambertian(const Color &albedo)
-        : _tex(createTexture<SolidColor>(albedo)) {}
+        : _tex(Factory::createTexture<SolidColor>(albedo)) {}
 
     Lambertian::Lambertian(std::shared_ptr<Texture> tex)
         : _tex(tex) {}
@@ -21,7 +21,7 @@ namespace rtx
     bool Lambertian::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
         srec._attenuation = _tex->value(rec._u, rec._v, rec._p);
-        srec._pdfPtr = createPdf<CosinePdf>(rec._normal);
+        srec._pdfPtr = Factory::createPdf<CosinePdf>(rec._normal);
         srec._skipPdf = false;
         return true;
     }

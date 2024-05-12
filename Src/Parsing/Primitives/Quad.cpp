@@ -65,9 +65,9 @@ namespace rtx
             std::string path;
 
             quad.lookupValue("normalmap", path);
-            hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName], std::make_shared<ImageTexture>(path));
+            hittable = Factory::createHittable<Quad>(q, u, v, _materialMap[newMatName], std::make_shared<ImageTexture>(path));
         } else {
-            hittable = createHittable<Quad>(q, u, v, _materialMap[newMatName]);
+            hittable = Factory::createHittable<Quad>(q, u, v, _materialMap[newMatName]);
         }
 
         hittable = registerMatrices(quad, hittable);

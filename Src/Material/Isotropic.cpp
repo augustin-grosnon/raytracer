@@ -13,7 +13,7 @@
 namespace rtx
 {
     Isotropic::Isotropic(const Color &albedo)
-        : _tex(createTexture<SolidColor>(albedo)) {}
+        : _tex(Factory::createTexture<SolidColor>(albedo)) {}
 
     Isotropic::Isotropic(std::shared_ptr<Texture> tex)
         : _tex(tex) {}
@@ -21,7 +21,7 @@ namespace rtx
     bool Isotropic::scatter(const Ray &rIn, const HitRecord &rec, ScatterRecord &srec) const
     {
         srec._attenuation = _tex->value(rec._u, rec._v, rec._p);
-        srec._pdfPtr = createPdf<SpherePdf>();
+        srec._pdfPtr = Factory::createPdf<SpherePdf>();
         srec._skipPdf = false;
         return true;
     }

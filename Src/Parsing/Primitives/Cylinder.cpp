@@ -45,9 +45,9 @@ namespace rtx
             std::string path;
 
             cylinder.lookupValue("normalmap", path);
-            hittable = createHittable<Cylinder>(origin, radius, height, _materialMap[matName], std::make_shared<ImageTexture>(path));
+            hittable = Factory::createHittable<Cylinder>(origin, radius, height, _materialMap[matName], std::make_shared<ImageTexture>(path));
         } else {
-            hittable = createHittable<Cylinder>(origin, radius, height, _materialMap[matName]);
+            hittable = Factory::createHittable<Cylinder>(origin, radius, height, _materialMap[matName]);
         }
 
         hittable = registerMatrices(cylinder, hittable);

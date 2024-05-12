@@ -185,6 +185,6 @@ namespace rtx
                 break;
             }
         }
-        return createHittable<Quad>(_Q, _u, _v, _mat);
+        return Factory::createHittable<Quad>(_Q, _u, _v, _mat);
     }
 };

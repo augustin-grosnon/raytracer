@@ -46,9 +46,9 @@ namespace rtx
             std::string path;
 
             cone.lookupValue("normalmap", path);
-            hittable = createHittable<Cone>(origin, radius, height, _materialMap[matName], std::make_shared<ImageTexture>(path));
+            hittable = Factory::createHittable<Cone>(origin, radius, height, _materialMap[matName], std::make_shared<ImageTexture>(path));
         } else {
-            hittable = createHittable<Cone>(origin, radius, height, _materialMap[matName]);
+            hittable = Factory::createHittable<Cone>(origin, radius, height, _materialMap[matName]);
         }
 
         hittable = registerMatrices(cone, hittable);

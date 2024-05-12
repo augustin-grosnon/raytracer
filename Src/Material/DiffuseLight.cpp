@@ -16,7 +16,7 @@ namespace rtx
         : _tex(tex) {}
 
     DiffuseLight::DiffuseLight(const Color &emit)
-       : _tex(createTexture<SolidColor>(emit)) {}
+       : _tex(Factory::createTexture<SolidColor>(emit)) {}
 
     Color DiffuseLight::emitted(const Ray &rIn, const HitRecord &rec, double u, double v, const Point3 &p) const
     {

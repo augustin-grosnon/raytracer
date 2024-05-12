@@ -11,35 +11,38 @@
 
 namespace rtx
 {
-    template<typename MaterialType, typename... Args>
-    std::shared_ptr<MaterialType> createMaterial(Args&&... args)
-    {
-        return std::make_shared<MaterialType>(std::forward<Args>(args)...);
-    }
+    class Factory {
+        public:
+            template<typename MaterialType, typename... Args>
+            static std::shared_ptr<MaterialType> createMaterial(Args&&... args)
+            {
+                return std::make_shared<MaterialType>(std::forward<Args>(args)...);
+            }
 
-    template<typename HittableType, typename... Args>
-    std::shared_ptr<HittableType> createHittable(Args&&... args)
-    {
-        return std::make_shared<HittableType>(std::forward<Args>(args)...);
-    }
+            template<typename HittableType, typename... Args>
+            static std::shared_ptr<HittableType> createHittable(Args&&... args)
+            {
+                return std::make_shared<HittableType>(std::forward<Args>(args)...);
+            }
 
-    template<typename TransformationType, typename... Args>
-    std::shared_ptr<TransformationType> applyTransformation(Args&&... args)
-    {
-        return std::make_shared<TransformationType>(std::forward<Args>(args)...);
-    }
+            template<typename TransformationType, typename... Args>
+            static std::shared_ptr<TransformationType> applyTransformation(Args&&... args)
+            {
+                return std::make_shared<TransformationType>(std::forward<Args>(args)...);
+            }
 
-    template<typename TextureType, typename... Args>
-    std::shared_ptr<TextureType> createTexture(Args&&... args)
-    {
-        return std::make_shared<TextureType>(std::forward<Args>(args)...);
-    }
+            template<typename TextureType, typename... Args>
+            static std::shared_ptr<TextureType> createTexture(Args&&... args)
+            {
+                return std::make_shared<TextureType>(std::forward<Args>(args)...);
+            }
 
-    template<typename PdfType, typename... Args>
-    std::shared_ptr<PdfType> createPdf(Args&&... args)
-    {
-        return std::make_shared<PdfType>(std::forward<Args>(args)...);
-    }
+            template<typename PdfType, typename... Args>
+            static std::shared_ptr<PdfType> createPdf(Args&&... args)
+            {
+                return std::make_shared<PdfType>(std::forward<Args>(args)...);
+            }
+    };
 };
 
 #endif //B_OOP_400_STG_4_1_RAYTRACER_FLORENT_GUITTRE_RAYTRACER_HPP

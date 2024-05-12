@@ -44,7 +44,7 @@ namespace rtx
 
         std::shared_ptr<Hittable> hittable;
 
-        hittable = createHittable<Torus>(Point3(x, y, z), majorRadius, minorRadius, _materialMap[matName]);
+        hittable = Factory::createHittable<Torus>(Point3(x, y, z), majorRadius, minorRadius, _materialMap[matName]);
 
         hittable = std::move(registerMatrices(torus, hittable));
 

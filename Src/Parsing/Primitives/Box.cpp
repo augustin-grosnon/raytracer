@@ -45,9 +45,9 @@ namespace rtx
             std::string path;
 
             box.lookupValue("normalmap", path);
-            hittable = createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName], std::make_shared<ImageTexture>(path));
+            hittable = Factory::createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName], std::make_shared<ImageTexture>(path));
         } else {
-            hittable = createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName]);
+            hittable = Factory::createHittable<Box>(posUpLeft, posDownRight, _materialMap[matName]);
         }
 
         hittable = registerMatrices(box, hittable);

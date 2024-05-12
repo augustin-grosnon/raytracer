@@ -75,9 +75,9 @@ namespace rtx
 
         std::shared_ptr<Hittable> hittable;
         if (texture)
-            hittable = createHittable<ConstantMedium>(boundary, density, texture);
+            hittable = Factory::createHittable<ConstantMedium>(boundary, density, texture);
         else
-            hittable = createHittable<ConstantMedium>(boundary, density, color);
+            hittable = Factory::createHittable<ConstantMedium>(boundary, density, color);
 
         list.add(hittable);
 

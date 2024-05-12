@@ -151,7 +151,7 @@ namespace rtx
                         part.first.add(cluster._objects[0]);
                         break;
                     default:
-                        part.first.add(createHittable<BvhNode>(cluster));
+                        part.first.add(Factory::createHittable<BvhNode>(cluster));
                         break;
                 }
             }
@@ -166,7 +166,7 @@ namespace rtx
                         _world.add(part.first._objects[0]);
                         break;
                     default:
-                        _world.add(createHittable<BvhNode>(part.first));
+                        _world.add(Factory::createHittable<BvhNode>(part.first));
                         break;
                 }
             }

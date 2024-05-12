@@ -46,9 +46,9 @@ namespace rtx
             std::string path;
 
             sphere.lookupValue("normalmap", path);
-            hittable = createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName], std::make_shared<ImageTexture>(path));
+            hittable = Factory::createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName], std::make_shared<ImageTexture>(path));
         } else {
-            hittable = createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
+            hittable = Factory::createHittable<Sphere>(Point3(x, y, z), radius, _materialMap[matName]);
         }
 
         hittable = std::move(registerMatrices(sphere, hittable));

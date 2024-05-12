@@ -70,7 +70,7 @@ namespace rtx
             objectsTemp.push_back(object->applyTransformation(matrix));
         _objects.clear();
 
-        auto hl = createMaterial<HittableList>(objectsTemp[0]);
+        auto hl = Factory::createMaterial<HittableList>(objectsTemp[0]);
         bool first = 1;
         for (auto &object : objectsTemp) {
             if (first) {

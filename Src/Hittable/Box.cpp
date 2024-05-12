@@ -23,12 +23,12 @@ namespace rtx
         Vec3 dy(0, max.y() - min.y(), 0);
         Vec3 dz(0, 0, max.z() - min.z());
 
-        add(createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat, normalMap)); // front
-        add(createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat, normalMap)); // right
-        add(createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat, normalMap)); // back
-        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat, normalMap)); // left
-        add(createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat, normalMap)); // top
-        add(createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat, normalMap)); // bottom
+        add(Factory::createHittable<Quad>(Point3(min.x(), min.y(), max.z()),  dx,  dy, mat, normalMap)); // front
+        add(Factory::createHittable<Quad>(Point3(max.x(), min.y(), max.z()), -dz,  dy, mat, normalMap)); // right
+        add(Factory::createHittable<Quad>(Point3(max.x(), min.y(), min.z()), -dx,  dy, mat, normalMap)); // back
+        add(Factory::createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dz,  dy, mat, normalMap)); // left
+        add(Factory::createHittable<Quad>(Point3(min.x(), max.y(), max.z()),  dx, -dz, mat, normalMap)); // top
+        add(Factory::createHittable<Quad>(Point3(min.x(), min.y(), min.z()),  dx,  dz, mat, normalMap)); // bottom
     }
 
     Box::~Box() {}
@@ -52,6 +52,6 @@ namespace rtx
             case Matrix::Type::ShearZ:
                 break;
         }
-        return createHittable<Box>(_a, _b, _mat);
+        return Factory::createHittable<Box>(_a, _b, _mat);
     }
 };
