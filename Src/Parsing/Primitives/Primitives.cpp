@@ -29,6 +29,7 @@ namespace rtx
             {hash("unlimitedcylinders"), [this](const libconfig::Setting &setting) { registerUnlimitedCylinder(setting); }},
             {hash("unlimitedcones"), [this](const libconfig::Setting &setting) { registerUnlimitedCone(setting); }},
             {hash("obj"), [this](const libconfig::Setting &setting) { registerObj(setting); }},
+            {hash("triangles"), [this](const libconfig::Setting &setting) { registerTriangle(setting); }},
             {hash("lights"), [this](const libconfig::Setting &setting) { registerQuad(setting, Quad::Type::LIGHT); }}
         };
 
