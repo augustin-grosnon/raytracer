@@ -18,7 +18,8 @@ namespace rtx
         Obj(const std::string &filepath, std::shared_ptr<Material> mat);
         ~Obj();
         void parse();
-        std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) { return nullptr; }
+        std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix);
+        Obj &operator*(const Matrix &matrix);
 
         std::vector<Triangle> _triangles;
     private:

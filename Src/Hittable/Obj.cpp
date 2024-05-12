@@ -16,9 +16,6 @@ namespace rtx
     {
         parse();
 
-        bool firstBefore = true;
-        bool firstAfter = true;
-
         Matrix matrix;
 
         matrix.applyTranslation(Vec3(190, 0, 0));
@@ -58,13 +55,31 @@ namespace rtx
                 Vec3 A = vertices[f[0] - 1];
                 Vec3 B = vertices[f[1] - 1];
                 Vec3 C = vertices[f[2] - 1];
-                Triangle tri(A + rtx::Point3(190, 90, 110),
-                             B + rtx::Point3(190, 90, 110),
-                             C + rtx::Point3(190, 90, 110),
+                Triangle tri(A,
+                             B,
+                             C,
                              _mat);
                 _triangles.push_back(tri);
             }
         }
         file.close();
+    }
+
+    std::shared_ptr<Hittable> Obj::applyTransformation(const rtx::Matrix &matrix)
+    {
+        std::clog << "matrix transformation for obj " << (int)(matrix.getType()) << std::endl;
+
+        std::shared_ptr<Obj> objPtr = createHittable<Obj>(_filepath, _mat);
+
+        *objPtr * matrix;
+
+        return objPtr;
+    }
+
+    Obj &Obj::operator*(const rtx::Matrix &matrix)
+    {
+        for (auto &triangle : _triangles)
+            triangle *= matrix;
+        return *this;
     }
 };

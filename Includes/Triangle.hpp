@@ -26,6 +26,8 @@ namespace rtx
         Vec3 random(const Point3 &origin) const override;
         std::shared_ptr<Hittable> applyTransformation(const Matrix &matrix) override;
         std::ostream &operator<<(std::ostream &s);
+        Triangle operator*(const Matrix &matrix);
+        Triangle &operator*=(const Matrix &matrix);
 
         std::array<Vec3, 3> p;
     private:

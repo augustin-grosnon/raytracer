@@ -132,4 +132,22 @@ namespace rtx
     {
         return s << "(" << p[0] << ", " << p[1] << ", " << p[2] << ")" << std::endl;
     }
+
+    Triangle Triangle::operator*(const rtx::Matrix &matrix)
+    {
+        return Triangle(
+                p[0] * matrix,
+                p[1] * matrix,
+                p[2] * matrix,
+                _mat
+                );
+    }
+
+    Triangle &Triangle::operator*=(const rtx::Matrix &matrix)
+    {
+        p[0] * matrix;
+        p[1] * matrix;
+        p[2] * matrix;
+        return *this;
+    }
 };

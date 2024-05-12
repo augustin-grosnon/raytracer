@@ -175,6 +175,10 @@ namespace rtx
 
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
 
+        sf::Image image;
+        if (image.loadFromFile("./Assets/Images/focus.png"))
+            window.setIcon(400, 400, image.getPixelsPtr());
+
         double scaleX = 1920.0 / _imageWidth;
         double scaleY = 1080.0 / _imageHeight;
         double scaleFactor = std::min(scaleX, scaleY);
@@ -298,6 +302,10 @@ namespace rtx
         sf::RenderWindow window(sf::VideoMode(1920, 1080), "Ray tracer");
 
         window.setFramerateLimit(60);
+
+        sf::Image image;
+        if (image.loadFromFile("./Assets/Images/focus.png"))
+            window.setIcon(400, 400, image.getPixelsPtr());
 
         double scaleX = 1920.0 / _imageWidth;
         double scaleY = 1080.0 / _imageHeight;
