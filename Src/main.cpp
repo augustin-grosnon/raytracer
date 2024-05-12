@@ -29,6 +29,17 @@ int main(int argc, char **argv)
         return 84;
     }
 
+    //rtx::HittableList &world = scene.getWorld();
+
+    //auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
+
+    //world.add(createMaterial<rtx::Triangle>(
+    //        rtx::Point3(190, 90, 110),
+    //        rtx::Point3(150, 140, 160),
+    //        rtx::Point3(140, 40, 60),
+    //        white
+    //        ));
+
     try {
         scene.render();
     } catch (const std::exception &e) {
