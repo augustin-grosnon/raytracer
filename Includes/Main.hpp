@@ -28,6 +28,7 @@
     #include "UnlimitedCylinder.hpp"
     #include "Cone.hpp"
     #include "UnlimitedCone.hpp"
+    #include "Torus.hpp"
     #include "BvhNode.hpp"
 
     // Matrix

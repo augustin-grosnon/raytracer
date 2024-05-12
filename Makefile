@@ -50,6 +50,7 @@ SRC	=	Src/main.cpp \
 		Src/Hittable/UnlimitedCylinder.cpp	\
 		Src/Hittable/Cone.cpp	\
 		Src/Hittable/UnlimitedCone.cpp	\
+		Src/Hittable/Torus.cpp	\
 		Src/Material/Material.cpp	\
 		Src/Material/Dielectric.cpp	\
 		Src/Material/DiffuseLight.cpp	\
