@@ -8,7 +8,7 @@
 #include "Camera.hpp"
 #include "Factory.hpp"
 #include "Sphere.hpp"
-#include "Quad.hpp"
+#include "Triangle.hpp"
 #include "Scene.hpp"
 #include "Dielectric.hpp"
 #include "Lambertian.hpp"
@@ -48,7 +48,7 @@ namespace rtx
         triangle.lookupValue("material", mat);
         if (registerMaterial(triangle, mat, matName))
             return;
-        std::shared_ptr<Hittable> hittablePtr = createHittable<Triangle>(a, b, c, _materialMap[newMatName]);
+        std::shared_ptr<Hittable> hittablePtr = createHittable<Triangle>(a, b, c, _materialMap[matName]);
 
         hittablePtr = registerMatrices(triangle, hittablePtr);
 

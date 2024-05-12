@@ -24,6 +24,7 @@ SRC	=	Src/main.cpp \
 		Src/Parsing/Primitives/UnlimitedCylinder.cpp \
 		Src/Parsing/Primitives/UnlimitedCone.cpp \
 		Src/Parsing/Primitives/ConstantMedium.cpp \
+		Src/Parsing/Primitives/Triangle.cpp \
 		Src/Parsing/Matrices/Matrix.cpp \
 		Src/Parsing/Matrices/TranslationMatrix.cpp \
 		Src/Parsing/Matrices/RotationMatrix.cpp \
