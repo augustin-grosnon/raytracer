@@ -53,7 +53,7 @@ namespace rtx
             quad.lookupValue("material", mat);
             if (registerMaterial(quad, mat, matName))
                 return;
-            matName = mat == "light" ? mat : matName; // ! never happens, "light" does not exist
+            matName = mat == "light" ? mat : matName;
         } else
             _hasLights = true;
 

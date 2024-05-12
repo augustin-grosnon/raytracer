@@ -50,8 +50,6 @@ namespace rtx
 
     void Scene::render()
     {
-        // auto white = rtx::createMaterial<rtx::Lambertian>(rtx::Color(0.7, 0.7, 0.7));
-        // _world.add(createHittable<rtx::Torus>(rtx::Point3(100.0, 100.0, 200.0), 30.0f, 10.0f, white));
         _camera.render(_world, _lights);
     }
 
