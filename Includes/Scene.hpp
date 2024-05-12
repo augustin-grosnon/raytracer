@@ -100,6 +100,7 @@ namespace rtx
         void registerUnlimitedCylinder(const libconfig::Setting &cylinder);
         void registerUnlimitedCone(const libconfig::Setting &cone);
         void registerTriangle(const libconfig::Setting &triangle);
+        void registerTorus(const libconfig::Setting &torus);
 
         void checkConstantMedium(
             const libconfig::Setting &parent,
