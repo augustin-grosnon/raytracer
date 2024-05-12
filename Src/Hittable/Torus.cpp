@@ -40,13 +40,11 @@ namespace rtx
 		if (hitPoint.z() > _center.z() + _minorRadius)
 			hitPoint = Vec3(hitPoint.x(), hitPoint.y(), _center.z() + _minorRadius);
 		Vec3 localHitPoint = hitPoint - _center;
-		Vec3 u = Vec3(localHitPoint.x(), localHitPoint.y(), 0.0f); // Project onto XY-plane
+		Vec3 u = Vec3(localHitPoint.x(), localHitPoint.y(), 0.0f);
 		u = u.normalized() * _majorRadius;
 		Vec3 torusPoint = u + _center;
 		Vec3 outwardNormal = (hitPoint - torusPoint).normalized();
 
-		// if (hitPoint.z() < _center.z() - _minorRadius || hitPoint.z() > _center.z() + _minorRadius)
-        // 	return false;
 		double holeRadius = _majorRadius - _minorRadius;
 		double distanceToAxis = sqrt(localHitPoint.x() * localHitPoint.x() + localHitPoint.y() * localHitPoint.y());
 		if (distanceToAxis < holeRadius)
@@ -60,8 +58,8 @@ namespace rtx
 
     Aabb Torus::boundingBox() const
     {
-        Vec3 minPoint(_center.x() - (_majorRadius + _minorRadius), _center.y() - _minorRadius, _center.z() - (_majorRadius + _minorRadius));
-        Vec3 maxPoint(_center.x() + (_majorRadius + _minorRadius), _center.y() + _minorRadius, _center.z() + (_majorRadius + _minorRadius));
+        Vec3 minPoint(_center.x() - (_majorRadius + _minorRadius), _center.y() - _minorRadius - _majorRadius, _center.z() - (_majorRadius + _minorRadius));
+        Vec3 maxPoint(_center.x() + (_majorRadius + _minorRadius), _center.y() + _minorRadius + _majorRadius, _center.z() + (_majorRadius + _minorRadius));
 
         return Aabb(minPoint, maxPoint);
     }
