@@ -53,6 +53,11 @@ namespace rtx
 
         hittable = std::move(registerMatrices(sphere, hittable));
 
+        if (mat == "DiffuseLight") {
+            _lights.add(hittable);
+            _hasLights = true;
+        }
+
         auto &worldPartMap = getWorldPart(x, y, z);
 
         static constexpr double clusterThreshold = 75.0;

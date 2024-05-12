@@ -49,6 +49,11 @@ namespace rtx
 
         hittable = registerMatrices(cone, hittable);
 
+        if (mat == "DiffuseLight") {
+            _lights.add(hittable);
+            _hasLights = true;
+        }
+
         static constexpr double clusterThreshold = 50.0;
 
         auto &worldPartMap = getWorldPart(origin.x(), origin.y(), origin.z());
