@@ -14,6 +14,7 @@ namespace rtx
     {
     }
 
+    // ! Be careful, this class does not represent exactly how a torus works
     bool Torus::hit(const Ray &r, Interval rayT, HitRecord &rec) const
     {
 		Vec3 oc = r.origin() - _center;
