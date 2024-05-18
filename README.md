@@ -128,3 +128,7 @@ If you wish to contribute to the project, you can follow these guidelines:
 ## Plugins
 
 The project includes two plugins: LowResFilter and MedianFilter. You can build them using their respective Makefiles in the plugins/code directory.
+
+## Renders
+
+[Renders](./RENDERS.md)
