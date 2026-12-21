@@ -96,4 +96,4 @@ The core follows the [Ray Tracing in One Weekend](https://raytracing.github.io/)
 
 ## Authors
 
-Augustin Grosnon, Florent Guittre, Noe Tritsch and Fady Assem. MIT license.
+Augustin Grosnon, Leaf Guittre, Noe Tritsch and Fady Assem. MIT license.
