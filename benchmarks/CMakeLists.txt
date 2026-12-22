@@ -1,0 +1,2 @@
+add_executable(raytracer_benchmark main.cpp)
+target_link_libraries(raytracer_benchmark PRIVATE raytracer_core)

@@ -1,0 +1,281 @@
+#include "Support.hpp"
+#include "raytracer/Image/Image.hpp"
+#include "raytracer/Image/ImageFile.hpp"
+#include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Render/DeviceFactory.hpp"
+#include "raytracer/Render/Renderer.hpp"
+#include "raytracer/Scene/PreparedScene.hpp"
+#include "raytracer/Scene/Scene.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <format>
+#include <gtest/gtest.h>
+#include <memory>
+#include <numbers>
+#include <string>
+#include <string_view>
+#include <utility>
+
+using raytracer::DeviceKind;
+using raytracer::Vec3;
+
+namespace
+{
+
+constexpr std::string_view smallImage =
+    "image = { width = 16; height = 16; samples = 64; depth = 12; };";
+
+constexpr std::string_view mixedScene = R"(
+    image = { width = 48; height = 40; samples = 128; depth = 8; };
+    camera = { position = [0.0, 2.0, 9.0]; target = [0.0, 1.0, 0.0]; fieldOfView = 45.0;
+               aperture = 0.1; };
+    environment = { color = [0.2, 0.25, 0.3]; };
+    materials = {
+        floor = { type = "diffuse"; texture = { type = "checker"; size = 0.7;
+                  even = [0.9, 0.9, 0.9]; odd = { type = "marble"; frequency = 4.0; }; }; };
+        glass = { type = "glass"; };
+        steel = { type = "metal"; color = [0.8, 0.8, 0.9]; roughness = 0.3; };
+        shiny = { type = "plastic"; color = [0.8, 0.2, 0.1]; roughness = 0.2; };
+        lamp = { type = "light"; color = [1.0, 0.9, 0.7]; intensity = 12.0; };
+        cloud = { type = "diffuse"; texture = { type = "turbulence"; frequency = 3.0; }; };
+    };
+    objects = (
+        { type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0]; v = [0.0, 0.0, -18.0];
+          material = "floor"; },
+        { type = "sphere"; center = [-2.5, 1.0, 0.0]; radius = 1.0; material = "glass"; },
+        { type = "torus"; center = [0.0, 1.0, 0.0]; radius = 0.8; tubeRadius = 0.25;
+          material = "steel"; },
+        { type = "cone"; center = [2.4, 0.0, 0.0]; radius = 0.9; height = 2.0;
+          material = "shiny"; },
+        { type = "cylinder"; center = [0.0, 0.0, -3.0]; radius = 1.0; height = 1.5;
+          material = "cloud"; transforms = ( { rotate = 20.0; axis = "z"; } ); },
+        { type = "box"; from = [-4.0, 0.0, -3.0]; to = [-3.0, 2.0, -2.0]; material = "steel"; },
+        { type = "sphere"; center = [1.2, 0.6, 2.0]; radius = 0.6; medium = { density = 1.5;
+          color = [0.5, 0.8, 0.9]; }; },
+        { type = "sphere"; center = [1.6, 0.8, 2.2]; radius = 0.6; medium = { density = 0.8; }; },
+        { type = "infiniteCylinder"; center = [6.0, 0.0, -6.0]; radius = 0.5;
+          material = "shiny"; },
+        { type = "sphere"; center = [3.0, 4.0, 2.0]; radius = 0.4; material = "lamp"; },
+        { type = "triangle"; a = [-3.0, 4.0, 0.0]; b = [-3.0, 4.0, 1.0]; c = [-2.0, 4.0, 0.0];
+          material = "lamp"; }
+    );
+)";
+
+auto hasGpu() -> bool
+{
+    return raytracer::deviceNames().size() > 1;
+}
+
+class DeviceTest : public testing::TestWithParam<DeviceKind>
+{
+protected:
+
+    auto SetUp() -> void override
+    {
+        if (GetParam() == DeviceKind::Gpu && !hasGpu())
+        {
+            GTEST_SKIP() << "no GPU";
+        }
+    }
+
+    [[nodiscard]] static auto renderScene(
+        const std::string& text
+    ) -> raytracer::Image<Vec3>
+    {
+        return render(sceneFrom(text), GetParam());
+    }
+};
+
+} // namespace
+
+TEST_P(
+    DeviceTest, WhiteObjectsVanishInWhiteLight
+)
+{
+    for (const std::string_view material :
+         {R"(type = "diffuse";)", R"(type = "metal";)", R"(type = "glass";)"})
+    {
+        const auto image = renderScene(
+            std::format(
+                R"({} camera = {{ position = [0.0, 0.0, 3.0]; }}; environment = {{ color = [1.0, 1.0, 1.0]; }};
+               objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
+                              material = {{ {} }}; }} );)",
+                smallImage,
+                material
+            )
+        );
+
+        expectNear(averageOf(image), Vec3{1}, 0.01F);
+    }
+}
+
+TEST_P(
+    DeviceTest, SphereLightMatchesTheAnalyticIrradiance
+)
+{
+    const auto image = renderScene(
+        std::format(
+            R"({} camera = {{ position = [3.0, 1.0, 0.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 0.5; }};
+           objects = ( {{ type = "sphere"; center = [0.0, 4.0, 0.0]; radius = 1.0;
+                          material = {{ type = "light"; intensity = 8.0; }}; }},
+                       {{ type = "quad"; corner = [-5.0, 0.0, 5.0]; u = [10.0, 0.0, 0.0];
+                          v = [0.0, 0.0, -10.0];
+                          material = {{ type = "diffuse"; color = [1.0, 0.5, 0.0]; }}; }} );)",
+            smallImage
+        )
+    );
+
+    expectNear(averageOf(image), {0.5F, 0.25F, 0}, 0.005F);
+}
+
+TEST_P(
+    DeviceTest, FogFollowsBeerLambert
+)
+{
+    const auto image = renderScene(
+        std::format(
+            R"({} camera = {{ position = [0.0, 0.0, 5.0]; fieldOfView = 0.5; }};
+           environment = {{ color = [2.0, 2.0, 2.0]; }};
+           objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
+                          medium = {{ density = 0.7; color = [0.0, 0.0, 0.0]; }}; }} );)",
+            smallImage
+        )
+    );
+
+    EXPECT_NEAR(averageOf(image).x, 2 * std::exp(-1.4F), 0.02F);
+}
+
+TEST_P(
+    DeviceTest, EnvironmentImageLightsLikeItsAverage
+)
+{
+    raytracer::Image<Vec3> sky({.width = 32, .height = 16});
+
+    for (auto y = 0; y < sky.size.height; ++y)
+    {
+        for (auto x = 0; x < sky.size.width; ++x)
+        {
+            sky[x, y] = Vec3{y < sky.size.height / 2 ? 2.0F : 0.0F};
+        }
+    }
+
+    sky[5, 2] = Vec3{40};
+    ASSERT_TRUE(saveImage(sky, {}, writeFile("sky.hdr", "")));
+
+    const auto scene = [](std::string_view samples) -> std::string {
+        return std::format(
+            R"(image = {{ width = 8; height = 8; samples = {}; depth = 3; }};
+               camera = {{ position = [0.0, 1.0, 3.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 0.5; }};
+               environment = {{ image = "sky.hdr"; rotation = 30.0; }};
+               objects = ( {{ type = "quad"; corner = [-5.0, 0.0, 5.0]; u = [10.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -10.0]; material = {{ type = "diffuse"; }}; }} );)",
+            samples
+        );
+    };
+
+    auto expected = 0.0F;
+    constexpr auto pi = std::numbers::pi_v<float>;
+
+    for (auto y = 0; y < sky.size.height / 2; ++y)
+    {
+        const auto top = static_cast<float>(y) * pi / static_cast<float>(sky.size.height);
+        const auto bottom = static_cast<float>(y + 1) * pi / static_cast<float>(sky.size.height);
+        const auto share = (std::pow(std::sin(bottom), 2.0F) - std::pow(std::sin(top), 2.0F)) /
+                           static_cast<float>(sky.size.width);
+
+        for (auto x = 0; x < sky.size.width; ++x)
+        {
+            expected += sky[x, y].x * share;
+        }
+    }
+
+    EXPECT_NEAR(averageOf(renderScene(scene("256"))).x, expected, expected * 0.01F);
+}
+
+TEST_P(
+    DeviceTest, EmissionIsOneSided
+)
+{
+    const auto scene = [](std::string_view position) -> std::string {
+        return std::format(
+            R"({} camera = {{ position = {}; fieldOfView = 5.0; }};
+               objects = ( {{ type = "quad"; corner = [-1.0, -1.0, 0.0]; u = [2.0, 0.0, 0.0];
+                              v = [0.0, 2.0, 0.0]; material = {{ type = "light"; }}; }} );)",
+            smallImage,
+            position
+        );
+    };
+
+    expectNear(averageOf(renderScene(scene("[0.0, 0.0, 5.0]"))), Vec3{1}, 1e-4F);
+    expectNear(averageOf(renderScene(scene("[0.0, 0.0, -5.0]"))), Vec3{0}, 1e-4F);
+}
+
+TEST_P(
+    DeviceTest, AdaptiveSamplingStopsEarlyWithoutChangingTheResult
+)
+{
+    auto scene = sceneFrom(std::string(mixedScene));
+    scene.settings.samples = 2048;
+    scene.settings.noiseThreshold = 0.2F;
+    const auto settings = scene.settings;
+    const auto camera = scene.camera;
+    const auto device = raytracer::createDevice(
+        std::make_shared<const raytracer::PreparedScene>(
+            raytracer::PreparedScene::from(std::move(scene))
+        ),
+        {.kind = GetParam()}
+    );
+    ASSERT_TRUE(device);
+
+    raytracer::Renderer renderer(**device, settings);
+    renderer.start(camera, settings.size);
+
+    while (!renderer.isDone())
+    {
+        renderer.advance(std::chrono::milliseconds(100));
+    }
+
+    EXPECT_LT(renderer.samples(), 2048);
+    EXPECT_DOUBLE_EQ(renderer.progress(), 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Devices,
+    DeviceTest,
+    testing::Values(DeviceKind::Cpu, DeviceKind::Gpu),
+    [](const auto& test) -> std::string { return test.param == DeviceKind::Cpu ? "Cpu" : "Gpu"; }
+);
+
+TEST(
+    RenderTest, CpuAndGpuAgree
+)
+{
+    if (!hasGpu())
+    {
+        GTEST_SKIP() << "no GPU";
+    }
+
+    const auto cpu = render(sceneFrom(std::string(mixedScene)), DeviceKind::Cpu);
+    const auto gpu = render(sceneFrom(std::string(mixedScene)), DeviceKind::Gpu);
+    constexpr auto block = 8;
+
+    expectNear(averageOf(cpu), averageOf(gpu), 0.01F);
+
+    for (auto top = 0; top < cpu.size.height; top += block)
+    {
+        for (auto left = 0; left < cpu.size.width; left += block)
+        {
+            Vec3 gap;
+
+            for (auto pixel = 0; pixel < block * block; ++pixel)
+            {
+                const auto x = left + (pixel % block);
+                const auto y = top + (pixel / block);
+                gap += minimum(cpu[x, y], Vec3{1}) - minimum(gpu[x, y], Vec3{1});
+            }
+
+            EXPECT_LT(largestMagnitude(gap / (block * block)), 0.05F) << left << ", " << top;
+        }
+    }
+}

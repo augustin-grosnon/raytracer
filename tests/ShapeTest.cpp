@@ -1,0 +1,170 @@
+#include "raytracer/Scene/Shape.hpp"
+
+#include "Support.hpp"
+#include "raytracer/Math/Ray.hpp"
+#include "raytracer/Math/Transform.hpp"
+#include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/ShapeIntersection.hpp"
+
+#include <cmath>
+#include <cstddef>
+#include <gtest/gtest.h>
+#include <string>
+
+using raytracer::infinity;
+using raytracer::Ray;
+using raytracer::Shape;
+using raytracer::ShapeKind;
+using raytracer::Transform;
+using raytracer::Vec3;
+
+namespace
+{
+
+auto shapeOf(
+    ShapeKind kind, const Transform& toWorld = {}
+) -> Shape
+{
+    return {
+        .toWorld = toWorld,
+        .toObject = toWorld.inverse(),
+        .kind = kind,
+        .tubeRadius = kind == ShapeKind::Torus ? 0.3F : 0,
+    };
+}
+
+struct Expectation
+{
+    std::string name;
+    ShapeKind kind = ShapeKind::Sphere;
+    Ray ray;
+    float distance = 0;
+    Vec3 normal;
+};
+
+class ShapeHitTest : public testing::TestWithParam<Expectation>
+{
+};
+
+class ShapeKindTest : public testing::TestWithParam<ShapeKind>
+{
+};
+
+} // namespace
+
+TEST_P(
+    ShapeHitTest, MatchesTheGeometry
+)
+{
+    const auto& [name, kind, ray, distance, normal] = GetParam();
+    const auto shape = shapeOf(kind);
+    const auto actual = intersectShape(shape, ray, infinity);
+
+    if (std::isinf(distance))
+    {
+        EXPECT_TRUE(std::isinf(actual));
+        return;
+    }
+
+    ASSERT_NEAR(actual, distance, 1e-4F);
+    expectNear(shapePointAt(shape, ray.at(actual)).normal, normal, 1e-3F);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Shapes,
+    ShapeHitTest,
+    testing::Values(
+        Expectation{"Sphere", ShapeKind::Sphere, {{0, 0, 5}, {0, 0, -1}}, 4, {0, 0, 1}},
+        Expectation{"SphereFromInside", ShapeKind::Sphere, {{}, {1, 0, 0}}, 1, {1, 0, 0}},
+        Expectation{"SphereMissed", ShapeKind::Sphere, {{0, 2, 5}, {0, 0, -1}}, infinity, {}},
+        Expectation{"SphereBehind", ShapeKind::Sphere, {{0, 0, 5}, {0, 0, 1}}, infinity, {}},
+        Expectation{"CylinderSide", ShapeKind::Cylinder, {{5, 0.5F, 0}, {-1, 0, 0}}, 4, {1, 0, 0}},
+        Expectation{"CylinderTop", ShapeKind::Cylinder, {{0.5F, 3, 0}, {0, -1, 0}}, 2, {0, 1, 0}},
+        Expectation{
+            "CylinderBottom", ShapeKind::Cylinder, {{0.5F, -3, 0}, {0, 1, 0}}, 3, {0, -1, 0}},
+        Expectation{"CylinderAbove", ShapeKind::Cylinder, {{5, 1.5F, 0}, {-1, 0, 0}}, infinity, {}},
+        Expectation{
+            "ConeSide",
+            ShapeKind::Cone,
+            {{5, 0.5F, 0}, {-1, 0, 0}},
+            4.5F,
+            {0.70710678F, 0.70710678F, 0}},
+        Expectation{"ConeBase", ShapeKind::Cone, {{0.5F, -2, 0}, {0, 1, 0}}, 2, {0, -1, 0}},
+        Expectation{"ConeAboveTip", ShapeKind::Cone, {{5, 1.5F, 0}, {-1, 0, 0}}, infinity, {}},
+        Expectation{"TorusSide", ShapeKind::Torus, {{5, 0, 0}, {-1, 0, 0}}, 3.7F, {1, 0, 0}},
+        Expectation{"TorusHole", ShapeKind::Torus, {{0, 0, 5}, {0, 0, -1}}, infinity, {}},
+        Expectation{"TorusFromAbove", ShapeKind::Torus, {{1, 0, 5}, {0, 0, -1}}, 4.7F, {0, 0, 1}},
+        Expectation{
+            "InfiniteCylinder",
+            ShapeKind::InfiniteCylinder,
+            {{0, 900, 5}, {0, 0, -1}},
+            4,
+            {0, 0, 1}},
+        Expectation{
+            "InfiniteCone",
+            ShapeKind::InfiniteCone,
+            {{5, -2, 0}, {-1, 0, 0}},
+            3,
+            {0.70710678F, 0.70710678F, 0}}
+    ),
+    [](const auto& test) -> std::string { return test.param.name; }
+);
+
+TEST_P(
+    ShapeKindTest, HitsLieOnTheSurfaceOfTransformedShapes
+)
+{
+    const auto toWorld = Transform::translate({1, 2, 3}) * Transform::rotate({1, 1, 0}, 50) *
+                         Transform::scale({2, 1, 0.5F});
+    const auto shape = shapeOf(GetParam(), toWorld);
+    const auto bounds = shape.bounds();
+    Random random;
+    auto hits = 0;
+
+    for (auto round = 0; round < 2000; ++round)
+    {
+        auto ray = random.ray(10);
+        ray.origin += {1, 2, 3};
+        const auto distance = intersectShape(shape, ray, infinity);
+
+        if (std::isinf(distance))
+        {
+            continue;
+        }
+
+        ++hits;
+        const auto position = ray.at(distance);
+        const auto point = shapePointAt(shape, position);
+        ASSERT_LT(length(point.position - position), 2e-3F * (1 + distance));
+        ASSERT_NEAR(length(point.normal), 1, 1e-4F);
+
+        if (!contains(shape, ray.origin))
+        {
+            ASSERT_LT(dot(point.normal, ray.direction), 0.05F);
+        }
+
+        if (shape.isBounded())
+        {
+            for (auto axis = std::size_t{0}; axis < 3; ++axis)
+            {
+                ASSERT_GE(position[axis], bounds.lower[axis] - 1e-2F);
+                ASSERT_LE(position[axis], bounds.upper[axis] + 1e-2F);
+            }
+        }
+    }
+
+    EXPECT_GT(hits, 50);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Kinds,
+    ShapeKindTest,
+    testing::Values(
+        ShapeKind::Sphere,
+        ShapeKind::Cylinder,
+        ShapeKind::Cone,
+        ShapeKind::Torus,
+        ShapeKind::InfiniteCylinder,
+        ShapeKind::InfiniteCone
+    )
+);

@@ -1,0 +1,5 @@
+leak:libigdrcl
+leak:libigc
+leak:libOpenCL
+leak:libintelocl
+leak:libnvidia
