@@ -26,6 +26,33 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 - **Lighting**: any object can be a light, and HDR images can light the scene
 - **Output**: PNG, JPEG and HDR
 
+## Speed
+
+Time to render the same scene to the same noise as the 2024 version, at 400x400 pixels:
+
+| Scene | 2024 | CPU | GPU | CPU gain | GPU gain |
+| --- | --- | --- | --- | --- | --- |
+| Directional lights | 2.87 s | 0.17 s | 0.04 s | 17x | 79x |
+| Perlin noise | 2.93 s | 0.21 s | 0.04 s | 14x | 83x |
+| Image texture | 1.88 s | 0.20 s | 0.06 s | 10x | 34x |
+| Checker | 2.00 s | 0.24 s | 0.06 s | 8x | 36x |
+| Mask | 2.70 s | 0.50 s | 0.11 s | 5x | 25x |
+| Refraction | 3.47 s | 1.04 s | 0.16 s | 3x | 22x |
+
+Most of the gain on the CPU comes from needing fewer paths, because each one finds the lamps sooner. Light focused by glass is still found by chance, so refraction gains the least.
+
+Paths traced per second, at 512x512 pixels:
+
+| Scene | CPU | GPU |
+| --- | --- | --- |
+| `environment/image` | 9.4 million | 101 million |
+| `gallery/cornell-box` | 4.8 million | 24 million |
+| `gallery/teapots` | 4.5 million | 20 million |
+| `gallery/fractal` | 3.6 million | 9.2 million |
+| `gallery/evening` | 2.9 million | 9.2 million |
+
+Measured in December 2026 on a laptop with an Intel Core i5-1135G7 and its Iris Xe GPU. Times leave out loading the scene and compiling the GPU program. `scripts/benchmark.sh` measures the paths per second on your machine.
+
 ## Build and run
 
 Needs CMake 3.28, Ninja and libconfig++. Built with GCC 16 and Clang 22. The window needs GLFW and GLEW, the GPU needs the OpenCL headers and loader.

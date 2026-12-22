@@ -19,7 +19,7 @@
 ## From a file to an image
 
 1. `loadScene` reads the file into a `Scene`, which holds only data.
-2. `PreparedScene` lists the lights and prepares how often each one is sampled.
+2. `PreparedScene` lists the lights and measures their power. With 16 lights or fewer, each point then prefers those that are close and face it.
 3. `createDevice` picks a `Device`, which traces paths and adds them to a `Film`.
 4. `Renderer` asks the device for more samples until the image is done. It skips the tiles whose noise is already below the threshold.
 5. `denoise` and `Display` turn the film into the final image.
