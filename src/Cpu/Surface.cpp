@@ -115,15 +115,19 @@ auto Surface::at(
         const auto smooth = normalA + ((normalB - normalA) * u) + ((normalC - normalA) * v);
         frame = {
             .normal = dot(smooth, smooth) > 0 ? normalize(smooth) : result.outward,
-            .tangent = tangentOf(facet, attributes),
+            .tangent = scene.images.empty() ? Vec3{} : tangentOf(facet, attributes),
         };
     }
 
     result.isFront = dot(ray.direction, result.outward) < 0;
-    result.shading = facingBasis(frame, result.outward, result.isFront);
 
-    if (const auto map = scene.materials[result.material].normalMap; map != none)
+    if (const auto map = scene.materials[result.material].normalMap; map == none)
     {
+        result.shading = Basis::around(result.isFront ? frame.normal : -frame.normal);
+    }
+    else
+    {
+        result.shading = facingBasis(frame, result.outward, result.isFront);
         const auto local = mappedNormal(scene, static_cast<std::uint32_t>(map), result.uv);
         result.shading = Basis::around(normalize(result.shading.toWorld(local)));
     }
