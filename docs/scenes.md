@@ -4,6 +4,8 @@ Scenes are [libconfig](https://hyperrealm.github.io/libconfig/libconfig_manual.h
 
 An unknown setting is an error that names the file and the line.
 
+`scenes/` has an example of every setting in this page, in the folder of the same name. `scripts/run.sh scenes --view` opens them one after the other.
+
 ## Sections
 
 | Section | Content |
@@ -15,7 +17,7 @@ An unknown setting is an error that names the file and the line.
 | `materials` | Materials that objects can share by name |
 | `objects` | List of objects |
 
-A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. Its objects are added to theirs.
+A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. The included objects use the new materials, and the file adds its own objects to them.
 
 ## Image
 

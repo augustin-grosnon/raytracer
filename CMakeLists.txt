@@ -159,6 +159,7 @@ endif()
 add_executable(
     raytracer
     src/App/Options.cpp
+    src/App/SceneList.cpp
     src/App/main.cpp
 )
 target_link_libraries(raytracer PRIVATE raytracer_core)

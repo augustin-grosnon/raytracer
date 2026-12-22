@@ -74,13 +74,13 @@ auto run(
     if (scenes.empty())
     {
         scenes = {
-            "scenes/shapes/cone-cornell.cfg",
-            "scenes/gallery/nine-spheres.cfg",
-            "scenes/materials/refraction.cfg",
-            "scenes/materials/bricks-relief.cfg",
-            "scenes/meshes/menger.cfg",
-            "scenes/meshes/teapot.cfg",
-            "scenes/gallery/mask.cfg",
+            "scenes/gallery/cornell-box.cfg",
+            "scenes/gallery/evening.cfg",
+            "scenes/gallery/fractal.cfg",
+            "scenes/gallery/teapots.cfg",
+            "scenes/environment/image.cfg",
+            "scenes/2024/phong.cfg",
+            "scenes/2024/refraction.cfg",
         };
     }
 

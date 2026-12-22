@@ -208,6 +208,19 @@ TEST(
 }
 
 TEST(
+    SceneLoaderTest, ReplacesTheMaterialsOfIncludedFiles
+)
+{
+    const auto included = writeFile("ball.inc", R"(materials = { paint = { type = "diffuse"; }; };
+        objects = ( { type = "sphere"; center = [0, 0, 0]; radius = 1; material = "paint"; } );)");
+    const auto scene =
+        sceneFrom(R"(include = ["ball.inc"]; materials = { paint = { type = "metal"; }; };)");
+    ASSERT_TRUE(std::filesystem::exists(included));
+
+    EXPECT_EQ(scene.materials.at(scene.shapes.at(0).material).kind, MaterialKind::Metal);
+}
+
+TEST(
     SceneLoaderTest, LoadsEveryScene
 )
 {
@@ -216,9 +229,7 @@ TEST(
 
     for (const auto& file : std::filesystem::recursive_directory_iterator(folder))
     {
-        const auto isPart = file.path().parent_path().filename() == "includes";
-
-        if (file.path().extension() != ".cfg" || isPart)
+        if (file.path().extension() != ".cfg")
         {
             continue;
         }

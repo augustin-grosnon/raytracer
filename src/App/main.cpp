@@ -9,6 +9,7 @@
 #include "raytracer/Scene/SceneLoader.hpp"
 
 #ifdef RAYTRACER_HAS_VIEWER
+#include "raytracer/App/SceneList.hpp"
 #include "raytracer/Viewer/Viewer.hpp"
 #endif
 
@@ -19,6 +20,8 @@
 #include <cstdlib>
 #include <exception>
 #include <expected>
+#include <filesystem>
+#include <format>
 #include <functional>
 #include <memory>
 #include <print>
@@ -32,6 +35,7 @@ namespace
 {
 
 constexpr std::string_view usage = R"(Usage: raytracer <scene.cfg> [options]
+       raytracer <scene or folder> --view
 
   -o, --output <file>   Image to write, .png, .jpg or .hdr (default: <scene>.png)
       --view            Open a window and move the camera while rendering
@@ -44,6 +48,7 @@ constexpr std::string_view usage = R"(Usage: raytracer <scene.cfg> [options]
       --denoise         Smooth the remaining noise
 
 Window controls
+  Left, Right           Previous, next scene of the folder
   W A S D               Move
   Space, Ctrl           Up, down
   Mouse drag            Look around
@@ -96,7 +101,7 @@ auto renderToFile(
 
     const auto settings = loaded.scene.settings;
     const auto camera = loaded.scene.camera;
-    const auto output = options.outputPath();
+    const auto output = options.outputOf(options.scene);
     auto device = raytracer::createDevice(
         std::make_shared<const raytracer::PreparedScene>(
             raytracer::PreparedScene::from(std::move(loaded.scene))
@@ -151,6 +156,35 @@ auto run(
     const raytracer::Options& options
 ) -> raytracer::Result<void>
 {
+    if (options.view)
+    {
+#ifdef RAYTRACER_HAS_VIEWER
+        auto scenes = raytracer::SceneList::around(options.scene);
+
+        if (!scenes)
+        {
+            return std::unexpected(scenes.error());
+        }
+
+        return raytracer::view({
+            .scenes = *std::move(scenes),
+            .device = options.device,
+            .applyOverrides = std::bind_front(applyOverrides, options),
+            .outputOf = std::bind_front(&raytracer::Options::outputOf, options),
+        });
+#else
+        return std::unexpected(raytracer::Error{"This build has no viewer"});
+#endif
+    }
+
+    if (std::filesystem::is_directory(options.scene))
+    {
+        return std::unexpected(
+            raytracer::Error{
+                std::format("{} is a folder, add --view to browse it", options.scene.string())}
+        );
+    }
+
     auto loaded = raytracer::loadScene(options.scene);
 
     if (!loaded)
@@ -159,24 +193,6 @@ auto run(
     }
 
     applyOverrides(options, loaded->scene.settings);
-
-    if (options.view)
-    {
-#ifdef RAYTRACER_HAS_VIEWER
-        return raytracer::view(
-            {
-                .scene = options.scene,
-                .output = options.outputPath(),
-                .device = options.device,
-                .applyOverrides = std::bind_front(applyOverrides, options),
-            },
-            *std::move(loaded)
-        );
-#else
-        return std::unexpected(raytracer::Error{"This build has no viewer"});
-#endif
-    }
-
     return renderToFile(options, *std::move(loaded));
 }
 

@@ -17,6 +17,7 @@
 #include <format>
 #include <initializer_list>
 #include <libconfig.h++>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -119,6 +120,7 @@ public:
     ) -> LoadedScene
     {
         read(path);
+        readObjects();
 
         if (result_.scene.facets.empty() && result_.scene.shapes.empty())
         {
@@ -129,6 +131,12 @@ public:
     }
 
 private:
+
+    struct ObjectList
+    {
+        const Setting* objects = nullptr;
+        std::filesystem::path folder;
+    };
 
     auto read(
         const std::filesystem::path& path
@@ -141,7 +149,7 @@ private:
 
         result_.files.push_back(path);
 
-        libconfig::Config config;
+        auto& config = *configs_.emplace_back(std::make_unique<libconfig::Config>());
         config.setAutoConvert(true);
 
         try
@@ -183,17 +191,28 @@ private:
         if (root.exists("objects"))
         {
             expectList(root["objects"]);
-
-            for (const auto& object : root["objects"])
-            {
-                objects_.read(object);
-            }
+            objectLists_.push_back({.objects = &root["objects"], .folder = path.parent_path()});
         }
 
         static_cast<void>(files_.enter(outer));
     }
 
+    auto readObjects() -> void
+    {
+        for (const auto& [objects, folder] : objectLists_)
+        {
+            static_cast<void>(files_.enter(folder));
+
+            for (const auto& object : *objects)
+            {
+                objects_.read(object);
+            }
+        }
+    }
+
     LoadedScene result_;
+    std::vector<std::unique_ptr<libconfig::Config>> configs_;
+    std::vector<ObjectList> objectLists_;
     FileResolver files_;
     MaterialReader materials_{result_.scene, files_};
     ObjectReader objects_{result_.scene, files_, materials_};

@@ -69,10 +69,10 @@ class Viewer
 public:
 
     Viewer(
-        const ViewRequest& request, LoadedScene loaded
+        ViewRequest request, LoadedScene loaded
     )
-        : request_(request)
-        , window_(loaded.scene.settings.size, request.scene.stem().string())
+        : request_(std::move(request))
+        , window_(loaded.scene.settings.size, scene().stem().string())
         , camera_(loaded.scene.camera)
     {
         window_.onScroll([this](float amount) -> void { speed_ *= std::pow(1.2F, amount); });
@@ -147,10 +147,19 @@ private:
             hasMoved_ = false;
             restart();
         }
+        else if (key == GLFW_KEY_LEFT || key == GLFW_KEY_RIGHT)
+        {
+            const auto count = request_.scenes.files.size();
+            const auto step = key == GLFW_KEY_RIGHT ? 1 : count - 1;
+            request_.scenes.current = (request_.scenes.current + step) % count;
+            hasMoved_ = false;
+            load();
+        }
         else if (key == GLFW_KEY_P)
         {
-            const auto saved = saveImage(renderer_->image(), settings_.display, request_.output);
-            notify(saved ? "Saved " + request_.output.string() : saved.error().message);
+            const auto output = request_.outputOf(scene());
+            const auto saved = saveImage(renderer_->image(), settings_.display, output);
+            notify(saved ? "Saved " + output.string() : saved.error().message);
         }
     }
 
@@ -180,18 +189,27 @@ private:
         }
 
         lastReloadCheck_ = now;
-        const auto change = latestChange(files_);
 
-        if (change == lastChange_)
+        if (const auto change = latestChange(files_); change != lastChange_)
         {
-            return;
+            lastChange_ = change;
+            load();
         }
+    }
 
-        lastChange_ = change;
-        auto loaded = loadScene(request_.scene);
+    auto load() -> void
+    {
+        window_.setTitle(scene().stem().string());
+        auto loaded = loadScene(scene());
 
         if (!loaded)
         {
+            if (!std::ranges::contains(files_, scene()))
+            {
+                files_ = {scene()};
+                lastChange_ = latestChange(files_);
+            }
+
             notify(loaded.error().message);
             return;
         }
@@ -284,6 +302,11 @@ private:
         window_.show(toDisplay(renderer_->image(), settings_.display));
     }
 
+    [[nodiscard]] auto scene() const -> const std::filesystem::path&
+    {
+        return request_.scenes.files[request_.scenes.current];
+    }
+
     [[nodiscard]] auto title() const -> std::string
     {
         if (Clock::now() < noticeEnd_)
@@ -293,7 +316,7 @@ private:
 
         return std::format(
             "{} | {} / {} samples | {}",
-            request_.scene.stem().string(),
+            scene().stem().string(),
             renderer_->samples(),
             settings_.samples,
             device_->name()
@@ -323,10 +346,18 @@ private:
 } // namespace
 
 auto view(
-    const ViewRequest& request, LoadedScene loaded
+    const ViewRequest& request
 ) -> Result<void>
 {
-    return Viewer(request, std::move(loaded)).run();
+    auto loaded = loadScene(request.scenes.files[request.scenes.current]);
+
+    if (!loaded)
+    {
+        return std::unexpected(loaded.error());
+    }
+
+    request.applyOverrides(loaded->scene.settings);
+    return Viewer(request, *std::move(loaded)).run();
 }
 
 } // namespace raytracer

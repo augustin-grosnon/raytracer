@@ -12,6 +12,7 @@ endif()
 
 add_executable(
     raytracer_tests
+    ${PROJECT_SOURCE_DIR}/src/App/SceneList.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
     BsdfTest.cpp
     BvhTest.cpp
@@ -22,6 +23,7 @@ add_executable(
     MathTest.cpp
     MeshTest.cpp
     RenderTest.cpp
+    SceneListTest.cpp
     SceneLoaderTest.cpp
     ShapeTest.cpp
     Support.cpp

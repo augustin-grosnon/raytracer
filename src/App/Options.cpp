@@ -167,9 +167,11 @@ auto Options::parse(
     return options;
 }
 
-auto Options::outputPath() const -> std::filesystem::path
+auto Options::outputOf(
+    const std::filesystem::path& file
+) const -> std::filesystem::path
 {
-    return output.empty() ? std::filesystem::path(scene.stem()).concat(".png") : output;
+    return output.empty() ? std::filesystem::path(file.stem()).concat(".png") : output;
 }
 
 } // namespace raytracer

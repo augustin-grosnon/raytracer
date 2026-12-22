@@ -31,11 +31,13 @@ Rendered by the team in 2024 with the first version. The [walkthrough page](http
 Needs CMake 3.28, Ninja and libconfig++. Built with GCC 16 and Clang 22. The window needs GLFW and GLEW, the GPU needs the OpenCL headers and loader.
 
 ```sh
-scripts/run.sh scenes/materials/refraction.cfg --samples 100
-scripts/run.sh scenes/materials/refraction.cfg --view
+scripts/run.sh scenes --view
+scripts/run.sh scenes/gallery/cornell-box.cfg
 ```
 
-The first command writes `refraction.png` in the current folder. `scripts/run.sh --help` lists the options and the window controls.
+The first command opens a window on the scenes of the folder. The left and right arrows go from one to the next, and a scene reloads when you save its file. The second command writes `cornell-box.png` in the current folder.
+
+`scripts/run.sh --help` lists the options and the window controls.
 
 To build without the window or the GPU, set `RAYTRACER_BUILD_VIEWER` or `RAYTRACER_BUILD_GPU` to `OFF`.
 
@@ -74,7 +76,9 @@ objects = (
 );
 ```
 
-The [scene reference](docs/scenes.md) lists every setting, and `scenes/` has an example of each.
+The [scene reference](docs/scenes.md) lists every setting. `scenes/` has a small scene for each, sorted by subject, with a comment that says what to look at and what to change.
+
+`scenes/2024` holds the scenes of the first version, converted to the current format.
 
 ## Development
 
@@ -92,6 +96,8 @@ The [architecture guide](docs/architecture.md) explains how the code is organize
 ## Assets
 
 The OBJ models in `assets/meshes/valve` and `assets/meshes/outerwilds` come from Valve's games and from Outer Wilds. They belong to their owners and are only used as test meshes.
+
+The skies in `assets/environments` are [Studio Small 09](https://polyhaven.com/a/studio_small_09) and [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, in the public domain.
 
 ## Credits
 

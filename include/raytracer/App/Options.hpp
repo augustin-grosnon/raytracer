@@ -26,7 +26,7 @@ struct Options
 
     [[nodiscard]] static auto parse(std::span<char*> arguments) -> Result<Options>;
 
-    [[nodiscard]] auto outputPath() const -> std::filesystem::path;
+    [[nodiscard]] auto outputOf(const std::filesystem::path& file) const -> std::filesystem::path;
 };
 
 } // namespace raytracer

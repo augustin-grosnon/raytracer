@@ -9,8 +9,8 @@ BUILD = ROOT / "build" / "walkthrough"
 RENDERS = ROOT / "docs" / "renders"
 PATH_TRACER = ROOT / "include" / "raytracer" / "Cpu" / "PathTracer.hpp"
 
-PATHS_SCENE = "scenes/materials/refraction.cfg"
-DENOISER_SCENE = "scenes/shapes/cone-cornell.cfg"
+PATHS_SCENE = "scenes/2024/refraction.cfg"
+DENOISER_SCENE = "scenes/2024/cone.cfg"
 DENOISER_SAMPLES = 32
 
 # The code shown for each event, as pairs of the first and last lines to show.
