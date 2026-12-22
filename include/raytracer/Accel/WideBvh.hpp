@@ -14,7 +14,7 @@
 namespace raytracer
 {
 
-// ! read by src/Gpu/PathTracer.cl, which decodes the same bits.
+// ! read by src/Gpu/Kernel/Traversal.cl, which decodes the same bits.
 struct ChildReference
 {
     static constexpr auto leafBit = 1U << 31U;

@@ -18,7 +18,7 @@ enum class TextureKind : std::uint32_t
     Image
 };
 
-// ! read by src/Gpu/PathTracer.cl, which declares the same layout.
+// ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Texture
 {
     TextureKind kind = TextureKind::Solid;

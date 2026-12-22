@@ -123,16 +123,34 @@ endif()
 if (RAYTRACER_BUILD_GPU)
     find_package(OpenCL REQUIRED)
 
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/Gpu/PathTracer.cl)
-    file(READ src/Gpu/PathTracer.cl PATH_TRACER_SOURCE)
-    string(LENGTH "${PATH_TRACER_SOURCE}" PATH_TRACER_LENGTH)
     set(PATH_TRACER_PARTS 0)
     set(PATH_TRACER_LITERALS "")
 
-    foreach (offset RANGE 0 ${PATH_TRACER_LENGTH} 8000)
-        string(SUBSTRING "${PATH_TRACER_SOURCE}" ${offset} 8000 part)
-        string(APPEND PATH_TRACER_LITERALS "    R\"source(${part})source\",\n")
-        math(EXPR PATH_TRACER_PARTS "${PATH_TRACER_PARTS} + 1")
+    # The order matters, a file only sees the files before it.
+    foreach (
+        name
+        Types
+        Math
+        Sampler
+        Shapes
+        Traversal
+        Textures
+        Surface
+        Bsdf
+        Lights
+        Media
+        Path
+    )
+        set(path src/Gpu/Kernel/${name}.cl)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${path})
+        file(READ ${path} source)
+        string(LENGTH "${source}" length)
+
+        foreach (offset RANGE 0 ${length} 8000)
+            string(SUBSTRING "${source}" ${offset} 8000 part)
+            string(APPEND PATH_TRACER_LITERALS "    R\"source(${part})source\",\n")
+            math(EXPR PATH_TRACER_PARTS "${PATH_TRACER_PARTS} + 1")
+        endforeach()
     endforeach()
 
     configure_file(

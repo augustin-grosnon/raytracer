@@ -18,7 +18,7 @@ enum class MaterialKind : std::uint32_t
     Boundary
 };
 
-// ! read by src/Gpu/PathTracer.cl, which declares the same layout.
+// ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Material
 {
     MaterialKind kind = MaterialKind::Diffuse;

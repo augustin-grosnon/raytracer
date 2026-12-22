@@ -20,7 +20,7 @@ enum class ShapeKind : std::uint32_t
     InfiniteCone
 };
 
-// ! read by src/Gpu/PathTracer.cl, which declares the same layout.
+// ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Shape
 {
     Transform toWorld;

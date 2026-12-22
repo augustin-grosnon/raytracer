@@ -1,0 +1,202 @@
+#define NONE (-1)
+#define PI M_PI_F
+#define UNIFORM_DENSITY (1 / (4 * PI))
+#define ROULETTE_PATIENCE 3
+#define SMOOTHEST_ALPHA 1e-3f
+#define TILE_SIZE 16
+
+#define LEAF_BIT (1u << 31)
+#define SHAPE_BIT (1u << 30)
+#define COUNT_SHIFT 27
+#define INDEX_MASK ((1u << COUNT_SHIFT) - 1)
+
+enum { SOLID, CHECKER, NOISE, TURBULENCE, MARBLE, IMAGE };
+enum { DIFFUSE, METAL, GLASS, PLASTIC, LIGHT, BOUNDARY };
+enum { TRIANGLE, QUAD };
+enum { SPHERE, CYLINDER, CONE, TORUS, INFINITE_CYLINDER, INFINITE_CONE };
+enum { FACET_LIGHT, SPHERE_LIGHT, ENVIRONMENT_LIGHT };
+
+typedef struct
+{
+    float x, y, z;
+} Packed;
+
+typedef struct
+{
+    float x, y;
+} Packed2;
+
+typedef struct
+{
+    Packed x, y, z, translation;
+} Transform;
+
+typedef struct
+{
+    Packed origin, corner, step_x, step_y, lens_x, lens_y;
+} Camera;
+
+typedef struct
+{
+    uint kind;
+    Packed color;
+    float frequency;
+    uint even, odd, image;
+} Texture;
+
+typedef struct
+{
+    uint kind;
+    uint texture;
+    float roughness;
+    float refractive_index;
+    float intensity;
+    int normal_map;
+} Material;
+
+typedef struct
+{
+    float density;
+    uint texture;
+} Medium;
+
+typedef struct
+{
+    float4 origin;
+    float4 edge1;
+    float4 edge2;
+} Facet;
+
+typedef struct
+{
+    Packed normals[3];
+    Packed2 uvs[3];
+    uint material;
+    int medium;
+    int light;
+} Attributes;
+
+typedef struct
+{
+    Transform to_world;
+    Transform to_object;
+    uint kind;
+    float tube_radius;
+    uint material;
+    int medium;
+    int light;
+} Shape;
+
+typedef struct
+{
+    uint kind;
+    uint primitive;
+    float probability;
+    float area;
+    Packed center;
+    float radius;
+} Light;
+
+typedef struct
+{
+    float threshold;
+    uint alias;
+    float probability;
+} AliasEntry;
+
+typedef struct
+{
+    uint offset;
+    int width, height;
+} ImageInfo;
+
+typedef struct
+{
+    Packed gradients[256];
+    uint permutations[3][256];
+} NoiseTable;
+
+typedef struct
+{
+    float4 bounds[6];
+    uint4 children;
+    uint4 unused;
+} Node;
+
+#define CHECK_SIZE(type) typedef char type##_layout_matches[sizeof(type) == SIZE_##type ? 1 : -1]
+
+CHECK_SIZE(Camera);
+CHECK_SIZE(Texture);
+CHECK_SIZE(Material);
+CHECK_SIZE(Medium);
+CHECK_SIZE(Facet);
+CHECK_SIZE(Attributes);
+CHECK_SIZE(Shape);
+CHECK_SIZE(Light);
+CHECK_SIZE(AliasEntry);
+CHECK_SIZE(ImageInfo);
+CHECK_SIZE(NoiseTable);
+CHECK_SIZE(Node);
+
+typedef struct
+{
+    const __global Node* nodes;
+    const __global Facet* facets;
+    const __global uint* order;
+    const __global Attributes* attributes;
+    const __global Shape* shapes;
+    const __global Material* materials;
+    const __global Texture* textures;
+    const __global Medium* media;
+    const __global Light* lights;
+    const __global AliasEntry* light_choice;
+    const __global AliasEntry* environment_choice;
+    const __global Packed* environment;
+    const __global ImageInfo* images;
+    const __global uchar4* texels;
+    const __global NoiseTable* noise;
+#ifdef STACK_SIZE
+    __local uint* stack;
+#endif
+} Scene;
+
+typedef struct
+{
+    float3 origin;
+    float3 direction;
+} Ray;
+
+typedef struct
+{
+    float distance;
+    float u, v;
+    uint primitive;
+    bool is_shape;
+} Hit;
+
+typedef struct
+{
+    float3 tangent, bitangent, normal;
+} Basis;
+
+typedef struct
+{
+    float3 point;
+    float3 outward;
+    Basis shading;
+    float2 uv;
+    uint material;
+    int medium;
+    int light;
+    float reach;
+    bool is_front;
+} Surface;
+
+typedef struct
+{
+    uint seed;
+    uint reversed_sample;
+    uint dimension;
+} Sampler;
+
+#define UNPACK(value) ((float3)((value).x, (value).y, (value).z))
