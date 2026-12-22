@@ -1,0 +1,128 @@
+# Scene reference
+
+Scenes are [libconfig](https://hyperrealm.github.io/libconfig/libconfig_manual.html#Configuration-Files) files. Colors and positions are written `[x, y, z]`, and angles are in degrees. The Y axis points up. File paths are looked up in the folder of the scene file, then in each parent folder.
+
+An unknown setting is an error that names the file and the line.
+
+## Sections
+
+| Section | Content |
+| --- | --- |
+| `include` | List of scene files to load first |
+| `image` | Size, sampling and colors of the image |
+| `camera` | Point of view |
+| `environment` | Light that comes from around the scene |
+| `materials` | Materials that objects can share by name |
+| `objects` | List of objects |
+
+A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. Its objects are added to theirs.
+
+## Image
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `width`, `height` | 800 | Size in pixels |
+| `samples` | 256 | Paths traced per pixel |
+| `depth` | 50 | Most bounces in a path |
+| `noiseThreshold` | 0 | Stops sampling an area once its noise is below this level, such as 0.05. 0 samples every pixel equally |
+| `denoise` | false | Smooths the remaining noise |
+| `exposure` | 1 | Brightness factor |
+| `toneMapping` | `"clip"` | `"clip"` cuts bright colors, `"aces"` compresses them like film |
+
+## Camera
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `position` | `[0, 0, 1]` | Where the camera is |
+| `target` | `[0, 0, 0]` | What it looks at |
+| `up` | `[0, 1, 0]` | Direction of the top of the image |
+| `fieldOfView` | 40 | Vertical angle |
+| `aperture` | 0 | Diameter of the lens. Larger values blur what is out of focus |
+| `focusDistance` | Distance to the target | Distance that stays sharp |
+
+## Environment
+
+| Setting | Meaning |
+| --- | --- |
+| `color` | Color of the light. Black when nothing is set |
+| `image` | Path of an equirectangular HDR image, multiplied by `color` |
+| `rotation` | Turns the image around the Y axis |
+
+## Materials
+
+A material is a group with a `type`. An object either contains one or names one from `materials`.
+
+| Type | Result | Own settings |
+| --- | --- | --- |
+| `diffuse` | Matte surface | |
+| `metal` | Reflective surface | `roughness` |
+| `glass` | Refracts and reflects | `refractiveIndex` |
+| `plastic` | Matte surface under a glossy coat | `roughness`, `refractiveIndex` |
+| `light` | Emits light from its front side | `intensity` |
+
+`roughness` goes from 0, a mirror, to 1. It is 0 by default. `refractiveIndex` is 1.5 and `intensity` is 1.
+
+Every type also takes a `color` and a `normalMap`, the path of an image.
+
+## Textures
+
+`color` takes a plain color or one of these groups.
+
+| Type | Settings |
+| --- | --- |
+| `image` | `path` |
+| `checker` | `size` of a cell, `even` and `odd`, which are colors or textures |
+| `noise`, `turbulence`, `marble` | `frequency` |
+
+`image`, `noise`, `turbulence` and `marble` also take a `color` that multiplies the texture.
+
+```cfg
+materials = {
+    floor = {
+        type = "plastic";
+        roughness = 0.3;
+        color = { type = "checker"; size = 0.5; even = [0.1, 0.1, 0.1]; odd = [0.9, 0.9, 0.9]; };
+    };
+};
+```
+
+## Objects
+
+| Type | Settings |
+| --- | --- |
+| `sphere` | `center`, `radius` |
+| `box` | `from` and `to`, two opposite corners |
+| `quad` | `corner` and its two sides, `u` and `v` |
+| `triangle` | `a`, `b`, `c` |
+| `cylinder`, `cone` | `center` of the base, `radius`, `height` |
+| `torus` | `center`, `radius`, `tubeRadius` |
+| `infiniteCylinder` | `center`, `radius` |
+| `infiniteCone` | `center`, the tip |
+| `mesh` | `path` of an OBJ file, `smooth` to round its shading |
+
+Cylinders and cones stand along the Y axis, and a torus faces the Z axis. The front of a quad or a triangle is the side from which `u` turns to `v`, or `a`, `b`, `c` turn, counterclockwise.
+
+### Transforms
+
+`transforms` is a list applied in order.
+
+| Step | Effect |
+| --- | --- |
+| `{ translate = [x, y, z]; }` | Moves |
+| `{ rotate = 45.0; axis = "y"; }` | Turns around an axis, `"x"`, `"y"`, `"z"` or a vector |
+| `{ scale = 2.0; }` | Resizes, by a number or `[x, y, z]` |
+| `{ shear = [0.5, 0.0, 0.0]; axis = "y"; }` | Slides the object along `shear` as it goes up the axis |
+
+Rotations, scales and shears keep the center of the object in place, or the origin for a mesh. `pivot` sets another fixed point.
+
+### Fog and smoke
+
+`medium` fills an object with fog. The object keeps its surface when it also has a material.
+
+```cfg
+objects = (
+    { type = "sphere"; center = [0.0, 1.0, 0.0]; radius = 1.0; medium = { density = 0.8; color = [0.9, 0.9, 0.9]; }; }
+);
+```
+
+A higher `density` is thicker. A scene can have 32 of them.

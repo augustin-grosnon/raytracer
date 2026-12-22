@@ -19,30 +19,23 @@ const svg = (tag, attributes = {}) => {
 const MATERIALS = {
   diffuse: "Diffuse surface",
   glass: "Glass",
-  light: "Light",
   metal: "Metal",
-  volume: "Volume",
-  other: "Surface",
-  "": "Nothing",
+  plastic: "Plastic",
 };
+const TITLES = { light: "Light", escape: "Nothing", volume: "Volume" };
 const EVENTS = {
-  mixture: "Picks a new direction, either toward the light or around the surface normal",
+  scatter: "Adds the light that reaches this point directly, then picks a new direction",
   specular: "Reflects or refracts in one exact direction",
-  emit: "Emits light and ends the path",
-  miss: "Leaves the scene",
-  depth: "Reaches the bounce limit",
+  volume: "Adds the light that reaches this point directly, then leaves in any direction",
+  light: "Adds the light's color and ends the path",
+  escape: "Adds the environment's color and ends the path",
 };
-const LINES = {
-  depth: ["depth <= 0", "return Color(0, 0, 0)"],
-  miss: ["world.hit", "return _background"],
-  emit: ["world.hit", "emitted(", "!rec._mat->scatter", "return colorFromEmission;"],
-  specular: ["world.hit", "emitted(", "_skipPdf)", "return srec._attenuation"],
-  mixture: ["world.hit", "emitted(", "lightPtr", "MixturePdf p", "p.generate()", "p.value", "scatteringPdf(r", "sampleColor =", "colorFromScatter =", "return colorFromEmission + colorFromScatter"],
-};
+const ENDS = ["light", "escape"];
+const titleOf = (step) => TITLES[step.event] || MATERIALS[step.material];
 
 const state = { pixel: 0, path: 0, step: 0 };
 const pathOf = () => T.pixels[state.pixel][state.path];
-const bouncesOf = () => pathOf().bounces;
+const stepsOf = () => pathOf().steps;
 
 const number = (value) => {
   const rounded = Math.abs(value) >= 10 ? value.toFixed(1) : Math.abs(value) >= 0.01 || value === 0 ? value.toFixed(3) : value.toExponential(1);
@@ -87,26 +80,20 @@ function pick(index) {
   render();
 }
 
-function point(bounce) {
-  return [bounce.x * 1000, bounce.y * 1000];
-}
-
 function renderOverlay() {
   const host = $("overlay");
   host.replaceChildren();
-  const bounces = bouncesOf();
-  const drawn = bounces.map((bounce, index) => ({ bounce, index })).filter(({ bounce }) => bounce.x >= 0 || bounce.b === "miss");
+  const steps = stepsOf();
+  const drawn = steps.flatMap((step, index) => (step.at ? [{ step, index, x: step.at[0] * 1000, y: step.at[1] * 1000 }] : []));
   for (let k = 1; k < drawn.length; k++) {
-    const [x1, y1] = point(drawn[k - 1].bounce);
-    const [x2, y2] = point(drawn[k].bounce);
-    const reached = drawn[k].index <= state.step;
-    host.append(svg("line", { x1, y1, x2, y2, class: `ray${reached ? " on" : ""}`, "stroke-dasharray": drawn[k].bounce.b === "miss" ? "8 6" : "none" }));
+    const [from, to] = [drawn[k - 1], drawn[k]];
+    const reached = to.index <= state.step;
+    host.append(svg("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: `ray${reached ? " on" : ""}`, "stroke-dasharray": to.step.event === "escape" ? "8 6" : "none" }));
   }
-  for (const { bounce, index } of drawn) {
-    if (bounce.b === "miss") {
+  for (const { step, index, x, y } of drawn) {
+    if (step.event === "escape") {
       continue;
     }
-    const [x, y] = point(bounce);
     const current = index === state.step;
     host.append(svg("circle", { cx: x, cy: y, r: current ? 16 : 12, class: `hit${index <= state.step ? " on" : ""}${current ? " current" : ""}` }));
     const label = svg("text", { x, y: y + 5, class: "num" });
@@ -115,7 +102,9 @@ function renderOverlay() {
   }
 }
 
-function renderBounces() {
+const figure = (label, rgb) => make("span", {}, `${label} `, swatch(rgb), ` ${color(rgb)}`);
+
+function renderSteps() {
   const row = Math.floor(state.pixel / T.grid);
   const column = state.pixel % T.grid;
   $("pixel").textContent = `row ${row + 1}, column ${column + 1}`;
@@ -134,16 +123,8 @@ function renderBounces() {
     ),
   );
   $("bounces").replaceChildren(
-    ...bouncesOf().map((bounce, index) => {
-      const values = [];
-      if (bounce.b === "mixture" || bounce.b === "specular") {
-        values.push(make("span", {}, "Keeps ", swatch(bounce.a), ` ${color(bounce.a)}`));
-      }
-      if (bounce.b === "emit") {
-        values.push(make("span", {}, "Emits ", swatch(bounce.e), ` ${color(bounce.e)}`));
-      }
-      values.push(make("span", {}, "Returns ", swatch(bounce.r), ` ${color(bounce.r)}`));
-      return make(
+    ...stepsOf().map((step, index) =>
+      make(
         "li",
         {
           tabIndex: 0,
@@ -152,51 +133,45 @@ function renderBounces() {
           onkeydown: (event) => (event.key === "Enter" || event.key === " ") && (event.preventDefault(), go(index)),
         },
         make("span", { className: "i", textContent: String(index + 1) }),
-        make("span", { className: "what" }, make("b", { textContent: MATERIALS[bounce.m] || bounce.m }), make("span", { textContent: EVENTS[bounce.b] })),
-        make("span", { className: "values" }, ...values),
-      );
-    }),
+        make("span", { className: "what" }, make("b", { textContent: titleOf(step) }), make("span", { textContent: EVENTS[step.event] })),
+        make("span", { className: "values" }, figure("Path keeps", step.carried), step.event === "specular" ? null : figure("Adds", step.added)),
+      ),
+    ),
   );
 }
 
 function go(step) {
-  state.step = Math.max(0, Math.min(bouncesOf().length - 1, step));
+  state.step = Math.max(0, Math.min(stepsOf().length - 1, step));
   render();
 }
 
 function renderStep() {
-  const bounces = bouncesOf();
-  const bounce = bounces[state.step];
-  $("step").textContent = `Bounce ${state.step + 1} of ${bounces.length}`;
+  const steps = stepsOf();
+  const step = steps[state.step];
+  $("step").textContent = `Step ${state.step + 1} of ${steps.length}`;
   $("back").disabled = state.step === 0;
-  $("next").disabled = state.step === bounces.length - 1;
+  $("next").disabled = state.step === steps.length - 1;
 
-  const marks = LINES[bounce.b] || [];
   $("code").replaceChildren(
-    ...D.code.map((text, index) =>
-      make("span", { className: `ln${marks.some((mark) => text.includes(mark)) ? " on" : ""}` }, make("span", { className: "n", textContent: String(D.codeLine + index) }), text + "\n"),
+    ...D.code[step.event].map((block) =>
+      make(
+        "span",
+        { className: "block" },
+        ...block.text.map((text, index) => make("span", { className: "ln" }, make("span", { className: "n", textContent: String(block.line + index) }), text + "\n")),
+      ),
     ),
   );
 
-  const incoming = bounces[state.step + 1] ? bounces[state.step + 1].r : null;
-  const formula = $("formula");
-  if (bounce.b === "mixture" && incoming) {
-    formula.textContent = `Returns emission + attenuation x scattering pdf x incoming / pdf = ${color(bounce.e)} + ${color(bounce.a)} x ${number(bounce.s)} x ${color(incoming)} / ${number(bounce.p)} = ${color(bounce.r)}`;
-  } else if (bounce.b === "specular" && incoming) {
-    formula.textContent = `Returns attenuation x incoming = ${color(bounce.a)} x ${color(incoming)} = ${color(bounce.r)}`;
-  } else if (bounce.b === "emit") {
-    formula.textContent = `Returns its emission, ${color(bounce.e)}, to the bounce before it.`;
-  } else if (bounce.b === "miss") {
-    formula.textContent = `Returns the background, ${color(bounce.r)}.`;
-  } else {
-    formula.textContent = "Returns black.";
-  }
+  const sum = steps.slice(0, state.step + 1).reduce((total, { added }) => total.map((value, k) => value + added[k]), [0, 0, 0]);
+  const isLast = state.step === steps.length - 1;
+  const stopped = isLast && !ENDS.includes(step.event) ? " The path stops here." : "";
+  $("formula").replaceChildren(`${isLast ? "Color of this path" : "Color so far"} `, swatch(sum), ` ${color(sum)}.${stopped}`);
 }
 
 function render() {
   [...$("cells").children].forEach((cell, index) => cell.classList.toggle("on", index === state.pixel));
   renderOverlay();
-  renderBounces();
+  renderSteps();
   renderStep();
 }
 
@@ -296,9 +271,9 @@ const COMPARES = [
   },
   {
     title: "Denoiser",
-    answer: "bonus/denoiser removes most of the remaining noise from a 1000-sample render.",
-    left: ["phong-raw", "1000 samples per pixel"],
-    right: ["phong", "Then bonus/denoiser"],
+    answer: "The denoiser removes leftover noise and keeps the edges sharp.",
+    left: ["noisy", `${D.denoiserSamples} samples per pixel`],
+    right: ["denoised", "Same samples with --denoise"],
   },
 ];
 
@@ -346,8 +321,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 const start = T.pixels.findIndex((paths) => {
-  const kinds = paths[0].bounces.map((bounce) => bounce.b);
-  return kinds[0] === "specular" && kinds.includes("mixture") && kinds[kinds.length - 1] === "emit";
+  const events = paths[0].steps.map((step) => step.event);
+  return events[0] === "specular" && events.includes("scatter") && events.length > 3 && events.length < 7;
 });
 state.pixel = Math.max(0, start);
 renderCells();
@@ -355,6 +330,6 @@ render();
 renderGallery();
 renderCompares();
 $("trace-note").textContent =
-  `Paths from docs/trace.cpp, which calls the project's own hit, scatter and sampling code on ${D.scene}. ` +
-  `It traces ${T.pixels[0].length} random paths through the center of each of ${T.grid}x${T.grid} pixels. The render behind them averages ${T.samples} paths for each of its ${T.width}x${Math.round(T.width / T.aspect)} pixels.`;
-$("made").textContent = `Paths and code generated by docs/generate.py on commit ${D.made.commit}, ${D.made.date}.`;
+  `Traced by the renderer itself on ${D.scene}, through docs/trace.cpp. These are the first ${T.pixels[0].length} paths of ${T.grid}x${T.grid} pixels spread over the image. ` +
+  `The render behind them averages up to ${T.samples} paths for each of its pixels.`;
+$("made").textContent = `Paths, code and the two noise renders generated by docs/generate.py on commit ${D.made.commit}, ${D.made.date}.`;

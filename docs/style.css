@@ -93,10 +93,10 @@ button[aria-checked="true"] { background: var(--lamp); border-color: var(--lamp)
 .stepper { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 
 .code { margin: 0; padding: 10px 0; font-size: 12px; line-height: 18px; overflow-x: auto; }
-.code .ln { display: block; padding: 0 14px 0 0; color: var(--muted); white-space: pre; }
-.code .ln.on { color: var(--ink); background: var(--raised); }
-.code .n { display: inline-block; width: 4.5ch; margin-right: 1.5ch; text-align: right; color: var(--line); user-select: none; }
-.code .ln.on .n { color: var(--lamp); }
+.code .ln { display: block; padding: 0 14px 0 6ch; text-indent: -6ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .block { display: block; }
+.code .block + .block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.code .n { display: inline-block; width: 4.5ch; margin-right: 1.5ch; text-align: right; color: var(--muted); user-select: none; }
 .formula { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 
 .group { margin-bottom: 28px; }
@@ -142,6 +142,5 @@ footer { padding: 40px 24px 48px; color: var(--muted); font-size: 14px; }
   h2 { font-size: 24px; }
   .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .code { font-size: 11px; }
-  .code .ln { white-space: pre-wrap; padding-left: calc(6ch); text-indent: -6ch; }
   .viewer-bar span { order: -1; flex-basis: 100%; }
 }

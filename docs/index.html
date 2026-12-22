@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Raytracer - a path tracer in C++20</title>
+<title>Raytracer - a path tracer in C++23</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="wrap top">
   <h1>Raytracer</h1>
-  <p>A path tracer in C++20 that renders scenes described in libconfig files. Second-year Epitech project, built by a team of 4 in 2024.</p>
+  <p>A path tracer in C++23 that renders scenes described in libconfig files. Second-year Epitech project built by a team of 4 in 2024, then rewritten for the CPU's vector units and the GPU.</p>
   <nav>
     <a href="#path">One path</a>
     <a href="#gallery">Renders</a>
@@ -22,11 +22,11 @@
 <main class="wrap">
   <section id="path">
     <h2>One path through the scene</h2>
-    <p class="lede">Each pixel averages many random light paths. A path follows a ray from the camera, bounces on each surface it hits and stops at a light or when it leaves the scene. Pick a pixel to follow one of its paths.</p>
+    <p class="lede">Each pixel averages many random light paths. A path follows a ray from the camera, bounces on each surface it hits and collects light on the way. Pick a pixel to follow one of its paths.</p>
     <div class="tracer">
       <figure class="stage">
         <div class="frame" data-frame>
-          <img src="renders/refraction.jpg" alt="Two glass spheres in a Cornell box" width="800" height="800">
+          <img src="renders/path.jpg" alt="Two glass spheres in a Cornell box" width="800" height="800">
           <svg data-overlay viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
           <div class="cells" data-cells role="grid" aria-label="Pixels to trace"></div>
         </div>
@@ -53,7 +53,7 @@
   <section id="gallery">
     <h2>Renders</h2>
     <div data-gallery></div>
-    <p class="note">Rendered by the team in 2024 from the scenes in <code>scenes/</code>, most at 1000x1000 with 1000 samples per pixel.</p>
+    <p class="note">Rendered by the team in 2024 with the first version, most at 1000x1000 with 1000 samples per pixel. The same scenes are in <code>scenes/</code>.</p>
   </section>
 
   <section id="compare">
@@ -69,7 +69,8 @@
       <li><a href="https://raytracing.github.io/books/RayTracingTheNextWeek.html">Ray Tracing: The Next Week</a> for the bounding volume hierarchy, textures, Perlin noise, quads, lights and volumes</li>
       <li><a href="https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html">Ray Tracing: The Rest of Your Life</a> for importance sampling with probability density functions</li>
     </ul>
-    <p>The team added the other primitives, matrix transformations, OBJ files, normal mapping, Phong reflection, scene files and subscenes, adaptive supersampling, multithreading, filter plugins, the SFML preview and the denoiser.</p>
+    <p>The team added the other primitives, matrix transformations, OBJ files, normal mapping, Phong reflection, scene files that include others, adaptive supersampling, multithreading, filter plugins, a preview window and a denoiser.</p>
+    <p>The rewrite replaced that code with a new renderer that shares its scenes.</p>
     <p>Team: Augustin Grosnon, Leaf Guittré, Noé Tritsch and Fady Assem.</p>
   </section>
 </main>
