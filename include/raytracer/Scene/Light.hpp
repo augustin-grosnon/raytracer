@@ -3,6 +3,7 @@
 
 #include "raytracer/Math/Vec3.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace raytracer
@@ -15,6 +16,9 @@ enum class LightKind : std::uint32_t
     Environment
 };
 
+// * more lights than this are chosen by their power, without their distance.
+inline constexpr auto mostWeighedLights = std::size_t{16};
+
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Light
 {
@@ -24,6 +28,8 @@ struct Light
     float area = 0;
     Vec3 center;
     float radius = 0;
+    Vec3 normal;
+    float power = 0;
 };
 
 } // namespace raytracer

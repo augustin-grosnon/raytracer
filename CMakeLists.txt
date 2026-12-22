@@ -65,6 +65,7 @@ add_library(
     src/Accel/BinaryBvh.cpp
     src/Cpu/Bsdf.cpp
     src/Cpu/CpuDevice.cpp
+    src/Cpu/LightChoice.cpp
     src/Cpu/LightSampling.cpp
     src/Cpu/PathTracer.cpp
     src/Cpu/Surface.cpp

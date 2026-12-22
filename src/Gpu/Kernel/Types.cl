@@ -3,6 +3,7 @@
 #define UNIFORM_DENSITY (1 / (4 * PI))
 #define ROULETTE_PATIENCE 3
 #define SMOOTHEST_ALPHA 1e-3f
+#define SMALLEST_LIGHT_COSINE 0.1f
 #define SPHERE_LIGHT_MARGIN 1e-3f
 #define TILE_SIZE 16
 
@@ -96,6 +97,8 @@ typedef struct
     float area;
     Packed center;
     float radius;
+    Packed normal;
+    float power;
 } Light;
 
 typedef struct

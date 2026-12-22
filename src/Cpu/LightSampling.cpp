@@ -1,5 +1,6 @@
 #include "raytracer/Cpu/LightSampling.hpp"
 
+#include "raytracer/Cpu/LightChoice.hpp"
 #include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Cpu/Textures.hpp"
 #include "raytracer/Image/Image.hpp"
@@ -40,7 +41,11 @@ auto capHeight(
 }
 
 auto sampleFacet(
-    const PreparedScene& prepared, const Light& light, const Vec3& from, const Vec2& random
+    const PreparedScene& prepared,
+    const Light& light,
+    float probability,
+    const Vec3& from,
+    const Vec2& random
 ) -> std::optional<LightSample>
 {
     const auto& facet = prepared.scene.facets[light.primitive];
@@ -78,12 +83,16 @@ auto sampleFacet(
         .direction = direction,
         .distance = distance,
         .radiance = textureColor(prepared.scene, material.texture, uv, point) * material.intensity,
-        .density = light.probability * distanceSquared / (cosine * light.area),
+        .density = probability * distanceSquared / (cosine * light.area),
     };
 }
 
 auto sampleSphere(
-    const PreparedScene& prepared, const Light& light, const Vec3& from, const Vec2& random
+    const PreparedScene& prepared,
+    const Light& light,
+    float probability,
+    const Vec3& from,
+    const Vec2& random
 ) -> std::optional<LightSample>
 {
     const auto toCenter = light.center - from;
@@ -109,19 +118,20 @@ auto sampleSphere(
 
     const auto& shape = prepared.scene.shapes[light.primitive];
     const auto& material = prepared.scene.materials[shape.material];
-    const auto located = shapePointAt(shape, from + (direction * reach));
+    const auto located =
+        shapePointAt(shape, from + (direction * reach), !prepared.scene.images.empty());
 
     return LightSample{
         .direction = direction,
         .distance = std::max(0.0F, reach - (light.radius * sphereMargin)),
         .radiance = textureColor(prepared.scene, material.texture, located.uv, located.position) *
                     material.intensity,
-        .density = light.probability / (2 * pi * cap),
+        .density = probability / (2 * pi * cap),
     };
 }
 
 auto sampleEnvironment(
-    const PreparedScene& prepared, const Image<Vec3>& image, const Light& light, Sampler& sampler
+    const PreparedScene& prepared, const Image<Vec3>& image, float probability, Sampler& sampler
 ) -> LightSample
 {
     const auto& environment = prepared.scene.environment;
@@ -144,7 +154,7 @@ auto sampleEnvironment(
         .direction = direction,
         .distance = infinity,
         .radiance = environment.color * image.pixels[texel],
-        .density = light.probability * prepared.environmentTexels.probability(texel) *
+        .density = probability * prepared.environmentTexels.probability(texel) *
                    static_cast<float>(size.area()) / (2 * pi * pi * std::max(sine, 1e-6F)),
     };
 }
@@ -155,27 +165,28 @@ auto sampleLight(
     const PreparedScene& prepared, const Vec3& from, Sampler& sampler
 ) -> std::optional<LightSample>
 {
-    if (prepared.lights.empty())
+    const auto choice = chooseLight(prepared, from, sampler);
+
+    if (!choice)
     {
         return std::nullopt;
     }
 
-    const auto choice =
-        prepared.lights.size() == 1 ? 0 : prepared.lightChoice.pick(sampler.next1D());
-    const auto& light = prepared.lights[choice];
+    const auto [index, probability] = *choice;
+    const auto& light = prepared.lights[index];
 
     switch (light.kind)
     {
     case LightKind::Facet:
-        return sampleFacet(prepared, light, from, sampler.next2D());
+        return sampleFacet(prepared, light, probability, from, sampler.next2D());
 
     case LightKind::Sphere:
-        return sampleSphere(prepared, light, from, sampler.next2D());
+        return sampleSphere(prepared, light, probability, from, sampler.next2D());
 
     case LightKind::Environment:
         if (const auto& image = prepared.scene.environment.image)
         {
-            return sampleEnvironment(prepared, *image, light, sampler);
+            return sampleEnvironment(prepared, *image, probability, sampler);
         }
     }
 
@@ -191,24 +202,26 @@ auto lightDensity(
         return 0;
     }
 
-    const auto& light = prepared.lights[static_cast<std::size_t>(surface.light)];
+    const auto index = static_cast<std::size_t>(surface.light);
+    const auto& light = prepared.lights[index];
+    const auto probability = lightProbability(prepared, index, from);
 
     if (light.kind == LightKind::Sphere)
     {
         const auto toCenter = light.center - from;
         const auto sineSquared = light.radius * light.radius / dot(toCenter, toCenter);
 
-        return sineSquared < 1 ? light.probability / (2 * pi * capHeight(sineSquared)) : 0;
+        return sineSquared < 1 ? probability / (2 * pi * capHeight(sineSquared)) : 0;
     }
 
     const auto toLight = surface.point - from;
     const auto cosine = std::abs(dot(direction, surface.outward));
 
-    return light.probability * dot(toLight, toLight) / (std::max(cosine, 1e-6F) * light.area);
+    return probability * dot(toLight, toLight) / (std::max(cosine, 1e-6F) * light.area);
 }
 
 auto environmentDensity(
-    const PreparedScene& prepared, const Vec3& direction
+    const PreparedScene& prepared, const Vec3& from, const Vec3& direction
 ) -> float
 {
     const auto& environment = prepared.scene.environment;
@@ -220,7 +233,7 @@ auto environmentDensity(
 
     const auto sine = std::sqrt(std::max(0.0F, 1 - (direction.y * direction.y)));
 
-    return prepared.lights.back().probability *
+    return lightProbability(prepared, prepared.lights.size() - 1, from) *
            prepared.environmentTexels.probability(
                environmentTexel(environment.image->size, environment.rotation, direction)
            ) *

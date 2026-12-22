@@ -71,7 +71,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         if (isinf(hit.distance))
         {
             float density;
-            const float3 color = environment_light(scene, direction, &density);
+            const float3 color = environment_light(scene, path->ray.origin, direction, &density);
             const float weight = path->is_exact ? 1 : balance(path->density, density);
             describe(path, min(color, 1.0f), (float3)(0));
             path->radiance += path->throughput * color * weight;

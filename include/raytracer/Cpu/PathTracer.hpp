@@ -110,7 +110,9 @@ public:
             {
                 const auto color = environmentColor(scene_.environment, ray.direction);
                 const auto weight =
-                    density ? balance(*density, environmentDensity(prepared_, ray.direction))
+                    density ? balance(
+                                  *density, environmentDensity(prepared_, ray.origin, ray.direction)
+                              )
                             : 1.0F;
                 describe(minimum(color, Vec3{1}), {});
                 result.radiance += throughput * color * weight;

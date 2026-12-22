@@ -4,6 +4,7 @@
 #include "raytracer/Math/AliasTable.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
 #include "raytracer/Scene/Material.hpp"
@@ -115,12 +116,25 @@ auto PreparedScene::from(
             continue;
         }
 
-        const auto area = source.facets[index].area();
+        const auto& facet = source.facets[index];
+        const auto area = facet.area();
+
+        if (!(area > 0))
+        {
+            continue;
+        }
+
+        const auto toCenter = facet.kind == FacetKind::Quad ? 1.0F / 2 : 1.0F / 3;
         attributes.light = static_cast<std::int32_t>(lights.size());
         powers.push_back(powerOf(material, area));
-        lights.push_back(
-            {.kind = LightKind::Facet, .primitive = static_cast<std::uint32_t>(index), .area = area}
-        );
+        lights.push_back({
+            .kind = LightKind::Facet,
+            .primitive = static_cast<std::uint32_t>(index),
+            .area = area,
+            .center = facet.origin + ((facet.edge1 + facet.edge2) * toCenter),
+            .normal = normalize(cross(facet.edge1, facet.edge2)),
+            .power = powers.back(),
+        });
     }
 
     for (auto index = std::size_t{0}; index < source.shapes.size(); ++index)
@@ -144,6 +158,7 @@ auto PreparedScene::from(
             .area = area,
             .center = shape.toWorld.translation,
             .radius = radius,
+            .power = powers.back() / 4,
         });
     }
 

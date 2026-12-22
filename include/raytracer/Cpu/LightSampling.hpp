@@ -26,8 +26,8 @@ struct LightSample
     const PreparedScene& prepared, const Vec3& from, const Vec3& direction, const Surface& surface
 ) -> float;
 
-[[nodiscard]] auto environmentDensity(const PreparedScene& prepared, const Vec3& direction)
-    -> float;
+[[nodiscard]] auto
+environmentDensity(const PreparedScene& prepared, const Vec3& from, const Vec3& direction) -> float;
 
 } // namespace raytracer
 

@@ -202,6 +202,9 @@ auto GpuScene::buildOptions(
     define("DEPTH", scene.settings.depth);
     define("FACET_COUNT", scene.facets.size());
     define("LIGHT_COUNT", prepared.lights.size());
+    defineIf(
+        "WEIGHS_LIGHTS", prepared.lights.size() > 1 && prepared.lights.size() <= mostWeighedLights
+    );
     options += std::format(
         " -DENVIRONMENT_COLOR={:.9e}f,{:.9e}f,{:.9e}f",
         environment.color.x,

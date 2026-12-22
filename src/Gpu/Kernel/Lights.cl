@@ -15,6 +15,57 @@ static float balance(float density, float other)
     return 1 / (1 + square(other / density));
 }
 
+#ifdef WEIGHS_LIGHTS
+static float light_weight(const __global Light* light, float3 from)
+{
+    const float3 to_light = UNPACK(light->center) - from;
+    const float distance_squared = dot(to_light, to_light);
+
+    if (light->kind == SPHERE_LIGHT)
+    {
+        return light->power / max(distance_squared, square(light->radius));
+    }
+
+    const float height = -dot(to_light, UNPACK(light->normal));
+
+    if (light->kind == ENVIRONMENT_LIGHT || height <= 0)
+    {
+        return 0;
+    }
+
+    const float cosine = max(height / sqrt(distance_squared), SMALLEST_LIGHT_COSINE);
+    return light->power * cosine / max(distance_squared, light->area);
+}
+
+static float weigh_lights(const Scene* scene, float3 from, float* weights)
+{
+    float total = 0;
+
+    for (uint index = 0; index < LIGHT_COUNT; ++index)
+    {
+        weights[index] = light_weight(&scene->lights[index], from);
+        total += weights[index];
+    }
+
+#ifdef HAS_ENVIRONMENT_IMAGE
+    weights[LIGHT_COUNT - 1] = total > 0 ? total : 1;
+    total += weights[LIGHT_COUNT - 1];
+#endif
+    return total;
+}
+#endif
+
+static float light_probability(const Scene* scene, uint index, float3 from)
+{
+#ifdef WEIGHS_LIGHTS
+    float weights[LIGHT_COUNT];
+    const float total = weigh_lights(scene, from, weights);
+    return total > 0 ? weights[index] / total : 0;
+#else
+    return scene->lights[index].probability;
+#endif
+}
+
 #ifdef HAS_ENVIRONMENT_IMAGE
 static uint environment_texel(float3 direction)
 {
@@ -29,19 +80,21 @@ static uint environment_texel(float3 direction)
 
 static float environment_scale(const Scene* scene, uint texel, float sine)
 {
-    return scene->lights[LIGHT_COUNT - 1].probability *
-           scene->environment_choice[texel].probability *
+    return scene->environment_choice[texel].probability *
            ((float)ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT) / (2 * PI * PI * max(sine, 1e-6f));
 }
 #endif
 
-static float3 environment_light(const Scene* scene, float3 direction, float* density)
+static float3 environment_light(
+    const Scene* scene, float3 from, float3 direction, float* density
+)
 {
     const float3 color = (float3)(ENVIRONMENT_COLOR);
 #ifdef HAS_ENVIRONMENT_IMAGE
     const uint texel = environment_texel(direction);
     const float sine = sqrt(max(0.0f, 1 - direction.y * direction.y));
-    *density = environment_scale(scene, texel, sine);
+    *density = light_probability(scene, LIGHT_COUNT - 1, from) *
+               environment_scale(scene, texel, sine);
     return color * UNPACK(scene->environment[texel]);
 #else
     *density = 0;
@@ -55,8 +108,32 @@ static bool sample_light(
     float3* radiance, float* density
 )
 {
+#ifdef WEIGHS_LIGHTS
+    float weights[LIGHT_COUNT];
+    const float total = weigh_lights(scene, from, weights);
+    float left = next_1d(sampler) * total;
+    uint choice = LIGHT_COUNT;
+
+    for (uint index = 0; index < LIGHT_COUNT && left >= 0; ++index)
+    {
+        if (weights[index] > 0)
+        {
+            choice = index;
+            left -= weights[index];
+        }
+    }
+
+    if (choice == LIGHT_COUNT)
+    {
+        return false;
+    }
+
+    const float probability = weights[choice] / total;
+#else
     const uint choice =
         LIGHT_COUNT == 1 ? 0 : pick(scene->light_choice, LIGHT_COUNT, next_1d(sampler));
+    const float probability = scene->lights[choice].probability;
+#endif
     const __global Light* light = &scene->lights[choice];
 
     if (light->kind == FACET_LIGHT)
@@ -98,7 +175,7 @@ static bool sample_light(
                         point
                     ) *
                     material->intensity;
-        *density = light->probability * distance_squared / (cosine * light->area);
+        *density = probability * distance_squared / (cosine * light->area);
         return true;
     }
 
@@ -137,7 +214,7 @@ static bool sample_light(
             (float2)(around_y(in_object), acos(clamp(-in_object.y, -1.0f, 1.0f)) / PI);
 
         *radiance = texture_color(scene, material->texture, uv, point) * material->intensity;
-        *density = light->probability / (2 * PI * cap);
+        *density = probability / (2 * PI * cap);
         return true;
     }
 #endif
@@ -155,7 +232,7 @@ static bool sample_light(
     *direction = (float3)(sine * cos(azimuth), cos(inclination), -sine * sin(azimuth));
     *distance = INFINITY;
     *radiance = (float3)(ENVIRONMENT_COLOR) * UNPACK(scene->environment[texel]);
-    *density = environment_scale(scene, texel, sine);
+    *density = probability * environment_scale(scene, texel, sine);
     return true;
 #else
     return false;
@@ -173,15 +250,16 @@ static float light_density(
     }
 
     const __global Light* light = &scene->lights[surface->light];
+    const float probability = light_probability(scene, surface->light, from);
 
     if (light->kind == SPHERE_LIGHT)
     {
         const float3 to_center = UNPACK(light->center) - from;
         const float sine_squared = square(light->radius) / dot(to_center, to_center);
-        return sine_squared < 1 ? light->probability / (2 * PI * cap_height(sine_squared)) : 0;
+        return sine_squared < 1 ? probability / (2 * PI * cap_height(sine_squared)) : 0;
     }
 
     const float3 to_light = surface->point - from;
     const float cosine = max(fabs(dot(direction, surface->outward)), 1e-6f);
-    return light->probability * dot(to_light, to_light) / (cosine * light->area);
+    return probability * dot(to_light, to_light) / (cosine * light->area);
 }
