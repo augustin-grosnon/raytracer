@@ -140,15 +140,23 @@ auto PreparedScene::from(
     for (auto index = std::size_t{0}; index < source.shapes.size(); ++index)
     {
         auto& shape = source.shapes[index];
-        const auto& material = source.materials[shape.material];
 
-        if (material.kind != MaterialKind::Light || shape.kind != ShapeKind::Sphere ||
-            !isUniformlyScaled(shape))
+        if (shape.kind != ShapeKind::Sphere || !isUniformlyScaled(shape))
         {
             continue;
         }
 
         const auto radius = length(shape.toWorld.x);
+        shape.roundCenter = shape.toWorld.translation;
+        shape.roundRadius = radius;
+
+        const auto& material = source.materials[shape.material];
+
+        if (material.kind != MaterialKind::Light)
+        {
+            continue;
+        }
+
         const auto area = 4 * pi * radius * radius;
         shape.light = static_cast<std::int32_t>(lights.size());
         powers.push_back(powerOf(material, area));

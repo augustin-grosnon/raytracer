@@ -80,6 +80,8 @@ typedef struct
 
 typedef struct
 {
+    Packed round_center;
+    float round_radius;
     Transform to_world;
     Transform to_object;
     uint kind;

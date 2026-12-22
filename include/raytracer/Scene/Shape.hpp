@@ -3,6 +3,7 @@
 
 #include "raytracer/Math/Bounds.hpp"
 #include "raytracer/Math/Transform.hpp"
+#include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Index.hpp"
 
 #include <cstdint>
@@ -20,9 +21,12 @@ enum class ShapeKind : std::uint32_t
     InfiniteCone
 };
 
+// * a sphere that a transform keeps round has a radius, which makes it faster to intersect.
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Shape
 {
+    Vec3 roundCenter;
+    float roundRadius = 0;
     Transform toWorld;
     Transform toObject;
     ShapeKind kind = ShapeKind::Sphere;
@@ -30,6 +34,11 @@ struct Shape
     std::uint32_t material = 0;
     std::int32_t medium = none;
     std::int32_t light = none;
+
+    [[nodiscard]] auto isRound() const -> bool
+    {
+        return roundRadius > 0;
+    }
 
     [[nodiscard]] auto isBounded() const -> bool;
 

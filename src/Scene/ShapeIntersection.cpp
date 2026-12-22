@@ -252,6 +252,15 @@ auto intersectShape(
     const Shape& shape, const Ray& ray, float farthest
 ) -> float
 {
+    if (shape.isRound())
+    {
+        const auto distance = intersectSphere(
+            {.origin = (ray.origin - shape.roundCenter) / shape.roundRadius,
+             .direction = ray.direction / shape.roundRadius}
+        );
+        return distance < farthest ? distance : infinity;
+    }
+
     const Ray local{
         .origin = shape.toObject.point(ray.origin),
         .direction = shape.toObject.vector(ray.direction),
@@ -335,6 +344,12 @@ auto shapePointAt(
     const Shape& shape, const Vec3& worldPosition, bool needsUv
 ) -> ShapePoint
 {
+    if (shape.isRound() && !needsUv)
+    {
+        const auto outward = normalize(worldPosition - shape.roundCenter);
+        return {.position = shape.roundCenter + (outward * shape.roundRadius), .normal = outward};
+    }
+
     auto local = shape.toObject.point(worldPosition);
     const auto radius = std::sqrt((local.x * local.x) + (local.z * local.z));
     Vec3 normal;

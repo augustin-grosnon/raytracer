@@ -156,6 +156,37 @@ TEST_P(
     EXPECT_GT(hits, 50);
 }
 
+TEST(
+    RoundShapeTest, HitsTheSamePointsAsATransformedSphere
+)
+{
+    const auto general = shapeOf(
+        ShapeKind::Sphere, Transform::translate({1, 2, 3}) * Transform::scale({1.5F, 1.5F, 1.5F})
+    );
+    auto round = general;
+    round.roundCenter = {1, 2, 3};
+    round.roundRadius = 1.5F;
+    Random random;
+
+    for (auto index = 0; index < 1000; ++index)
+    {
+        auto ray = random.ray(5);
+        ray.origin += {1, 2, 3};
+        const auto expected = intersectShape(general, ray, infinity);
+        const auto actual = intersectShape(round, ray, infinity);
+        ASSERT_EQ(std::isinf(actual), std::isinf(expected));
+
+        if (!std::isinf(actual))
+        {
+            ASSERT_NEAR(actual, expected, 1e-4F * (1 + expected));
+            const auto point = shapePointAt(round, ray.at(actual), false);
+            const auto reference = shapePointAt(general, ray.at(actual));
+            expectNear(point.position, reference.position, 1e-4F);
+            expectNear(point.normal, reference.normal, 1e-4F);
+        }
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(
     Kinds,
     ShapeKindTest,

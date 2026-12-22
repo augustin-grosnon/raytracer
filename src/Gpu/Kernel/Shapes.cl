@@ -117,6 +117,14 @@ static float intersect_torus(float3 origin, float3 direction, float tube_radius)
 
 static float intersect_shape(const __global Shape* shape, const Ray* ray, float farthest)
 {
+    if (shape->round_radius > 0)
+    {
+        const float scale = 1 / shape->round_radius;
+        const float distance =
+            intersect_sphere((ray->origin - UNPACK(shape->round_center)) * scale, ray->direction * scale);
+        return distance < farthest ? distance : INFINITY;
+    }
+
     const float3 o = transform_point(&shape->to_object, ray->origin);
     const float3 d = transform_vector(&shape->to_object, ray->direction);
     float distance = INFINITY;
@@ -171,6 +179,17 @@ static float3 shape_point(
     const __global Shape* shape, float3 position, float3* outward, float3* along, float2* uv
 )
 {
+#ifndef HAS_IMAGES
+    if (shape->round_radius > 0)
+    {
+        const float3 center = UNPACK(shape->round_center);
+        *outward = normalize(position - center);
+        *along = (float3)(0);
+        *uv = (float2)(0);
+        return center + *outward * shape->round_radius;
+    }
+#endif
+
     float3 in_object = transform_point(&shape->to_object, position);
     const float radius = length(in_object.xz);
     float3 normal = (float3)(0, 1, 0);
