@@ -1,0 +1,65 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "RAYTRACER_BUILD_BENCHMARK": "ON"
+            }
+        },
+        {
+            "name": "testing",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/testing",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -D_GLIBCXX_ASSERTIONS",
+                "RAYTRACER_BUILD_VIEWER": "OFF",
+                "RAYTRACER_BUILD_TESTS": "ON"
+            }
+        },
+        {
+            "name": "lint",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/lint",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "RAYTRACER_BUILD_BENCHMARK": "ON",
+                "RAYTRACER_BUILD_TESTS": "ON",
+                "RAYTRACER_BUILD_WALKTHROUGH": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "release",
+            "configurePreset": "release"
+        },
+        {
+            "name": "testing",
+            "configurePreset": "testing"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "testing",
+            "configurePreset": "testing",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
+            }
+        }
+    ]
+}

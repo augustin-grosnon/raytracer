@@ -1,0 +1,199 @@
+cmake_minimum_required(VERSION 3.28)
+
+project(
+    raytracer
+    VERSION 2.0.0
+    LANGUAGES CXX
+)
+
+option(RAYTRACER_BUILD_GPU "Build the OpenCL device" ON)
+option(RAYTRACER_BUILD_VIEWER "Build the interactive window" ON)
+option(RAYTRACER_BUILD_TESTS "Build the tests" OFF)
+option(RAYTRACER_BUILD_BENCHMARK "Build the benchmark" OFF)
+option(RAYTRACER_BUILD_WALKTHROUGH "Build the program that traces the paths of the docs page" OFF)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+if (MSVC)
+    message(FATAL_ERROR "Use GCC or Clang, the traversal kernels need GNU vector extensions")
+endif()
+
+add_compile_options(
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wconversion
+    -Wshadow
+    -Wno-missing-field-initializers
+    -fno-math-errno
+    -fno-trapping-math
+    $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>
+)
+
+if (CMAKE_BUILD_TYPE STREQUAL "Release")
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+endif()
+
+include(FetchContent)
+
+FetchContent_Declare(
+    stb
+    URL https://github.com/nothings/stb/archive/21866938dc8288aec83f31bb02e655a0d3847cd7.zip
+    URL_HASH SHA256=29989d2654989c2212bbecfe689c36f54a77b383d02fdf647c90ea6c1ebca396
+)
+FetchContent_MakeAvailable(stb)
+
+find_package(PkgConfig REQUIRED)
+find_package(Threads REQUIRED)
+pkg_check_modules(libconfig REQUIRED IMPORTED_TARGET libconfig++)
+
+add_library(
+    raytracer_stb
+    STATIC
+    src/Image/Stb.cpp
+)
+target_include_directories(raytracer_stb SYSTEM PUBLIC ${stb_SOURCE_DIR})
+target_compile_options(raytracer_stb PRIVATE -w)
+set_target_properties(raytracer_stb PROPERTIES CXX_CLANG_TIDY "")
+
+add_library(
+    raytracer_core
+    STATIC
+    src/Accel/BinaryBvh.cpp
+    src/Cpu/Bsdf.cpp
+    src/Cpu/CpuDevice.cpp
+    src/Cpu/LightSampling.cpp
+    src/Cpu/PathTracer.cpp
+    src/Cpu/Surface.cpp
+    src/Cpu/Textures.cpp
+    src/Cpu/Traversal.cpp
+    src/Cpu/TraversalBaseline.cpp
+    src/Image/Display.cpp
+    src/Image/ImageFile.cpp
+    src/Math/AliasTable.cpp
+    src/Math/Transform.cpp
+    src/Render/CameraRays.cpp
+    src/Render/Denoiser.cpp
+    src/Render/DeviceFactory.cpp
+    src/Render/FallbackDevice.cpp
+    src/Render/Film.cpp
+    src/Render/Renderer.cpp
+    src/Scene/Facet.cpp
+    src/Scene/Loading/FileResolver.cpp
+    src/Scene/Loading/MaterialReader.cpp
+    src/Scene/Loading/ObjectReader.cpp
+    src/Scene/Loading/SettingReader.cpp
+    src/Scene/Mesh.cpp
+    src/Scene/Noise.cpp
+    src/Scene/PreparedScene.cpp
+    src/Scene/SceneLoader.cpp
+    src/Scene/Shape.cpp
+    src/Scene/ShapeIntersection.cpp
+)
+target_include_directories(raytracer_core PUBLIC include)
+target_link_libraries(
+    raytracer_core
+    PRIVATE
+        PkgConfig::libconfig
+        raytracer_stb
+    PUBLIC
+        Threads::Threads
+)
+
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    target_sources(
+        raytracer_core
+        PRIVATE
+            src/Cpu/TraversalAvx2.cpp
+            src/Cpu/TraversalAvx512.cpp
+    )
+    set_source_files_properties(
+        src/Cpu/TraversalAvx2.cpp
+        PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma"
+    )
+    set_source_files_properties(
+        src/Cpu/TraversalAvx512.cpp
+        PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mavx512f;-mavx512vl;-mavx512dq"
+    )
+endif()
+
+if (RAYTRACER_BUILD_GPU)
+    find_package(OpenCL REQUIRED)
+
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/Gpu/PathTracer.cl)
+    file(READ src/Gpu/PathTracer.cl PATH_TRACER_SOURCE)
+    string(LENGTH "${PATH_TRACER_SOURCE}" PATH_TRACER_LENGTH)
+    set(PATH_TRACER_PARTS 0)
+    set(PATH_TRACER_LITERALS "")
+
+    foreach (offset RANGE 0 ${PATH_TRACER_LENGTH} 8000)
+        string(SUBSTRING "${PATH_TRACER_SOURCE}" ${offset} 8000 part)
+        string(APPEND PATH_TRACER_LITERALS "    R\"source(${part})source\",\n")
+        math(EXPR PATH_TRACER_PARTS "${PATH_TRACER_PARTS} + 1")
+    endforeach()
+
+    configure_file(
+        include/raytracer/Gpu/PathTracerSource.hpp.in
+        generated/raytracer/Gpu/PathTracerSource.hpp
+        @ONLY
+    )
+
+    target_sources(raytracer_core PRIVATE src/Gpu/GpuDevice.cpp src/Gpu/GpuScene.cpp)
+    target_include_directories(raytracer_core PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+    target_compile_definitions(
+        raytracer_core
+        PUBLIC
+            RAYTRACER_HAS_OPENCL
+        PRIVATE
+            CL_HPP_ENABLE_EXCEPTIONS
+            CL_TARGET_OPENCL_VERSION=120
+            CL_HPP_TARGET_OPENCL_VERSION=120
+            CL_HPP_MINIMUM_OPENCL_VERSION=120
+    )
+    target_link_libraries(raytracer_core PRIVATE OpenCL::OpenCL)
+endif()
+
+add_executable(
+    raytracer
+    src/App/Options.cpp
+    src/App/main.cpp
+)
+target_link_libraries(raytracer PRIVATE raytracer_core)
+
+if (RAYTRACER_BUILD_VIEWER)
+    find_package(GLEW REQUIRED)
+    find_package(glfw3 REQUIRED)
+    find_package(OpenGL REQUIRED)
+
+    target_sources(
+        raytracer
+        PRIVATE
+            src/Viewer/FlyCamera.cpp
+            src/Viewer/Viewer.cpp
+            src/Viewer/Window.cpp
+    )
+    target_compile_definitions(raytracer PRIVATE RAYTRACER_HAS_VIEWER)
+    target_link_libraries(
+        raytracer
+        PRIVATE
+            GLEW::GLEW
+            OpenGL::GL
+            glfw
+    )
+endif()
+
+if (RAYTRACER_BUILD_BENCHMARK)
+    add_subdirectory(benchmarks)
+endif()
+
+if (RAYTRACER_BUILD_WALKTHROUGH)
+    add_subdirectory(docs)
+endif()
+
+if (RAYTRACER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

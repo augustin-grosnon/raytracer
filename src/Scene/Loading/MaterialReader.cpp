@@ -1,0 +1,213 @@
+#include "raytracer/Scene/Loading/MaterialReader.hpp"
+
+#include "raytracer/Image/ImageFile.hpp"
+#include "raytracer/Scene/Loading/FileResolver.hpp"
+#include "raytracer/Scene/Loading/SettingReader.hpp"
+#include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/Texture.hpp"
+
+#include <array>
+#include <cstdint>
+#include <format>
+#include <string_view>
+#include <utility>
+
+namespace raytracer
+{
+
+MaterialReader::MaterialReader(
+    Scene& scene, const FileResolver& files
+)
+    : scene_(scene)
+    , files_(files)
+{
+}
+
+auto MaterialReader::addNamed(
+    const Setting& materials
+) -> void
+{
+    if (!materials.isGroup())
+    {
+        throw SceneError(materials, "expected a group between braces");
+    }
+
+    for (const auto& material : materials)
+    {
+        materials_.insert_or_assign(material.getName(), readMaterial(material));
+    }
+}
+
+auto MaterialReader::readAppearance(
+    const Setting& object
+) -> Appearance
+{
+    Appearance result;
+
+    if (object.exists("medium"))
+    {
+        const auto& group = object["medium"];
+        auto& media = scene_.media;
+        expectKeys(group, {"density", "color", "texture"});
+
+        if (media.size() == Scene::mostMedia)
+        {
+            throw SceneError(
+                group, std::format("a scene can have {} media at most", Scene::mostMedia)
+            );
+        }
+
+        media.push_back(
+            {.density = toPositive(required(group, "density")), .texture = readColor(group)}
+        );
+        result.medium = static_cast<std::int32_t>(media.size() - 1);
+    }
+
+    if (!object.exists("material") && object.exists("medium"))
+    {
+        result.material = addMaterial({.kind = MaterialKind::Boundary});
+        return result;
+    }
+
+    const auto& setting = required(object, "material");
+
+    if (setting.isGroup())
+    {
+        result.material = readMaterial(setting);
+        return result;
+    }
+
+    const auto name = toText(setting);
+    const auto known = materials_.find(name);
+
+    if (known == materials_.end())
+    {
+        throw SceneError(setting, std::format("unknown material \"{}\"", name));
+    }
+
+    result.material = known->second;
+    return result;
+}
+
+auto MaterialReader::addImage(
+    const Setting& setting
+) -> std::uint32_t
+{
+    const auto path = files_.resolve(setting);
+
+    if (const auto known = imagesByPath_.find(path); known != imagesByPath_.end())
+    {
+        return known->second;
+    }
+
+    auto& images = scene_.images;
+    images.push_back(unwrap(setting, loadImage(path)));
+
+    const auto index = static_cast<std::uint32_t>(images.size() - 1);
+    imagesByPath_.emplace(path, index);
+    return index;
+}
+
+// NOLINTNEXTLINE(misc-no-recursion)
+auto MaterialReader::readTexture(
+    const Setting& setting
+) -> std::uint32_t
+{
+    static constexpr std::array kinds{
+        std::pair{std::string_view("checker"), TextureKind::Checker},
+        std::pair{std::string_view("noise"), TextureKind::Noise},
+        std::pair{std::string_view("turbulence"), TextureKind::Turbulence},
+        std::pair{std::string_view("marble"), TextureKind::Marble},
+        std::pair{std::string_view("image"), TextureKind::Image},
+    };
+
+    if (!setting.isGroup())
+    {
+        return addTexture({.color = toVector(setting)});
+    }
+
+    Texture texture{.kind = choose(required(setting, "type"), kinds)};
+
+    if (texture.kind == TextureKind::Image)
+    {
+        expectKeys(setting, {"type", "path", "color"});
+        texture.image = addImage(required(setting, "path"));
+    }
+    else if (texture.kind == TextureKind::Checker)
+    {
+        expectKeys(setting, {"type", "size", "even", "odd"});
+        texture.frequency = 1 / toPositive(required(setting, "size"));
+        texture.even = readTexture(required(setting, "even"));
+        texture.odd = readTexture(required(setting, "odd"));
+    }
+    else
+    {
+        expectKeys(setting, {"type", "frequency", "color"});
+        readOptional(setting, "frequency", texture.frequency, toFloat);
+    }
+
+    readOptional(setting, "color", texture.color, toVector);
+    return addTexture(texture);
+}
+
+auto MaterialReader::readColor(
+    const Setting& group
+) -> std::uint32_t
+{
+    if (group.exists("texture"))
+    {
+        return readTexture(group["texture"]);
+    }
+
+    return group.exists("color") ? readTexture(group["color"]) : addTexture({});
+}
+
+auto MaterialReader::readMaterial(
+    const Setting& group
+) -> std::uint32_t
+{
+    static constexpr std::array kinds{
+        std::pair{std::string_view("diffuse"), MaterialKind::Diffuse},
+        std::pair{std::string_view("metal"), MaterialKind::Metal},
+        std::pair{std::string_view("glass"), MaterialKind::Glass},
+        std::pair{std::string_view("plastic"), MaterialKind::Plastic},
+        std::pair{std::string_view("light"), MaterialKind::Light},
+    };
+
+    expectKeys(
+        group,
+        {"type", "color", "texture", "roughness", "refractiveIndex", "intensity", "normalMap"}
+    );
+
+    Material material{.kind = choose(required(group, "type"), kinds)};
+    material.texture = readColor(group);
+    readOptional(group, "roughness", material.roughness, toFloat);
+    readOptional(group, "refractiveIndex", material.refractiveIndex, toPositive);
+    readOptional(group, "intensity", material.intensity, toFloat);
+
+    if (group.exists("normalMap"))
+    {
+        material.normalMap = static_cast<std::int32_t>(addImage(group["normalMap"]));
+    }
+
+    return addMaterial(material);
+}
+
+auto MaterialReader::addTexture(
+    const Texture& texture
+) -> std::uint32_t
+{
+    scene_.textures.push_back(texture);
+    return static_cast<std::uint32_t>(scene_.textures.size() - 1);
+}
+
+auto MaterialReader::addMaterial(
+    const Material& material
+) -> std::uint32_t
+{
+    scene_.materials.push_back(material);
+    return static_cast<std::uint32_t>(scene_.materials.size() - 1);
+}
+
+} // namespace raytracer

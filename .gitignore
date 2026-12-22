@@ -4,8 +4,7 @@ vgcore*
 *.out
 *.o
 *.log
-raytracer
-image.ppm
-image.png
+/raytracer
+/*.png
 *.so
 build/

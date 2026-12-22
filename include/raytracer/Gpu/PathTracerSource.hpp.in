@@ -1,0 +1,16 @@
+#ifndef RAYTRACER_GPU_PATHTRACERSOURCE_HPP
+#define RAYTRACER_GPU_PATHTRACERSOURCE_HPP
+
+#include <array>
+#include <string_view>
+
+namespace raytracer
+{
+
+// ! compilers limit the length of one string literal.
+inline constexpr std::array<std::string_view, @PATH_TRACER_PARTS@> pathTracerSource{
+@PATH_TRACER_LITERALS@};
+
+} // namespace raytracer
+
+#endif // RAYTRACER_GPU_PATHTRACERSOURCE_HPP

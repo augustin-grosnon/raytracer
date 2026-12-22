@@ -1,0 +1,201 @@
+#include "raytracer/Scene/PreparedScene.hpp"
+
+#include "raytracer/Image/Image.hpp"
+#include "raytracer/Math/AliasTable.hpp"
+#include "raytracer/Math/Ray.hpp"
+#include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/Index.hpp"
+#include "raytracer/Scene/Light.hpp"
+#include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/Shape.hpp"
+#include "raytracer/Scene/ShapeIntersection.hpp"
+#include "raytracer/Scene/Texture.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <numbers>
+#include <utility>
+#include <vector>
+
+namespace raytracer
+{
+
+namespace
+{
+
+constexpr auto pi = std::numbers::pi_v<float>;
+
+auto averageLuminance(
+    const Scene& scene, std::uint32_t index
+) -> float
+{
+    const auto& texture = scene.textures[index];
+
+    switch (texture.kind)
+    {
+    case TextureKind::Solid:
+        return luminance(texture.color);
+
+    case TextureKind::Checker:
+        return (averageLuminance(scene, texture.even) + averageLuminance(scene, texture.odd)) / 2;
+
+    case TextureKind::Noise:
+    case TextureKind::Turbulence:
+    case TextureKind::Marble:
+    case TextureKind::Image:
+        break;
+    }
+
+    return 0.5F;
+}
+
+auto isUniformlyScaled(
+    const Shape& shape
+) -> bool
+{
+    const auto x = length(shape.toWorld.x);
+    const auto tolerance = x * 1e-3F;
+    const auto isOrthogonal = [&](const Vec3& a, const Vec3& b) -> bool {
+        return std::abs(dot(a, b)) < x * tolerance;
+    };
+
+    return std::abs(length(shape.toWorld.y) - x) < tolerance &&
+           std::abs(length(shape.toWorld.z) - x) < tolerance &&
+           isOrthogonal(shape.toWorld.x, shape.toWorld.y) &&
+           isOrthogonal(shape.toWorld.y, shape.toWorld.z) &&
+           isOrthogonal(shape.toWorld.z, shape.toWorld.x);
+}
+
+auto environmentWeights(
+    const Image<Vec3>& image
+) -> std::vector<float>
+{
+    std::vector<float> weights;
+    weights.reserve(image.pixels.size());
+
+    for (auto y = 0; y < image.size.height; ++y)
+    {
+        const auto row = (static_cast<float>(y) + 0.5F) / static_cast<float>(image.size.height);
+        const auto sine = std::sin(pi * row);
+
+        for (auto x = 0; x < image.size.width; ++x)
+        {
+            weights.push_back(luminance(image[x, y]) * sine);
+        }
+    }
+
+    return weights;
+}
+
+} // namespace
+
+auto PreparedScene::from(
+    Scene scene
+) -> PreparedScene
+{
+    PreparedScene result{.scene = std::move(scene)};
+    auto& [source, lights, lightChoice, environmentTexels] = result;
+    std::vector<float> powers;
+
+    const auto powerOf = [&](const Material& material, float area) -> float {
+        return averageLuminance(source, material.texture) * material.intensity * area;
+    };
+
+    for (auto index = std::size_t{0}; index < source.facets.size(); ++index)
+    {
+        auto& attributes = source.facetAttributes[index];
+        const auto& material = source.materials[attributes.material];
+
+        if (material.kind != MaterialKind::Light)
+        {
+            continue;
+        }
+
+        const auto area = source.facets[index].area();
+        attributes.light = static_cast<std::int32_t>(lights.size());
+        powers.push_back(powerOf(material, area));
+        lights.push_back(
+            {.kind = LightKind::Facet, .primitive = static_cast<std::uint32_t>(index), .area = area}
+        );
+    }
+
+    for (auto index = std::size_t{0}; index < source.shapes.size(); ++index)
+    {
+        auto& shape = source.shapes[index];
+        const auto& material = source.materials[shape.material];
+
+        if (material.kind != MaterialKind::Light || shape.kind != ShapeKind::Sphere ||
+            !isUniformlyScaled(shape))
+        {
+            continue;
+        }
+
+        const auto radius = length(shape.toWorld.x);
+        const auto area = 4 * pi * radius * radius;
+        shape.light = static_cast<std::int32_t>(lights.size());
+        powers.push_back(powerOf(material, area));
+        lights.push_back({
+            .kind = LightKind::Sphere,
+            .primitive = static_cast<std::uint32_t>(index),
+            .area = area,
+            .center = shape.toWorld.translation,
+            .radius = radius,
+        });
+    }
+
+    if (source.environment.image)
+    {
+        environmentTexels = AliasTable(environmentWeights(*source.environment.image));
+
+        const auto others = std::ranges::fold_left(powers, 0.0F, std::plus{});
+        powers.push_back(others > 0 ? others : 1);
+        lights.push_back({.kind = LightKind::Environment});
+    }
+
+    if (!lights.empty())
+    {
+        lightChoice = AliasTable(powers);
+
+        for (auto index = std::uint32_t{0}; index < lights.size(); ++index)
+        {
+            lights[index].probability = lightChoice.probability(index);
+        }
+    }
+
+    return result;
+}
+
+auto PreparedScene::mediaAround(
+    const Vec3& point
+) const -> std::uint32_t
+{
+    // * an irregular direction, so the ray does not run along walls or through edges.
+    const Ray ray{.origin = point, .direction = normalize({0.4153F, 0.7391F, 0.5302F})};
+    auto mask = 0U;
+
+    for (auto index = std::size_t{0}; index < scene.facets.size(); ++index)
+    {
+        const auto medium = scene.facetAttributes[index].medium;
+
+        if (medium != none && intersectFacet(scene.facets[index], ray))
+        {
+            mask ^= 1U << static_cast<std::uint32_t>(medium);
+        }
+    }
+
+    for (const auto& shape : scene.shapes)
+    {
+        if (shape.medium != none && contains(shape, point))
+        {
+            mask |= 1U << static_cast<std::uint32_t>(shape.medium);
+        }
+    }
+
+    return mask;
+}
+
+} // namespace raytracer
