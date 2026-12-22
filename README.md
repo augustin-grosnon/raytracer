@@ -91,8 +91,6 @@ The [scene reference](docs/scenes.md) lists every setting. `scenes/` has a small
 
 The [architecture guide](docs/architecture.md) explains how the code is organized and how to add a shape or a material.
 
-`bonus/denoiser` is the denoiser of the first version, based on OpenCV's EDSR model. Download `EDSR_x4.pb` from [Saafke/EDSR_Tensorflow](https://github.com/Saafke/EDSR_Tensorflow/tree/master/models) into `bonus/denoiser/models/` to run it.
-
 ## Assets
 
 The OBJ models in `assets/meshes/valve` and `assets/meshes/outerwilds` come from Valve's games and from Outer Wilds. They belong to their owners and are only used as test meshes.
