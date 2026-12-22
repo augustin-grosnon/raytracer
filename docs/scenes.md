@@ -28,7 +28,7 @@ A file can override the `image`, `camera`, `environment` and `materials` of the 
 | `depth` | 50 | Most bounces in a path |
 | `noiseThreshold` | 0 | Stops sampling an area once its noise is below this level, such as 0.05. 0 samples every pixel equally |
 | `denoise` | false | Smooths the remaining noise |
-| `exposure` | 1 | Brightness factor |
+| `exposure` | 0 | Brightness in stops. Each step up doubles it, each step down halves it |
 | `toneMapping` | `"clip"` | `"clip"` cuts bright colors, `"aces"` compresses them like film |
 
 ## Camera
@@ -128,3 +128,5 @@ objects = (
 ```
 
 A higher `density` is thicker. A scene can have 32 of them.
+
+When fog fills a room, make its box go a little through the floor and walls. Faces in the same plane leave streaks.

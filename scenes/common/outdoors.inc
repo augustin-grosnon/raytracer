@@ -5,7 +5,7 @@ image = {
     height = 540;
     samples = 256;
     denoise = true;
-    exposure = 0.45;
+    exposure = -0.7;
 };
 
 camera = {
