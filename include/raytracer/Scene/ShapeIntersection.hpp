@@ -27,7 +27,8 @@ struct ShapePoint
     Vec2 uv;
 };
 
-[[nodiscard]] auto shapePointAt(const Shape& shape, const Vec3& worldPosition) -> ShapePoint;
+[[nodiscard]] auto shapePointAt(const Shape& shape, const Vec3& worldPosition, bool needsUv = true)
+    -> ShapePoint;
 
 } // namespace raytracer
 

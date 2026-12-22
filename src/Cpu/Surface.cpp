@@ -77,7 +77,7 @@ auto Surface::at(
     if (hit.isShape)
     {
         const auto& shape = scene.shapes[hit.primitive];
-        const auto located = shapePointAt(shape, ray.at(hit.distance));
+        const auto located = shapePointAt(shape, ray.at(hit.distance), !scene.images.empty());
         const auto extent = std::max(
             {largestMagnitude(shape.toWorld.x),
              largestMagnitude(shape.toWorld.y),

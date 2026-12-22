@@ -332,14 +332,14 @@ auto contains(
 }
 
 auto shapePointAt(
-    const Shape& shape, const Vec3& worldPosition
+    const Shape& shape, const Vec3& worldPosition, bool needsUv
 ) -> ShapePoint
 {
     auto local = shape.toObject.point(worldPosition);
     const auto radius = std::sqrt((local.x * local.x) + (local.z * local.z));
     Vec3 normal;
     Vec3 tangent{local.z, 0, -local.x};
-    Vec2 uv{.x = aroundY(local), .y = 0};
+    Vec2 uv{.x = needsUv && shape.kind != ShapeKind::Torus ? aroundY(local) : 0, .y = 0};
 
     const auto capNormal = [&](float direction) -> void {
         normal = {0, direction, 0};
@@ -352,7 +352,7 @@ auto shapePointAt(
     case ShapeKind::Sphere:
         local = normalize(local);
         normal = local;
-        uv.y = std::acos(std::clamp(-local.y, -1.0F, 1.0F)) / pi;
+        uv.y = needsUv ? std::acos(std::clamp(-local.y, -1.0F, 1.0F)) / pi : 0;
         break;
 
     case ShapeKind::Cylinder: {
@@ -385,10 +385,15 @@ auto shapePointAt(
         const Vec3 ring{local.x / toAxis, local.y / toAxis, 0};
         normal = local - ring;
         tangent = {-local.y, local.x, 0};
-        uv = {
-            .x = (std::atan2(local.y, local.x) + pi) / (2 * pi),
-            .y = (std::atan2(local.z, toAxis - 1) + pi) / (2 * pi),
-        };
+
+        if (needsUv)
+        {
+            uv = {
+                .x = (std::atan2(local.y, local.x) + pi) / (2 * pi),
+                .y = (std::atan2(local.z, toAxis - 1) + pi) / (2 * pi),
+            };
+        }
+
         break;
     }
 
