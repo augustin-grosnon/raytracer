@@ -1,15 +1,18 @@
 #include "Support.hpp"
 #include "raytracer/Math/AliasTable.hpp"
 #include "raytracer/Math/Basis.hpp"
+#include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Transform.hpp"
 #include "raytracer/Math/Vec3.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <numbers>
 #include <vector>
 
 using raytracer::AliasTable;
@@ -48,6 +51,20 @@ TEST(
     {
         const auto point = random.vector(-10, 10);
         expectNear(inverse.point(transform.point(point)), point, 1e-4F);
+    }
+}
+
+TEST(
+    CircleTest, MatchesSineAndCosine
+)
+{
+    for (auto step = 0; step <= 10000; ++step)
+    {
+        const auto turn = static_cast<float>(step) / 10000;
+        const auto angle = 2 * std::numbers::pi * turn;
+        const auto point = raytracer::pointOnCircle(turn);
+        ASSERT_NEAR(point.x, std::cos(angle), 1e-6);
+        ASSERT_NEAR(point.y, std::sin(angle), 1e-6);
     }
 }
 

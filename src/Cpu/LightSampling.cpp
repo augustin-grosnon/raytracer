@@ -5,6 +5,7 @@
 #include "raytracer/Cpu/Textures.hpp"
 #include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/Basis.hpp"
+#include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
@@ -110,9 +111,9 @@ auto sampleSphere(
     const auto cosine = 1 - height;
     const auto sineSquared = height * (2 - height);
     const auto sine = std::sqrt(sineSquared);
-    const auto angle = 2 * pi * random.y;
-    const auto direction = Basis::around(toCenter / distance)
-                               .toWorld({sine * std::cos(angle), sine * std::sin(angle), cosine});
+    const auto around = pointOnCircle(random.y);
+    const auto direction =
+        Basis::around(toCenter / distance).toWorld({sine * around.x, sine * around.y, cosine});
     const auto inside = std::max(0.0F, radiusSquared - (distanceSquared * sineSquared));
     const auto reach = (distance * cosine) - std::sqrt(inside);
 

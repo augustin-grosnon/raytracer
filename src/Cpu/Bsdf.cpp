@@ -1,5 +1,6 @@
 #include "raytracer/Cpu/Bsdf.hpp"
 
+#include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Material.hpp"
@@ -110,10 +111,10 @@ auto sampleVisibleNormal(
 ) -> Vec3
 {
     const auto stretched = normalize({out.x * alpha, out.y * alpha, out.z});
-    const auto angle = 2 * pi * random.x;
+    const auto around = pointOnCircle(random.x);
     const auto z = ((1 - random.y) * (1 + stretched.z)) - stretched.z;
     const auto sine = std::sqrt(std::clamp(1 - (z * z), 0.0F, 1.0F));
-    const auto half = Vec3{sine * std::cos(angle), sine * std::sin(angle), z} + stretched;
+    const auto half = Vec3{sine * around.x, sine * around.y, z} + stretched;
 
     return normalize({half.x * alpha, half.y * alpha, std::max(half.z, 1e-6F)});
 }
@@ -123,12 +124,9 @@ auto sampleCosine(
 ) -> Vec3
 {
     const auto radius = std::sqrt(random.x);
-    const auto angle = 2 * pi * random.y;
+    const auto around = pointOnCircle(random.y);
 
-    return {
-        radius * std::cos(angle),
-        radius * std::sin(angle),
-        std::sqrt(std::max(0.0F, 1 - random.x))};
+    return {radius * around.x, radius * around.y, std::sqrt(std::max(0.0F, 1 - random.x))};
 }
 
 struct Specular

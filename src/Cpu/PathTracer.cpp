@@ -4,6 +4,7 @@
 #include "raytracer/Cpu/LightSampling.hpp"
 #include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Cpu/Textures.hpp"
+#include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
@@ -15,7 +16,6 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
-#include <numbers>
 
 namespace raytracer
 {
@@ -26,8 +26,8 @@ auto PathTracer::uniformDirection(
 {
     const auto z = 1 - (2 * random.x);
     const auto radius = std::sqrt(std::max(0.0F, 1 - (z * z)));
-    const auto angle = 2 * std::numbers::pi_v<float> * random.y;
-    return {radius * std::cos(angle), radius * std::sin(angle), z};
+    const auto around = pointOnCircle(random.y);
+    return {radius * around.x, radius * around.y, z};
 }
 
 auto PathTracer::survives(

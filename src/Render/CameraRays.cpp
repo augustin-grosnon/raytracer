@@ -2,6 +2,7 @@
 
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Math/Basis.hpp"
+#include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Camera.hpp"
@@ -44,8 +45,8 @@ auto CameraRays::through(
 ) const -> Ray
 {
     const auto radius = std::sqrt(lens.x);
-    const auto angle = 2 * std::numbers::pi_v<float> * lens.y;
-    const auto shift = (lensX * (radius * std::cos(angle))) + (lensY * (radius * std::sin(angle)));
+    const auto around = pointOnCircle(lens.y);
+    const auto shift = (lensX * (radius * around.x)) + (lensY * (radius * around.y));
 
     return {
         .origin = origin + shift,
