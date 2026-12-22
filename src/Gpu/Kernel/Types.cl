@@ -3,6 +3,7 @@
 #define UNIFORM_DENSITY (1 / (4 * PI))
 #define ROULETTE_PATIENCE 3
 #define SMOOTHEST_ALPHA 1e-3f
+#define SPHERE_LIGHT_MARGIN 1e-3f
 #define TILE_SIZE 16
 
 #define LEAF_BIT (1u << 31)

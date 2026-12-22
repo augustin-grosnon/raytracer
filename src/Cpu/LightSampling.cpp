@@ -28,6 +28,9 @@ namespace
 
 constexpr auto pi = std::numbers::pi_v<float>;
 
+// ! a shadow ray stops short of a sphere light, or rounding makes the light shadow itself.
+constexpr auto sphereMargin = 1e-3F;
+
 // * 1 - cos without the loss of precision of small angles.
 auto capHeight(
     float sineSquared
@@ -110,7 +113,7 @@ auto sampleSphere(
 
     return LightSample{
         .direction = direction,
-        .distance = reach,
+        .distance = std::max(0.0F, reach - (light.radius * sphereMargin)),
         .radiance = textureColor(prepared.scene, material.texture, located.uv, located.position) *
                     material.intensity,
         .density = light.probability / (2 * pi * cap),

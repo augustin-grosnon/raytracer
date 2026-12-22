@@ -124,12 +124,14 @@ static bool sample_light(
         const Basis basis = basis_around(to_center / to_middle);
         *direction =
             to_world(&basis, (float3)(sine * cos(angle), sine * sin(angle), 1 - height));
-        *distance = to_middle * (1 - height) -
-                    sqrt(max(0.0f, radius_squared - distance_squared * sine_squared));
+
+        const float reach = to_middle * (1 - height) -
+                            sqrt(max(0.0f, radius_squared - distance_squared * sine_squared));
+        *distance = max(0.0f, reach - light->radius * SPHERE_LIGHT_MARGIN);
 
         const __global Shape* shape = &scene->shapes[light->primitive];
         const __global Material* material = &scene->materials[shape->material];
-        const float3 point = from + *direction * *distance;
+        const float3 point = from + *direction * reach;
         const float3 in_object = normalize(transform_point(&shape->to_object, point));
         const float2 uv =
             (float2)(around_y(in_object), acos(clamp(-in_object.y, -1.0f, 1.0f)) / PI);

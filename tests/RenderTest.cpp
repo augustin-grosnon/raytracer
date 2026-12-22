@@ -130,6 +130,27 @@ TEST_P(
 }
 
 TEST_P(
+    DeviceTest, SphereLightKeepsItsLightUpClose
+)
+{
+    constexpr auto distance = 1.002F;
+    const auto image = renderScene(
+        std::format(
+            R"({} camera = {{ position = [0.02, 0.001, 0.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 0.5; }};
+           objects = ( {{ type = "sphere"; center = [0.0, {}, 0.0]; radius = 1.0;
+                          material = {{ type = "light"; }}; }},
+                       {{ type = "quad"; corner = [-5.0, 0.0, 5.0]; u = [10.0, 0.0, 0.0];
+                          v = [0.0, 0.0, -10.0];
+                          material = {{ type = "diffuse"; color = [0.5, 0.5, 0.5]; }}; }} );)",
+            smallImage,
+            distance
+        )
+    );
+
+    EXPECT_NEAR(averageOf(image).x, 0.5F / (distance * distance), 0.01F);
+}
+
+TEST_P(
     DeviceTest, FogFollowsBeerLambert
 )
 {
