@@ -59,6 +59,22 @@ TEST(
 }
 
 TEST(
+    MeshTest, SmoothsNormalsAcrossRepeatedPositions
+)
+{
+    const auto mesh = loadMesh(
+        writeFile(
+            "seam.obj", "v 0 1 0\nv 0 1 1\nv -1 0 0\nv 0 1 0\nv 0 1 1\nv 1 0 0\nf 1 3 2\nf 4 5 6\n"
+        ),
+        true
+    );
+
+    ASSERT_TRUE(mesh);
+    expectNear(mesh->attributes[0].normals[0], {0, 1, 0}, 1e-6F);
+    expectNear(mesh->attributes[1].normals[0], {0, 1, 0}, 1e-6F);
+}
+
+TEST(
     MeshTest, ReportsTheInvalidLine
 )
 {

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <ios>
 #include <iterator>
 #include <memory>
@@ -19,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -33,6 +35,17 @@ struct Corner
     std::size_t position = 0;
     std::optional<std::size_t> uv;
     std::optional<std::size_t> normal;
+};
+
+struct PositionHash
+{
+    [[nodiscard]] auto operator()(
+        const Vec3& position
+    ) const noexcept -> std::size_t
+    {
+        const std::hash<float> hash;
+        return (((hash(position.x) * 31) + hash(position.y)) * 31) + hash(position.z);
+    }
 };
 
 class Words
@@ -233,7 +246,8 @@ private:
 
     auto smooth() -> void
     {
-        std::vector<Vec3> sums(positions_.size());
+        // ! Files repeat a position along seams, so sums go by position, not by index.
+        std::unordered_map<Vec3, Vec3, PositionHash> sums;
 
         for (auto index = std::size_t{0}; index < corners_.size(); ++index)
         {
@@ -241,7 +255,7 @@ private:
 
             for (const auto corner : corners_[index])
             {
-                sums[corner] += cross(facet.edge1, facet.edge2);
+                sums[positions_[corner]] += cross(facet.edge1, facet.edge2);
             }
         }
 
@@ -249,7 +263,7 @@ private:
         {
             for (auto corner = std::size_t{0}; corner < 3; ++corner)
             {
-                const auto& sum = sums[corners_[index][corner]];
+                const auto& sum = sums[positions_[corners_[index][corner]]];
                 mesh_.attributes[index].normals[corner] =
                     dot(sum, sum) > 0 ? normalize(sum) : Vec3{};
             }
