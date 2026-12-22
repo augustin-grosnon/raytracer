@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The raytracer in 2024 and now</title>
+<meta name="description" content="Renders of the first version next to the same scenes today.">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Raytracer</a>
+    <nav>
+      <a href="index.html">How it works</a>
+      <a href="browse.html">Scenes</a>
+      <a href="2024.html" aria-current="page">2024 and now</a>
+      <a href="https://github.com/augustin-grosnon/raytracer">Source</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1>2024 and now</h1>
+  <p class="lede">Four second-year Epitech students wrote the first version in 4 weeks, in C++20. It was rewritten in 2026. Drag the line to compare their renders with the same scene files today. A few of the old renders were framed differently.</p>
+  <div class="browser">
+    <div class="list" data-list></div>
+    <article class="shown">
+      <div data-stage></div>
+      <div class="row stepper">
+        <button type="button" data-back>Back</button>
+        <h2 data-title></h2>
+        <button type="button" data-next>Next</button>
+      </div>
+      <p class="note" data-note></p>
+    </article>
+  </div>
+
+  <section id="credits">
+    <h2>Team and sources</h2>
+    <p>Augustin Grosnon, Leaf Guittré, Noé Tritsch and Fady Assem.</p>
+    <p>The first version followed Peter Shirley, Trevor David Black and Steve Hollasch's <a href="https://raytracing.github.io/">Ray Tracing in One Weekend</a> series.</p>
+    <ul>
+      <li><a href="https://raytracing.github.io/books/RayTracingInOneWeekend.html">Ray Tracing in One Weekend</a> for rays, spheres, matte, metal and glass materials and the camera</li>
+      <li><a href="https://raytracing.github.io/books/RayTracingTheNextWeek.html">Ray Tracing: The Next Week</a> for the boxes, textures, noise, flat shapes, lights and fog</li>
+      <li><a href="https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html">Ray Tracing: The Rest of Your Life</a> for sampling toward the lights</li>
+    </ul>
+    <p>The team added the other shapes, matrix transforms, OBJ files, normal maps, Phong reflection, scene files that include others, adaptive sampling, multithreading, filter plugins, a preview window and a denoiser.</p>
+    <p>The skies come from <a href="https://polyhaven.com/">Poly Haven</a>, in the public domain.</p>
+  </section>
+</main>
+<script src="data/2024.js"></script>
+<script src="site/common.js"></script>
+<script src="site/2024.js"></script>
+</body>
+</html>

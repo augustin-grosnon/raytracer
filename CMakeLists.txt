@@ -10,7 +10,7 @@ option(RAYTRACER_BUILD_GPU "Build the OpenCL device" ON)
 option(RAYTRACER_BUILD_VIEWER "Build the interactive window" ON)
 option(RAYTRACER_BUILD_TESTS "Build the tests" OFF)
 option(RAYTRACER_BUILD_BENCHMARK "Build the benchmark" OFF)
-option(RAYTRACER_BUILD_WALKTHROUGH "Build the program that traces the paths of the docs page" OFF)
+option(RAYTRACER_BUILD_WALKTHROUGH "Build the program that makes the data of the website" OFF)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -191,7 +191,7 @@ if (RAYTRACER_BUILD_BENCHMARK)
 endif()
 
 if (RAYTRACER_BUILD_WALKTHROUGH)
-    add_subdirectory(docs)
+    add_subdirectory(walkthrough)
 endif()
 
 if (RAYTRACER_BUILD_TESTS)

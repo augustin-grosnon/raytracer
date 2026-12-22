@@ -14,6 +14,8 @@
 | `Viewer` | Window and fly camera |
 | `App` | Command line |
 
+`walkthrough/` holds the program and the script that produce the data of the website in `docs/`.
+
 ## From a file to an image
 
 1. `loadScene` reads the file into a `Scene`, which holds only data.

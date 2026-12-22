@@ -15,9 +15,9 @@ cmake --preset lint
 run-clang-tidy \
     -quiet \
     -p build/lint \
-    -header-filter="^$PWD/(include|src|tests)/.*" \
+    -header-filter="^$PWD/(include|src|tests|walkthrough)/.*" \
     "${options[@]}" \
-    "^$PWD/(benchmarks|docs|src|tests)/.*"
+    "^$PWD/(benchmarks|src|tests|walkthrough)/.*"
 
 cppcheck \
     --project=build/lint/compile_commands.json \

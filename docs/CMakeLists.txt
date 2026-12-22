@@ -1,2 +1,0 @@
-add_executable(raytracer_walkthrough trace.cpp)
-target_link_libraries(raytracer_walkthrough PRIVATE raytracer_core)

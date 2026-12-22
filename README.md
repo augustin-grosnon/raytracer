@@ -3,17 +3,17 @@
 A path tracer in C++23 that renders scenes described in text files, on the CPU or the GPU. It started in 2024 as a second-year Epitech project by a team of 4 and has since been rewritten.
 
 <p>
-  <img src="docs/renders/phong.jpg" width="32%" alt="Nine glass spheres in a Cornell box">
-  <img src="docs/renders/image-texture.jpg" width="32%" alt="Two spheres with an Earth texture">
-  <img src="docs/renders/refraction.jpg" width="32%" alt="Two glass spheres refracting the walls">
+  <img src="docs/renders/2024/phong.jpg" width="32%" alt="Nine glass spheres in a Cornell box">
+  <img src="docs/renders/2024/image-texture.jpg" width="32%" alt="Two spheres with an Earth texture">
+  <img src="docs/renders/2024/refraction.jpg" width="32%" alt="Two glass spheres refracting the walls">
 </p>
 <p>
-  <img src="docs/renders/perlin-waves.jpg" width="32%" alt="A sphere with a Perlin wave texture">
-  <img src="docs/renders/normal-map.jpg" width="32%" alt="A brick room with a normal map">
-  <img src="docs/renders/triangles.jpg" width="32%" alt="Two triangles in a Cornell box">
+  <img src="docs/renders/2024/perlin-waves.jpg" width="32%" alt="A sphere with a Perlin wave texture">
+  <img src="docs/renders/2024/normal-map.jpg" width="32%" alt="A brick room with a normal map">
+  <img src="docs/renders/2024/triangles.jpg" width="32%" alt="Two triangles in a Cornell box">
 </p>
 
-Rendered by the team in 2024 with the first version. The [walkthrough page](https://augustin-grosnon.github.io/raytracer/) shows all of them and follows real light paths through a scene.
+Rendered by the team in 2024 with the first version. The [website](https://augustin-grosnon.github.io/raytracer/) explains how an image is made with real light paths, shows every scene and compares these renders with today's.
 
 ## Features
 
@@ -87,7 +87,7 @@ The [scene reference](docs/scenes.md) lists every setting. `scenes/` has a small
 - `scripts/format.sh` formats the code
 - `scripts/check.sh` runs all three
 - `scripts/benchmark.sh` compares the speed of the CPU and the GPU
-- `python3 docs/generate.py` rebuilds the paths shown on the walkthrough page
+- `python3 walkthrough/generate.py` rebuilds the renders and the data of the website
 
 The [architecture guide](docs/architecture.md) explains how the code is organized and how to add a shape or a material.
 

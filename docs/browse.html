@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes of the raytracer</title>
+<meta name="description" content="Every scene setting with its render, its file and the command to run it.">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Raytracer</a>
+    <nav>
+      <a href="index.html">How it works</a>
+      <a href="browse.html" aria-current="page">Scenes</a>
+      <a href="2024.html">2024 and now</a>
+      <a href="https://github.com/augustin-grosnon/raytracer">Source</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Scenes</h1>
+  <p class="lede">One small scene for each setting. Run them all with <code>scripts/run.sh scenes --view</code>, then go from one to the next with the arrow keys, here and in the window.</p>
+  <div class="browser">
+    <div class="list" data-list></div>
+    <article class="shown">
+      <div class="stage free"><img data-image alt=""></div>
+      <div class="row stepper">
+        <button type="button" data-back>Back</button>
+        <h2 data-title></h2>
+        <button type="button" data-next>Next</button>
+      </div>
+      <div data-about></div>
+      <div class="command"><code data-command></code><button type="button" data-copy>Copy</button></div>
+      <pre class="file" data-file></pre>
+    </article>
+  </div>
+</main>
+<script src="data/scenes.js"></script>
+<script src="site/common.js"></script>
+<script src="site/browse.js"></script>
+</body>
+</html>

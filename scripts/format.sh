@@ -10,5 +10,5 @@ if [[ "${1:-}" == "--check" ]]; then
     options=(--dry-run --Werror)
 fi
 
-find benchmarks docs include src tests -type f \( -name "*.cpp" -o -name "*.hpp" \) -print0 |
+find benchmarks include src tests walkthrough -type f \( -name "*.cpp" -o -name "*.hpp" \) -print0 |
     xargs -0 clang-format "${options[@]}"
