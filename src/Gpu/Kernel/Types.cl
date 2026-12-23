@@ -21,7 +21,7 @@
 #define INDEX_MASK ((1u << COUNT_SHIFT) - 1)
 
 enum { SOLID, CHECKER, NOISE, TURBULENCE, MARBLE, IMAGE };
-enum { DIFFUSE, METAL, GLASS, PLASTIC, LIGHT, BOUNDARY };
+enum { DIFFUSE, METAL, GLASS, PLASTIC, VELVET, PAPER, LIGHT, BOUNDARY };
 enum { TRIANGLE, QUAD };
 enum { SPHERE, CYLINDER, CONE, TORUS, INFINITE_CYLINDER, INFINITE_CONE, MENGER, SIERPINSKI, TANGLECUBE, MOEBIUS };
 enum { FACET_LIGHT, SPHERE_LIGHT, ENVIRONMENT_LIGHT };
@@ -78,6 +78,11 @@ typedef struct
     float film_thickness;
     float film_index;
     uint is_thin;
+    float brushed;
+    Packed strokes;
+    float through;
+    float clear_distance;
+    float cloudiness;
     float kept_outside[8];
     float kept_inside[8];
 } Material;

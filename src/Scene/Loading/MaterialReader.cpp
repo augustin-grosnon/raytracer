@@ -1,6 +1,7 @@
 #include "raytracer/Scene/Loading/MaterialReader.hpp"
 
 #include "raytracer/Image/ImageFile.hpp"
+#include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Gltf.hpp"
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
@@ -22,6 +23,17 @@
 
 namespace raytracer
 {
+
+namespace
+{
+
+struct Preset
+{
+    Material material;
+    Vec3 color;
+};
+
+} // namespace
 
 MaterialReader::MaterialReader(
     Scene& scene, SceneSource& source, const FileResolver& files
@@ -201,7 +213,7 @@ auto MaterialReader::readTexture(
 }
 
 auto MaterialReader::readColor(
-    const Setting& group
+    const Setting& group, const Vec3& usual
 ) -> std::uint32_t
 {
     if (group.exists("texture"))
@@ -209,19 +221,46 @@ auto MaterialReader::readColor(
         return readTexture(group["texture"]);
     }
 
-    return group.exists("color") ? readTexture(group["color"]) : addTexture({});
+    return group.exists("color") ? readTexture(group["color"]) : addTexture({.color = usual});
 }
 
 auto MaterialReader::readMaterial(
     const Setting& group, const std::string& name
 ) -> std::uint32_t
 {
-    static constexpr std::array kinds{
-        std::pair{std::string_view("diffuse"), MaterialKind::Diffuse},
-        std::pair{std::string_view("metal"), MaterialKind::Metal},
-        std::pair{std::string_view("glass"), MaterialKind::Glass},
-        std::pair{std::string_view("plastic"), MaterialKind::Plastic},
-        std::pair{std::string_view("light"), MaterialKind::Light},
+    static constexpr auto named = [](std::string_view name,
+                                     const Material& material,
+                                     const Vec3& color =
+                                         Vec3{1}) -> std::pair<std::string_view, Preset> {
+        return std::pair{name, Preset{.material = material, .color = color}};
+    };
+    static constexpr std::array presets{
+        named("diffuse", {.kind = MaterialKind::Diffuse}),
+        named("metal", {.kind = MaterialKind::Metal}),
+        named("gold", {.kind = MaterialKind::Metal}, {1, 0.78F, 0.34F}),
+        named("silver", {.kind = MaterialKind::Metal}, {0.97F, 0.96F, 0.92F}),
+        named("copper", {.kind = MaterialKind::Metal}, {0.96F, 0.64F, 0.54F}),
+        named("aluminium", {.kind = MaterialKind::Metal}, {0.91F, 0.92F, 0.92F}),
+        named("iron", {.kind = MaterialKind::Metal}, {0.56F, 0.57F, 0.58F}),
+        named("glass", {.kind = MaterialKind::Glass}),
+        named(
+            "liquid",
+            {.kind = MaterialKind::Glass, .refractiveIndex = 1.33F, .clearDistance = 1},
+            {0.7F, 0.95F, 0.99F}
+        ),
+        named(
+            "wax",
+            {.kind = MaterialKind::Glass,
+             .roughness = 0.5F,
+             .refractiveIndex = 1.45F,
+             .clearDistance = 1,
+             .cloudiness = 10},
+            {0.95F, 0.85F, 0.6F}
+        ),
+        named("plastic", {.kind = MaterialKind::Plastic}),
+        named("velvet", {.kind = MaterialKind::Velvet, .roughness = 0.3F}),
+        named("paper", {.kind = MaterialKind::Paper}),
+        named("light", {.kind = MaterialKind::Light}),
     };
 
     expectKeys(
@@ -235,15 +274,40 @@ auto MaterialReader::readMaterial(
          "thin",
          "film",
          "intensity",
-         "normalMap"}
+         "normalMap",
+         "brushed",
+         "strokes",
+         "through",
+         "distance",
+         "cloudiness"}
     );
 
-    Material material{.kind = choose(required(group, "type"), kinds)};
-    material.texture = readColor(group);
+    auto [material, color] = choose(required(group, "type"), presets);
+
+    if (isLiquid(material) && group.exists("texture"))
+    {
+        throw SceneError(group["texture"], "a liquid has one color, set with \"color\"");
+    }
+
+    material.texture = readColor(group, color);
     readOptional(group, "roughness", material.roughness, toFloat);
     readOptional(group, "refractiveIndex", material.refractiveIndex, toPositive);
     readOptional(group, "dispersion", material.dispersion, toFloat);
     readOptional(group, "intensity", material.intensity, toFloat);
+    readOptional(group, "brushed", material.brushed, toFloat);
+    readOptional(group, "strokes", material.strokes, toVector);
+    readOptional(group, "through", material.through, toFloat);
+    readOptional(group, "cloudiness", material.cloudiness, toFloat);
+
+    if (group.exists("distance"))
+    {
+        if (!isLiquid(material))
+        {
+            throw SceneError(group["distance"], "only a liquid or wax has a distance");
+        }
+
+        material.clearDistance = toPositive(group["distance"]);
+    }
 
     if (group.exists("thin"))
     {

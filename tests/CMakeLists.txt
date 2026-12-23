@@ -34,6 +34,7 @@ add_executable(
     ImageTest.cpp
     KeyMapTest.cpp
     LightTreeTest.cpp
+    LiquidTest.cpp
     MathTest.cpp
     MeshTest.cpp
     RenderTest.cpp

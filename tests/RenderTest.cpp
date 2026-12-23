@@ -47,6 +47,10 @@ constexpr std::string_view mixedScene = R"(
         chalk = { type = "diffuse"; roughness = 0.8; };
         lamp = { type = "light"; color = [1.0, 0.9, 0.7]; intensity = 12.0; };
         cloud = { type = "diffuse"; texture = { type = "turbulence"; frequency = 3.0; }; };
+        pan = { type = "copper"; roughness = 0.5; brushed = 0.9; };
+        cloth = { type = "velvet"; color = [0.5, 0.05, 0.1]; };
+        leaf = { type = "paper"; color = [0.4, 0.7, 0.2]; };
+        milk = { type = "liquid"; color = [0.9, 0.8, 0.6]; cloudiness = 3.0; };
     };
     objects = (
         { type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0]; v = [0.0, 0.0, -18.0];
@@ -78,6 +82,11 @@ constexpr std::string_view mixedScene = R"(
           material = "chalk"; transforms = ( { rotate = 50.0; axis = "x"; } ); },
         { type = "infiniteCylinder"; center = [6.0, 0.0, -6.0]; radius = 0.5;
           material = "shiny"; },
+        { type = "sphere"; center = [-0.4, 3.9, 0.4]; radius = 0.5; material = "pan"; },
+        { type = "sphere"; center = [2.6, 2.7, 0.0]; radius = 0.5; material = "cloth"; },
+        { type = "quad"; corner = [-2.6, 4.2, 0.0]; u = [1.0, 0.0, 0.3]; v = [0.0, 1.0, 0.2];
+          material = "leaf"; },
+        { type = "waves"; from = [0.6, 0.02, 3.0]; to = [2.6, 0.5, 4.0]; material = "milk"; },
         { type = "sphere"; center = [3.0, 4.0, 2.0]; radius = 0.4; material = "lamp"; },
         { type = "triangle"; a = [-3.0, 4.0, 0.0]; b = [-3.0, 4.0, 1.0]; c = [-2.0, 4.0, 0.0];
           material = "lamp"; }
@@ -155,7 +164,12 @@ INSTANTIATE_TEST_SUITE_P(
             std::pair{"FrostedGlass", R"(type = "glass"; roughness = 0.9;)"},
             std::pair{"Gem", R"(type = "glass"; dispersion = 0.1;)"},
             std::pair{"ColoredGlass", R"(type = "glass"; film = { thickness = 300.0; };)"},
-            std::pair{"Pane", R"(type = "glass"; thin = true;)"}
+            std::pair{"Pane", R"(type = "glass"; thin = true;)"},
+            std::pair{"BrushedMetal", R"(type = "metal"; roughness = 0.5; brushed = 0.8;)"},
+            std::pair{"Velvet", R"(type = "velvet";)"},
+            std::pair{"Paper", R"(type = "paper"; through = 0.3;)"},
+            std::pair{"Water", R"(type = "liquid"; color = [1.0, 1.0, 1.0];)"},
+            std::pair{"Wax", R"(type = "wax"; color = [1.0, 1.0, 1.0]; cloudiness = 2.0;)"}
         )
     ),
     [](const auto& test) -> std::string {

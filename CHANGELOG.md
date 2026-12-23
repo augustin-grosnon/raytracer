@@ -17,9 +17,9 @@
 - **Paths of light**: a page follows light in 3D, one bounce at a time, and shows how boxes save a ray from checking every triangle.
 - **GPU**: renders on any OpenCL 1.2 GPU, and falls back to the CPU when it stops responding.
 - **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors, also when seen through water or a mirror.
-- **Materials**: plastic, colored films, dispersion, thin glass and rough glass.
-- **Shapes**: Menger sponge, Sierpinski pyramid, tanglecube and Moebius strip, computed exactly instead of loaded from a 3D model.
-- **Scenes**: a gallery of larger scenes, such as a golden pyramid on a lake, a sunlit temple and cut jewels.
+- **Materials**: water and other liquids, wax, plastic, velvet, paper, metals with their real color, brushed metal, colored films, dispersion, thin glass and rough glass.
+- **Shapes**: Menger sponge, Sierpinski pyramid, tanglecube and Moebius strip, computed exactly instead of loaded from a 3D model. Water with waves.
+- **Scenes**: a gallery of larger scenes, such as a golden pyramid on a lake, a sunlit temple, a pool and cut jewels.
 - **Fog**: can absorb light and scatter it in a preferred direction.
 - **Meshes**: smooth shading, and glTF files with their materials.
 - **Camera**: lenses with straight sides, and a cut to look through walls.

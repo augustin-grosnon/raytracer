@@ -121,6 +121,62 @@ auto emittedPowers(
     return powers;
 }
 
+auto mediumOf(
+    const Scene& scene, const Material& material
+) -> Medium
+{
+    const auto& color = scene.textures[material.texture].color;
+    const auto absorbed = [&](float remaining) -> float {
+        return -std::log(std::clamp(remaining, 1e-6F, 1.0F)) / material.clearDistance;
+    };
+
+    return {
+        .density = material.cloudiness,
+        .absorption = {absorbed(color.x), absorbed(color.y), absorbed(color.z)},
+    };
+}
+
+auto fillLiquids(
+    Scene& scene
+) -> void
+{
+    std::vector<std::int32_t> media(scene.materials.size(), none);
+    const auto white = static_cast<std::uint32_t>(scene.textures.size());
+
+    for (auto index = std::size_t{0}; index < media.size(); ++index)
+    {
+        auto& material = scene.materials[index];
+
+        if (!isLiquid(material) || scene.media.size() == Scene::mostMedia)
+        {
+            continue;
+        }
+
+        media[index] = static_cast<std::int32_t>(scene.media.size());
+        auto medium = mediumOf(scene, material);
+        medium.texture = white;
+        material.texture = white;
+        scene.media.push_back(medium);
+    }
+
+    if (std::ranges::all_of(media, [](std::int32_t medium) -> bool { return medium == none; }))
+    {
+        return;
+    }
+
+    scene.textures.emplace_back();
+
+    for (auto& facet : scene.facetAttributes)
+    {
+        facet.medium = facet.medium == none ? media[facet.material] : facet.medium;
+    }
+
+    for (auto& shape : scene.shapes)
+    {
+        shape.medium = shape.medium == none ? media[shape.material] : shape.medium;
+    }
+}
+
 } // namespace
 
 auto PreparedScene::from(
@@ -130,6 +186,7 @@ auto PreparedScene::from(
     PreparedScene result{.scene = std::move(scene)};
     auto& source = result.scene;
     auto& lights = result.lights;
+    fillLiquids(source);
     result.absorbs = std::ranges::any_of(source.media, [](const Medium& medium) -> bool {
         return largestMagnitude(medium.absorption) > 0;
     });

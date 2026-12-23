@@ -40,7 +40,16 @@ class BsdfTest : public testing::TestWithParam<Case>
 {
 protected:
 
-    Bsdf bsdf_ = Bsdf::from(GetParam().material, {0.9F, 0.6F, 0.3F}, true);
+    static auto finished(
+        Material material
+    ) -> Material
+    {
+        material.keptShares = raytracer::KeptShares::of(material);
+        return material;
+    }
+
+    Material material_ = finished(GetParam().material);
+    Bsdf bsdf_ = Bsdf::from(material_, {0.9F, 0.6F, 0.3F}, true);
     Vec3 out_ = directionAt(GetParam().inclination);
 };
 
@@ -142,6 +151,10 @@ INSTANTIATE_TEST_SUITE_P(
             "ColoredMetal",
             {.kind = MaterialKind::Metal, .roughness = 0.5F, .filmThickness = 300},
             30},
+        Case{"BrushedMetal", {.kind = MaterialKind::Metal, .roughness = 0.5F, .brushed = 0.8F}, 40},
+        Case{"Velvet", {.kind = MaterialKind::Velvet, .roughness = 0.3F}, 30},
+        Case{"VelvetGrazing", {.kind = MaterialKind::Velvet, .roughness = 0.3F}, 75},
+        Case{"Paper", {.kind = MaterialKind::Paper, .through = 0.3F}, 30},
         Case{"Chalk", {.kind = MaterialKind::Diffuse, .roughness = 1}, 60},
         Case{"Plastic", {.kind = MaterialKind::Plastic, .roughness = 0.4F}, 30},
         Case{"PlasticGrazing", {.kind = MaterialKind::Plastic, .roughness = 0.4F}, 75}

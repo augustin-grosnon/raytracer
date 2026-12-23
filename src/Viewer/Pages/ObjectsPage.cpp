@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <imgui.h>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <utility>
@@ -22,7 +23,55 @@ namespace raytracer
 namespace
 {
 
-constexpr std::array kindNames{"Diffuse", "Metal", "Glass", "Plastic", "Light"};
+struct Kind
+{
+    const char* name = nullptr;
+    MaterialKind kind = MaterialKind::Diffuse;
+    bool isLiquid = false;
+};
+
+constexpr std::array kinds{
+    Kind{.name = "Diffuse", .kind = MaterialKind::Diffuse},
+    Kind{.name = "Metal", .kind = MaterialKind::Metal},
+    Kind{.name = "Glass", .kind = MaterialKind::Glass},
+    Kind{.name = "Liquid", .kind = MaterialKind::Glass, .isLiquid = true},
+    Kind{.name = "Plastic", .kind = MaterialKind::Plastic},
+    Kind{.name = "Velvet", .kind = MaterialKind::Velvet},
+    Kind{.name = "Paper", .kind = MaterialKind::Paper},
+    Kind{.name = "Light", .kind = MaterialKind::Light},
+};
+
+constexpr auto kindNames = []->std::array<const char*, kinds.size()>
+{
+    std::array<const char*, kinds.size()> names{};
+    std::ranges::transform(kinds, names.begin(), &Kind::name);
+    return names;
+}
+();
+
+auto kindOf(
+    const Material& material
+) -> std::size_t
+{
+    const auto* const found = std::ranges::find_if(kinds, [&](const Kind& kind) -> bool {
+        return kind.kind == material.kind && kind.isLiquid == isLiquid(material);
+    });
+    return static_cast<std::size_t>(found - kinds.begin());
+}
+
+auto becomeKind(
+    Material& material, const Kind& kind
+) -> void
+{
+    if (kind.isLiquid != isLiquid(material))
+    {
+        material.clearDistance = kind.isLiquid ? 1.0F : 0.0F;
+        material.refractiveIndex = kind.isLiquid ? 1.33F : 1.5F;
+        material.isThin = 0;
+    }
+
+    material.kind = kind.kind;
+}
 
 auto shownColor(
     const Scene& scene, const Material& material
@@ -43,6 +92,12 @@ auto drawBall(
     switch (material.kind)
     {
     case MaterialKind::Glass:
+        if (isLiquid(material))
+        {
+            canvas.PathArcTo(center, radius, 0, std::numbers::pi_v<float>);
+            canvas.PathFillConvex(screenColor(color));
+        }
+
         canvas.AddCircle(center, radius - scaled(0.75F), screenColor(color), 0, scaled(1.5F));
         canvas.AddCircleFilled(shine, radius * 0.2F, colorOf(palette::text));
         break;
@@ -61,6 +116,15 @@ auto drawBall(
     case MaterialKind::Plastic:
         canvas.AddCircleFilled(center, radius, screenColor(color));
         canvas.AddCircleFilled(shine, radius * 0.24F, colorOf(palette::text));
+        break;
+
+    case MaterialKind::Velvet:
+        canvas.AddCircleFilled(center, radius, screenColor(color));
+        canvas.AddCircleFilled(center, radius * 0.6F, screenColor(color * 0.4F));
+        break;
+
+    case MaterialKind::Paper:
+        canvas.AddCircleFilled(center, radius, screenColor(color, 0.55F));
         break;
 
     case MaterialKind::Diffuse:
@@ -139,7 +203,7 @@ auto drawList(
             const auto& name = workspace.source().materialNames[index];
             const auto middle = start.y + (rowHeight / 2);
             const auto textY = start.y + scaled(7);
-            const auto* const kind = kindNames[static_cast<std::size_t>(material.kind)];
+            const auto* const kind = kindNames.at(kindOf(material));
             drawBall(canvas, {start.x + scaled(16), middle}, scaled(9), scene, material);
             canvas.AddText(
                 {start.x + scaled(34), textY},
@@ -164,7 +228,7 @@ auto drawColor(
 {
     auto& texture = scene.textures[material.texture];
 
-    if (texture.kind != TextureKind::Checker)
+    if (texture.kind != TextureKind::Checker || isLiquid(material))
     {
         return colorField("Color", texture.color);
     }
@@ -219,12 +283,12 @@ auto drawEditor(
 {
     auto& scene = workspace.scene();
     auto& material = scene.materials[index];
-    auto kind = static_cast<int>(material.kind);
+    auto kind = static_cast<int>(kindOf(material));
     auto isChanged = false;
 
-    if (choice("kind", kindNames, kind))
+    if (choice("kind", kindNames, kind, 4))
     {
-        material.kind = static_cast<MaterialKind>(kind);
+        becomeKind(material, kinds.at(static_cast<std::size_t>(kind)));
         isChanged = true;
     }
 
@@ -238,9 +302,31 @@ auto drawEditor(
             {.low = 0, .high = 1000, .format = "%.1f", .isLogarithmic = true}
         );
     }
-    else
+    else if (material.kind != MaterialKind::Paper)
     {
         isChanged |= slider("Roughness", material.roughness, {});
+    }
+
+    if (material.kind == MaterialKind::Metal)
+    {
+        isChanged |= slider("Brushed", material.brushed, {});
+    }
+
+    if (material.kind == MaterialKind::Paper)
+    {
+        isChanged |= slider("Light through", material.through, {});
+    }
+
+    if (isLiquid(material))
+    {
+        isChanged |= slider(
+            "Clear distance",
+            material.clearDistance,
+            {.low = 0.01F, .high = 100, .isLogarithmic = true}
+        );
+        isChanged |= slider(
+            "Cloudiness", material.cloudiness, {.low = 0, .high = 50, .isLogarithmic = true}
+        );
     }
 
     if (material.kind == MaterialKind::Glass || material.kind == MaterialKind::Plastic)
@@ -248,7 +334,7 @@ auto drawEditor(
         isChanged |= slider("Refractive index", material.refractiveIndex, {.low = 1, .high = 3});
     }
 
-    if (material.kind == MaterialKind::Glass)
+    if (material.kind == MaterialKind::Glass && !isLiquid(material))
     {
         isChanged |=
             slider("Dispersion", material.dispersion, {.low = 0, .high = 0.3F, .format = "%.3f"});
@@ -304,6 +390,12 @@ constexpr std::array newObjects{
         .name = "Cone",
         .definition = R"({ type = "cone"; center = [0.0, 0.0, 0.0]; radius = 1.0; height = 2.0; )"
                       R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Waves,
+        .name = "Water",
+        .definition = R"({ type = "waves"; from = [-2.0, 0.0, -2.0]; to = [2.0, 1.0, 2.0]; )"
+                      R"(material = { type = "liquid"; }; })",
     },
     NewObject{
         .icon = Icon::Torus,
@@ -363,7 +455,7 @@ auto drawNewObjects(
 {
     groupTitle("Add");
 
-    constexpr auto perRow = 5U;
+    constexpr auto perRow = 6U;
 
     for (auto index = 0U; index < newObjects.size(); ++index)
     {

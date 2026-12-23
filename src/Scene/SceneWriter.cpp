@@ -143,10 +143,12 @@ public:
         const auto hasIndex =
             material.kind == MaterialKind::Glass || material.kind == MaterialKind::Plastic;
         auto text = std::format(
-            "    {} = {{ type = \"{}\"; texture = {};",
+            "    {} = {{ type = \"{}\"; {} = {};",
             source_.materialNames[index],
-            nameOf(material.kind),
-            texture(material.texture)
+            isLiquid(material) ? "liquid" : nameOf(material.kind),
+            isLiquid(material) ? "color" : "texture",
+            isLiquid(material) ? toText(scene_.textures[material.texture].color)
+                               : texture(material.texture)
         );
 
         const auto add = [&](std::string_view key, const std::string& value) -> void {
@@ -171,6 +173,23 @@ public:
         {
             add("dispersion", toText(material.dispersion));
             add("thin", material.isThin != 0 ? "true" : "false");
+        }
+
+        if (isLiquid(material))
+        {
+            add("distance", toText(material.clearDistance));
+            add("cloudiness", toText(material.cloudiness));
+        }
+
+        if (material.kind == MaterialKind::Metal && material.brushed > 0)
+        {
+            add("brushed", toText(material.brushed));
+            add("strokes", toText(material.strokes));
+        }
+
+        if (material.kind == MaterialKind::Paper)
+        {
+            add("through", toText(material.through));
         }
 
         if (material.filmThickness > 0)
@@ -208,6 +227,10 @@ private:
             return "glass";
         case MaterialKind::Plastic:
             return "plastic";
+        case MaterialKind::Velvet:
+            return "velvet";
+        case MaterialKind::Paper:
+            return "paper";
         case MaterialKind::Light:
             return "light";
         case MaterialKind::Boundary:

@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_SCENE_LOADING_MATERIALREADER_HPP
 #define RAYTRACER_SCENE_LOADING_MATERIALREADER_HPP
 
+#include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
@@ -47,7 +48,8 @@ private:
 
     [[nodiscard]] auto readTexture(const Setting& setting) -> std::uint32_t;
 
-    [[nodiscard]] auto readColor(const Setting& group) -> std::uint32_t;
+    [[nodiscard]] auto readColor(const Setting& group, const Vec3& usual = Vec3{1})
+        -> std::uint32_t;
 
     [[nodiscard]] auto readMaterial(const Setting& group, const std::string& name) -> std::uint32_t;
 

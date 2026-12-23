@@ -120,6 +120,7 @@ add_library(
     src/Scene/Shape.cpp
     src/Scene/ShapeIntersection.cpp
     src/Scene/Sky.cpp
+    src/Scene/Waves.cpp
 )
 target_include_directories(raytracer_core PUBLIC include)
 target_link_libraries(

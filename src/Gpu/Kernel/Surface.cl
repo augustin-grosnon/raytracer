@@ -90,5 +90,22 @@ static Surface surface_at(const Scene* scene, const Ray* ray, const Hit* hit)
         result.shading = basis_around(result.is_front ? result.outward : -result.outward);
     }
 
+#ifdef HAS_BRUSHED
+    const __global Material* material = &scene->materials[result.material];
+
+    if (material->brushed > 0)
+    {
+        const float3 shown = result.shading.normal;
+        const float3 strokes = UNPACK(material->strokes);
+        const float3 along = strokes - shown * dot(shown, strokes);
+
+        if (dot(along, along) >= 1e-12f)
+        {
+            result.shading.tangent = normalize(along);
+            result.shading.bitangent = cross(shown, result.shading.tangent);
+        }
+    }
+#endif
+
     return result;
 }

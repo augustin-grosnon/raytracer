@@ -37,6 +37,7 @@ enum class Icon : std::uint8_t
     Sierpinski,
     Tanglecube,
     Moebius,
+    Waves,
     Lamp
 };
 

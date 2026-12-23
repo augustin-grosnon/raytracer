@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_CPU_BSDF_HPP
 #define RAYTRACER_CPU_BSDF_HPP
 
+#include "raytracer/Math/Microfacets.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Material.hpp"
@@ -18,7 +19,7 @@ struct Bsdf
     bool isInside = false;
     bool isExact = false;
     bool isFocusing = false;
-    float alpha = 0;
+    Microfacets facets;
     float viewerIndex = 1;
     float refractiveRatio = 1;
 
@@ -92,6 +93,8 @@ private:
     [[nodiscard]] auto filmReflectance(float cosine) const -> Vec3;
 
     [[nodiscard]] auto evaluateDiffuse(const Vec3& out, const Vec3& in) const -> Value;
+
+    [[nodiscard]] auto evaluateVelvet(const Vec3& out, const Vec3& in) const -> Value;
 
     [[nodiscard]] auto evaluateRefraction(const Vec3& out, const Vec3& in) const -> Value;
 

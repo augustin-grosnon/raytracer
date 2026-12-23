@@ -137,6 +137,12 @@ auto Surface::at(
         result.shading = Basis::around(result.isFront ? result.outward : -result.outward);
     }
 
+    if (const auto& material = scene.materials[result.material]; material.brushed > 0)
+    {
+        const Frame strokes{.normal = result.shading.normal, .tangent = material.strokes};
+        result.shading = facingBasis(strokes, result.shading.normal, true);
+    }
+
     return result;
 }
 

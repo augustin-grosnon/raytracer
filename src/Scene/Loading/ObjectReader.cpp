@@ -12,6 +12,7 @@
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Shape.hpp"
+#include "raytracer/Scene/Waves.hpp"
 
 #include <algorithm>
 #include <array>
@@ -298,6 +299,15 @@ auto ObjectReader::read(
     {
         expect({"from", "to"});
         addFacets(object, boxMesh(vector("from"), vector("to")));
+    }
+    else if (type == "waves")
+    {
+        expect({"from", "to", "height", "length", "seed"});
+        Waves waves;
+        readOptional(object, "height", waves.height, toPositive);
+        readOptional(object, "length", waves.length, toPositive);
+        readOptional(object, "seed", waves.seed, toCount);
+        addFacets(object, wavesMesh(vector("from"), vector("to"), waves));
     }
     else if (type == "mesh")
     {

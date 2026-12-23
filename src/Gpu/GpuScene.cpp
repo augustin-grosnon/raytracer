@@ -292,6 +292,16 @@ auto GpuScene::buildOptions(
                  return material.kind == MaterialKind::Diffuse && material.roughness > 0;
              }));
 
+    defineIf("HAS_BRUSHED", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Metal && material.brushed > 0;
+             }));
+    defineIf("HAS_VELVET", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Velvet;
+             }));
+    defineIf("HAS_PAPER", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Paper;
+             }));
+
     return options;
 }
 

@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_SCENE_MATERIAL_HPP
 #define RAYTRACER_SCENE_MATERIAL_HPP
 
+#include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Index.hpp"
 
 #include <array>
@@ -16,6 +17,8 @@ enum class MaterialKind : std::uint32_t
     Metal,
     Glass,
     Plastic,
+    Velvet,
+    Paper,
     Light,
     Boundary
 };
@@ -27,6 +30,7 @@ struct KeptShares
     Side outside = {1, 1, 1, 1, 1, 1, 1, 1};
     Side inside = {1, 1, 1, 1, 1, 1, 1, 1};
 
+    // ! velvet keeps the average of `outside` and its strength in `inside`.
     [[nodiscard]] static auto of(const struct Material& material) -> KeptShares;
 };
 
@@ -43,6 +47,13 @@ struct Material
     float filmThickness = 0;
     float filmIndex = 1.33F;
     std::uint32_t isThin = 0;
+    float brushed = 0;
+    Vec3 strokes{0, 1, 0};
+    float through = 0.5F;
+
+    // * a liquid when it is above 0, where `texture` has the color that remains.
+    float clearDistance = 0;
+    float cloudiness = 0;
     KeptShares keptShares;
 };
 
@@ -60,6 +71,13 @@ inline constexpr auto smoothestAlpha = 1e-3F;
             (isPolished || material.isThin != 0 || !bendsLight));
 }
 
+[[nodiscard]] constexpr auto isLiquid(
+    const Material& material
+) -> bool
+{
+    return material.kind == MaterialKind::Glass && material.clearDistance > 0;
+}
+
 inline constexpr auto roughestFocus = 0.35F;
 
 [[nodiscard]] constexpr auto isFocusing(
@@ -70,6 +88,11 @@ inline constexpr auto roughestFocus = 0.35F;
            ((material.kind == MaterialKind::Metal || material.kind == MaterialKind::Glass) &&
             material.roughness <= roughestFocus);
 }
+
+// * the light that the fibers of velvet send from `in` to `out`.
+[[nodiscard]] auto fuzzOf(float roughness, const Vec3& out, const Vec3& in) -> float;
+
+[[nodiscard]] auto shareAt(const KeptShares::Side& shares, float cosine) -> float;
 
 } // namespace raytracer
 

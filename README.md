@@ -21,9 +21,9 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 - **Devices**: every CPU core with AVX2 or AVX-512 when available, or any OpenCL 1.2 GPU
 - **Window**: browse the scenes, move the camera in real time, edit the objects, the light and the lens, then save the scene or the image
 - **Light paths**: follow in 3D how a pixel gets its color, one bounce at a time
-- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori, Menger sponges, Sierpinski pyramids, tanglecubes and Moebius strips
+- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori, Menger sponges, Sierpinski pyramids, tanglecubes, Moebius strips and water with waves
 - **Meshes**: OBJ and glTF files
-- **Materials**: diffuse, metal, glass, plastic, lights, colored films, fog and smoke
+- **Materials**: diffuse, plain and brushed metals, glass, water and other liquids, wax, plastic, velvet, paper, colored films, fog and smoke
 - **Textures**: images, normal maps, checkers, noise and marble
 - **Lighting**: any object can be a light, and HDR images or a sky with a sun can light the scene
 - **Output**: PNG, JPEG and HDR

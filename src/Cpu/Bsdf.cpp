@@ -9,10 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <numbers>
 #include <optional>
-#include <span>
 
 namespace raytracer
 {
@@ -79,16 +77,15 @@ struct Specular
 };
 
 auto evaluateSpecular(
-    const Vec3& out, const Vec3& in, float alpha
+    const Vec3& out, const Vec3& in, const Microfacets& facets
 ) -> Specular
 {
-    const Microfacets facets{alpha};
     const auto half = normalize(out + in);
-    const auto distribution = facets.distribution(half.z) / (4 * out.z);
+    const auto distribution = facets.distribution(half) / (4 * out.z);
 
     return {
-        .value = distribution * facets.masking(out.z, in.z),
-        .density = distribution * facets.masking(out.z),
+        .value = distribution * facets.masking(out, in),
+        .density = distribution * facets.masking(out),
         .cosine = dot(out, half),
     };
 }
@@ -108,16 +105,6 @@ auto indexAt(
     const auto micrometers = 0.4F + (0.3F * wavelength);
     return material.refractiveIndex +
            (material.dispersion * ((1 / (micrometers * micrometers)) - 2.896F) / 3.268F);
-}
-
-auto shareAt(
-    std::span<const float> shares, float cosine
-) -> float
-{
-    const auto position = std::clamp(cosine, 0.0F, 1.0F) * static_cast<float>(shares.size() - 1);
-    const auto index = std::min(static_cast<std::size_t>(position), shares.size() - 2);
-    const auto part = position - static_cast<float>(index);
-    return shares[index] + ((shares[index + 1] - shares[index]) * part);
 }
 
 // * from Portsmouth, Kutz and Hill 2025.
@@ -167,7 +154,9 @@ auto Bsdf::from(
         .isInside = isInside,
         .isExact = isExact,
         .isFocusing = isExact || raytracer::isFocusing(material),
-        .alpha = isExact ? 0 : material.roughness * material.roughness,
+        .facets = Microfacets::of(
+            material.roughness, material.kind == MaterialKind::Metal ? material.brushed : 0
+        ),
         .viewerIndex = isInside ? index : 1,
         .refractiveRatio = isInside ? index : 1 / index,
     };
@@ -197,7 +186,9 @@ auto Bsdf::turned() const -> Bsdf
 
 auto Bsdf::crossingGain() const -> float
 {
-    return material->isThin != 0 ? 1 : refractiveRatio * refractiveRatio;
+    return material->isThin != 0 || kind() == MaterialKind::Paper
+               ? 1
+               : refractiveRatio * refractiveRatio;
 }
 
 // * from Belcour and Barla 2017.
@@ -295,6 +286,19 @@ auto Bsdf::evaluateDiffuse(
     return {.reflected = ((color * once) + (bounced * again)) * density, .density = density};
 }
 
+auto Bsdf::evaluateVelvet(
+    const Vec3& out, const Vec3& in
+) const -> Value
+{
+    const auto& [shares, rest] = material->keptShares;
+    const auto density = in.z / pi;
+    const auto fuzz = fuzzOf(material->roughness, out, in) * rest[1];
+    const auto base =
+        (1 - shareAt(shares, out.z)) * (1 - shareAt(shares, in.z)) / (1 - rest[0]) * density;
+    const Vec3 tint{std::sqrt(color.x), std::sqrt(color.y), std::sqrt(color.z)};
+    return {.reflected = (tint * fuzz) + (color * base), .density = density};
+}
+
 // * from Walter 2007, without the change of brightness between two indices.
 auto Bsdf::evaluateRefraction(
     const Vec3& out, const Vec3& in
@@ -310,15 +314,14 @@ auto Bsdf::evaluateRefraction(
         return {};
     }
 
-    const Microfacets facets{alpha};
     const auto bend = (refractiveRatio * cosineOut) + cosineIn;
-    const auto facing = facets.distribution(half.z) * cosineOut * -cosineIn / (out.z * bend * bend);
+    const auto facing = facets.distribution(half) * cosineOut * -cosineIn / (out.z * bend * bend);
     const auto reflected = reflectance(cosineOut);
 
     return {
-        .reflected = color * (Vec3{1} - reflected) *
-                     (facing * facets.masking(out.z, in.z) / keptShare(out.z)),
-        .density = (1 - average(reflected)) * facing * facets.masking(out.z),
+        .reflected =
+            color * (Vec3{1} - reflected) * (facing * facets.masking(out, in) / keptShare(out.z)),
+        .density = (1 - average(reflected)) * facing * facets.masking(out),
     };
 }
 
@@ -331,6 +334,13 @@ auto Bsdf::evaluate(
         return {};
     }
 
+    if (kind() == MaterialKind::Paper)
+    {
+        const auto share = in.z > 0 ? 1 - material->through : material->through;
+        const auto density = share * std::abs(in.z) / pi;
+        return {.reflected = color * density, .density = density};
+    }
+
     if (in.z <= 0)
     {
         return kind() == MaterialKind::Glass && in.z < 0 ? evaluateRefraction(out, in) : Value{};
@@ -341,13 +351,18 @@ auto Bsdf::evaluate(
         return evaluateDiffuse(out, in);
     }
 
+    if (kind() == MaterialKind::Velvet)
+    {
+        return evaluateVelvet(out, in);
+    }
+
     if (kind() == MaterialKind::Plastic)
     {
         const auto parts = plasticParts(out, in);
         return {.reflected = Vec3{parts.coat} + (color * parts.base), .density = parts.density};
     }
 
-    const auto specular = evaluateSpecular(out, in, std::max(alpha, smoothestAlpha));
+    const auto specular = evaluateSpecular(out, in, facets);
 
     if (kind() == MaterialKind::Glass)
     {
@@ -372,7 +387,7 @@ auto Bsdf::plasticParts(
     const Vec3& out, const Vec3& in
 ) const -> PlasticParts
 {
-    const auto specular = evaluateSpecular(out, in, std::max(alpha, smoothestAlpha));
+    const auto specular = evaluateSpecular(out, in, facets);
     const auto normal = normalReflectance(refractiveRatio);
     const auto mean = normal + ((1 - normal) / 21);
     const auto coat = schlick(normal, out.z);
@@ -478,7 +493,7 @@ auto Bsdf::sampleRoughGlass(
     const Vec3& out, Sampler& sampler
 ) const -> Vec3
 {
-    const auto normal = Microfacets{alpha}.sampleVisibleNormal(out, sampler.next2D());
+    const auto normal = facets.sampleVisibleNormal(out, sampler.next2D());
     const auto cosine = dot(out, normal);
 
     if (sampler.next1D() < average(reflectance(cosine)))
@@ -519,6 +534,11 @@ auto Bsdf::sample(
     {
         direction = sampleRoughGlass(out, sampler);
     }
+    else if (kind() == MaterialKind::Paper)
+    {
+        direction = sampleCosine(sampler.next2D());
+        direction.z = sampler.next1D() < material->through ? -direction.z : direction.z;
+    }
     else
     {
         const auto isSpecular =
@@ -527,13 +547,8 @@ auto Bsdf::sample(
              sampler.next1D() <
                  coatShare(schlick(normalReflectance(refractiveRatio), out.z), color));
         const auto random = sampler.next2D();
-        direction =
-            isSpecular
-                ? -reflect(
-                      out,
-                      Microfacets{std::max(alpha, smoothestAlpha)}.sampleVisibleNormal(out, random)
-                  )
-                : sampleCosine(random);
+        direction = isSpecular ? -reflect(out, facets.sampleVisibleNormal(out, random))
+                               : sampleCosine(random);
     }
 
     const auto value = evaluate(out, direction);

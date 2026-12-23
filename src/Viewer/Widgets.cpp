@@ -363,6 +363,15 @@ auto drawIcon(
         canvas.AddBezierCubic(at(-9, -3), at(-4, 3), at(4, 9), at(9, 3), color, line);
         break;
 
+    case Icon::Waves:
+        for (const auto y : {-5.0F, 0.0F, 5.0F})
+        {
+            canvas.AddBezierCubic(at(-9, y), at(-5, y - 6), at(-4, y + 6), at(0, y), color, line);
+            canvas.AddBezierCubic(at(0, y), at(4, y - 6), at(5, y + 6), at(9, y), color, line);
+        }
+
+        break;
+
     case Icon::Lamp:
         canvas.PathArcTo(at(0, -2), 6 * unit, pi * 0.7F, pi * 2.3F);
         canvas.PathStroke(color, 0, line);

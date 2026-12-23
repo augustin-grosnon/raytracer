@@ -84,21 +84,45 @@ A material is a group with a `type`. An object either contains one or names one 
 | Type | Result | Own settings |
 | --- | --- | --- |
 | `diffuse` | Matte surface | `roughness` |
-| `metal` | Reflective surface | `roughness`, `film` |
+| `metal` | Reflective surface | `roughness`, `brushed`, `strokes`, `film` |
+| `gold`, `silver`, `copper`, `aluminium`, `iron` | Metal with its real color | Same as `metal` |
 | `glass` | Refracts and reflects | `roughness`, `refractiveIndex`, `dispersion`, `thin`, `film` |
+| `liquid` | Water, or another liquid with other settings | `distance`, `cloudiness`, `roughness`, `refractiveIndex`, `film` |
+| `wax` | Liquid already set to look like a candle. Also for jade, soap or marble | Same as `liquid` |
 | `plastic` | Matte surface under a glossy coat | `roughness`, `refractiveIndex` |
+| `velvet` | Matte surface with brighter edges | `roughness` |
+| `paper` | Thin sheet that lets light through, for lampshades and leaves | `through` |
 | `light` | Emits light from its front side | `intensity` |
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `roughness` | 0 | From 0 to 1. Blurs reflections, frosts glass and flattens the shading of a matte surface |
-| `refractiveIndex` | 1.5 | How much light bends, 1 for air, 1.33 for water, 2.4 for diamond |
+| `refractiveIndex` | 1.5, 1.33 for a liquid | How much light bends, 1 for air, 1.33 for water, 2.4 for diamond |
 | `dispersion` | 0 | How much more blue bends than red, 0.044 for diamond. Splits white light into colors |
 | `thin` | false | Glass that light crosses without bending, for windows and bubbles |
 | `film` | None | Layer that colors reflections, `{ thickness = 400.0; refractiveIndex = 1.33; }`, with the thickness in nanometers |
+| `distance` | 1 | How far light goes in a liquid before it takes the `color` of the liquid |
+| `cloudiness` | 0 | How much a liquid scatters light. 0 is clear, 12 looks like milk in an object 2 units wide |
+| `brushed` | 0 | From 0 to 1. Stretches the reflections of a rough metal, as if it had been brushed |
+| `strokes` | `[0, 1, 0]` | Direction of the brush |
+| `through` | 0.5 | Share of the light that crosses paper |
 | `intensity` | 1 | Brightness of a light |
 
 Every type also takes a `color` and a `normalMap`, the path of an image.
+
+### Liquids
+
+```cfg
+materials = {
+    water = { type = "liquid"; };
+    wine = { type = "liquid"; refractiveIndex = 1.35; color = [0.45, 0.02, 0.06]; distance = 0.7; };
+    milk = { type = "liquid"; refractiveIndex = 1.35; color = [0.97, 0.95, 0.88]; cloudiness = 12.0; };
+};
+```
+
+A liquid fills a closed object, such as `waves`. Make it go a little through the walls of what holds it, so that no gap shows. It has one plain color, and counts as one of the 32 fogs of the scene.
+
+Dark plastic with an index of 1.33 also looks like water from far away, and renders 1.5 to 3 times faster. It hides everything below the surface. `materials/water` shows both.
 
 ## Textures
 
@@ -128,6 +152,7 @@ materials = {
 | --- | --- |
 | `sphere` | `center`, `radius` |
 | `box` | `from` and `to`, two opposite corners |
+| `waves` | A box whose top has waves. `from` and `to`, `height` of the waves, 0.1 by default, `length` between the longest ones, 2 by default, and `seed`, a number that changes their shape |
 | `quad` | `corner` and its two sides, `u` and `v` |
 | `triangle` | `a`, `b`, `c` |
 | `cylinder`, `cone` | `center` of the base, `radius`, `height` |
