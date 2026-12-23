@@ -5,6 +5,7 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
+#include "raytracer/Viewer/BoxTree.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
@@ -113,6 +114,7 @@ auto PathView::enter(
     step_ = 0;
     share_ = 0;
     isStale_ = true;
+    boxTree_.reset();
     applyObserver(workspace);
 }
 
@@ -296,16 +298,32 @@ auto PathView::isAnimated() const -> bool
     return isActive_ && (isPlaying_ || share_ < 1);
 }
 
+auto PathView::stepCount() const -> std::size_t
+{
+    switch (lesson_)
+    {
+    case Lesson::OnePath:
+    case Lesson::FromLamps:
+        return stories_.empty() ? 0 : stories_.front().steps.size();
+    case Lesson::Boxes:
+        return boxLevels_.size();
+    case Lesson::ManyPaths:
+        break;
+    }
+
+    return 0;
+}
+
 auto PathView::step(
     int count
 ) -> void
 {
-    if (stories_.empty() || lesson_ == Lesson::ManyPaths)
+    if (stepCount() == 0)
     {
         return;
     }
 
-    const auto last = static_cast<std::ptrdiff_t>(stories_.front().steps.size()) - 1;
+    const auto last = static_cast<std::ptrdiff_t>(stepCount()) - 1;
     const auto next = static_cast<std::ptrdiff_t>(step_) + count;
     share_ = count > 0 && next <= last ? 0.0F : 1.0F;
     step_ = static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(next, 0, last));
@@ -315,7 +333,7 @@ auto PathView::togglePlay() -> void
 {
     isPlaying_ = !isPlaying_;
 
-    if (isPlaying_ && !stories_.empty() && step_ + 1 >= stories_.front().steps.size())
+    if (isPlaying_ && step_ + 1 >= stepCount())
     {
         step_ = 0;
         share_ = 0;
@@ -324,7 +342,7 @@ auto PathView::togglePlay() -> void
 
 auto PathView::animate() -> void
 {
-    if (stories_.empty() || lesson_ == Lesson::ManyPaths)
+    if (stepCount() == 0)
     {
         return;
     }
@@ -336,7 +354,7 @@ auto PathView::animate() -> void
         return;
     }
 
-    if (step_ + 1 < stories_.front().steps.size())
+    if (step_ + 1 < stepCount())
     {
         ++step_;
         share_ = 0;
@@ -359,6 +377,13 @@ auto PathView::refresh(
     }
 
     stories_.clear();
+    boxLevels_.clear();
+
+    if (lesson_ == Lesson::Boxes)
+    {
+        refreshBoxes(*explorer);
+        return;
+    }
 
     if (lesson_ == Lesson::FromLamps)
     {
@@ -389,6 +414,24 @@ auto PathView::refresh(
     }
 }
 
+auto PathView::refreshBoxes(
+    const Explorer& explorer
+) -> void
+{
+    if (!boxTree_)
+    {
+        boxTree_.emplace(explorer.scene().scene);
+    }
+
+    const Vec2 middle{.x = std::floor(pixel_.x) + 0.5F, .y = std::floor(pixel_.y) + 0.5F};
+    const auto ray = film_.through(middle, {.x = 0, .y = 0});
+    const auto sight = explorer.look(camera_, picture_.size, middle);
+    const auto farthest =
+        sight ? length(sight->surface.point - ray.origin) : std::numeric_limits<float>::infinity();
+    boxRayEnd_ = sight ? sight->surface.point : ray.at(reach_ * 2.5F);
+    boxLevels_ = boxTree_->levelsAlong(ray, farthest);
+}
+
 auto PathView::click(
     Workspace& workspace, const Camera& seenFrom, const Canvas& canvas, ImVec2 place
 ) -> void
@@ -413,7 +456,7 @@ auto PathView::click(
             pixel_ = pixel;
             step_ = 0;
             share_ = 0;
-            isPlaying_ = lesson_ == Lesson::OnePath;
+            isPlaying_ = lesson_ == Lesson::OnePath || lesson_ == Lesson::Boxes;
             isStale_ = true;
         }
 

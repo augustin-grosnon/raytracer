@@ -225,6 +225,7 @@ if (RAYTRACER_BUILD_VIEWER)
     target_sources(
         raytracer
         PRIVATE
+            src/Viewer/BoxTree.cpp
             src/Viewer/Explorer.cpp
             src/Viewer/FlyCamera.cpp
             src/Viewer/Handles.cpp

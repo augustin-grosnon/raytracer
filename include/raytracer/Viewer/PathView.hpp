@@ -6,6 +6,7 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
+#include "raytracer/Viewer/BoxTree.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
@@ -69,7 +70,8 @@ private:
     {
         OnePath,
         ManyPaths,
-        FromLamps
+        FromLamps,
+        Boxes
     };
 
     struct Sight
@@ -94,11 +96,19 @@ private:
 
     auto refresh(Workspace& workspace) -> void;
 
+    auto refreshBoxes(const Explorer& explorer) -> void;
+
+    [[nodiscard]] auto stepCount() const -> std::size_t;
+
     auto animate() -> void;
 
     auto drawSteps(Workspace& workspace) -> void;
 
     auto drawAverages() -> void;
+
+    auto drawBoxLevels() -> void;
+
+    auto drawBoxes(const Sight& sight) const -> void;
 
     auto drawCamera(const Sight& sight) const -> void;
 
@@ -134,6 +144,9 @@ private:
 
     Lesson lesson_ = Lesson::OnePath;
     std::vector<PathStory> stories_;
+    std::optional<BoxTree> boxTree_;
+    std::vector<BoxLevel> boxLevels_;
+    Vec3 boxRayEnd_;
     std::uint32_t sample_ = 0;
     int pathCount_ = 32;
     std::size_t step_ = 0;

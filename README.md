@@ -92,7 +92,7 @@ The icons on the left open its pages, and so do the keys 1 to 6.
 | Light | Color, sky or photo around the scene, and the lamps |
 | Objects | Adds objects. Moves, turns, resizes, duplicates or deletes the one you click, and changes its material |
 | Render | Quality, colors and device. Saves the image, or the edited scene in a new file |
-| Paths of light | Shows the camera inside the scene and the paths that light follows |
+| Paths of light | Shows the camera inside the scene, the paths that light follows and the boxes that a ray opens to find what it hits |
 
 Ctrl+Z undoes an edit and Ctrl+Shift+Z brings it back. Moving the camera is not an edit.
 

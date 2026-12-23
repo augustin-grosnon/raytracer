@@ -1,4 +1,5 @@
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Viewer/BoxTree.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 #include "raytracer/Viewer/PathView.hpp"
@@ -235,6 +236,88 @@ auto PathView::drawSteps(
     ImGui::PopStyleVar();
 }
 
+auto PathView::drawBoxLevels() -> void
+{
+    const auto rowHeight = (ImGui::GetTextLineHeight() * 2) + scaled(24);
+    const auto total = std::max<std::size_t>(boxTree_ ? boxTree_->total() : 0, 1);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {0, 0});
+
+    if (ImGui::BeginChild("levels", {0, 0}))
+    {
+        for (auto index = std::size_t{0}; index < boxLevels_.size(); ++index)
+        {
+            const auto& level = boxLevels_[index];
+            const auto isCurrent = index == step_;
+            const auto start = ImGui::GetCursorScreenPos();
+            const auto width = ImGui::GetContentRegionAvail().x;
+            ImGui::PushID(static_cast<int>(index));
+
+            if (ImGui::InvisibleButton("level", {width, rowHeight}))
+            {
+                step_ = index;
+                share_ = 0;
+                isPlaying_ = false;
+            }
+
+            ImGui::PopID();
+
+            if (isCurrent && std::exchange(shownStep_, step_) != step_)
+            {
+                ImGui::SetScrollHereY();
+            }
+
+            const auto isHovered = ImGui::IsItemHovered();
+            const auto opacity = index <= step_ || isHovered ? 1.0F : 0.45F;
+            auto& canvas = *ImGui::GetWindowDrawList();
+
+            if (isHovered)
+            {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            }
+
+            if (isCurrent || isHovered)
+            {
+                canvas.AddRectFilled(
+                    start,
+                    {start.x + width, start.y + rowHeight},
+                    colorOf(
+                        isCurrent ? palette::raised : palette::hovered, isCurrent ? 1.0F : 0.5F
+                    ),
+                    scaled(4)
+                );
+            }
+
+            const auto title =
+                index == 0 ? std::string("The whole scene")
+                           : std::format("Crosses {} of {} boxes", level.entered, level.tested);
+            const auto detail = std::format("{} triangles and shapes left", level.left);
+            const auto left = start.x + scaled(10);
+            const auto right = start.x + width - scaled(10);
+            const auto barTop = start.y + rowHeight - scaled(9);
+            const auto share = static_cast<float>(level.left) / static_cast<float>(total);
+            canvas.AddText(
+                {left, start.y + scaled(5)}, colorOf(palette::text, opacity), title.c_str()
+            );
+            canvas.AddText(
+                {left, start.y + scaled(7) + ImGui::GetTextLineHeight()},
+                colorOf(palette::muted, opacity),
+                detail.c_str()
+            );
+            canvas.AddRectFilled(
+                {left, barTop}, {right, barTop + scaled(3)}, colorOf(palette::line, opacity)
+            );
+            canvas.AddRectFilled(
+                {left, barTop},
+                {left + ((right - left) * share), barTop + scaled(3)},
+                colorOf(palette::lit, opacity)
+            );
+        }
+    }
+
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+}
+
 auto PathView::drawAverages() -> void
 {
     if (stories_.empty())
@@ -295,7 +378,7 @@ auto PathView::drawPage(
     Workspace& workspace
 ) -> void
 {
-    static constexpr std::array lessons{"One path", "Many", "From lights"};
+    static constexpr std::array lessons{"One path", "Many paths", "From lights", "Boxes"};
     const auto* const explorer = workspace.explorer();
     const auto hasLampPaths = explorer != nullptr && !explorer->scene().causticTargets.empty();
     refresh(workspace);
@@ -303,7 +386,7 @@ auto PathView::drawPage(
     pageTitle("Paths of light");
     auto lesson = static_cast<int>(lesson_);
 
-    if (choice("lesson", lessons, lesson))
+    if (choice("lesson", lessons, lesson, 2))
     {
         lesson_ = static_cast<Lesson>(lesson);
         pathCount_ = lesson_ == Lesson::FromLamps ? 150 : 32;
@@ -330,6 +413,14 @@ auto PathView::drawPage(
             "their average."
         );
     }
+    else if (lesson_ == Lesson::Boxes)
+    {
+        mutedText(
+            "Checking a ray against every triangle would be slow. The scene is sorted into boxes "
+            "inside boxes, and a ray only opens those it crosses. Click a pixel of the film to "
+            "send another ray."
+        );
+    }
     else if (hasLampPaths)
     {
         mutedText(
@@ -343,7 +434,7 @@ auto PathView::drawPage(
         return;
     }
 
-    if (lesson_ != Lesson::OnePath)
+    if (lesson_ == Lesson::ManyPaths || lesson_ == Lesson::FromLamps)
     {
         ImGui::Dummy({0, scaled(4)});
         const auto most = lesson_ == Lesson::FromLamps ? lampPathsLimit : 256;
@@ -358,7 +449,7 @@ auto PathView::drawPage(
         }
     }
 
-    if (lesson_ != Lesson::ManyPaths && !stories_.empty())
+    if (stepCount() > 0)
     {
         ImGui::Dummy({0, scaled(2)});
 
@@ -385,15 +476,18 @@ auto PathView::drawPage(
             step(1);
         }
 
-        ImGui::SameLine(ImGui::GetContentRegionAvail().x - scaled(36));
-
-        if (iconButton("again", Icon::Again, "Another random path"))
+        if (lesson_ != Lesson::Boxes)
         {
-            ++sample_;
-            step_ = 0;
-            share_ = 0;
-            isPlaying_ = true;
-            isStale_ = true;
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - scaled(36));
+
+            if (iconButton("again", Icon::Again, "Another random path"))
+            {
+                ++sample_;
+                step_ = 0;
+                share_ = 0;
+                isPlaying_ = true;
+                isStale_ = true;
+            }
         }
     }
     else if (lesson_ == Lesson::ManyPaths)
@@ -401,7 +495,11 @@ auto PathView::drawPage(
         drawAverages();
     }
 
-    if (lesson_ != Lesson::ManyPaths && !stories_.empty())
+    if (lesson_ == Lesson::Boxes)
+    {
+        drawBoxLevels();
+    }
+    else if (stepCount() > 0)
     {
         if (ImGui::BeginChild("steps", {0, 0}))
         {

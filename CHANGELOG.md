@@ -13,7 +13,7 @@
 - **Window**: opens a folder of scenes and edits objects, materials, lights, lens and quality. The result is saved as an image or a new scene file.
 - **Objects**: can be added, duplicated and deleted in the window. Handles move, turn and resize the selected one.
 - **Undo**: every edit can be undone and brought back.
-- **Paths of light**: a page follows light in 3D, one bounce at a time.
+- **Paths of light**: a page follows light in 3D, one bounce at a time, and shows how boxes save a ray from checking every triangle.
 - **GPU**: renders on any OpenCL 1.2 GPU, and falls back to the CPU when it stops responding.
 - **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors.
 - **Materials**: plastic, colored films, dispersion, thin glass and rough glass.

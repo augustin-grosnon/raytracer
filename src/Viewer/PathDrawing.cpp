@@ -1,8 +1,10 @@
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
+#include "raytracer/Math/Bounds.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
+#include "raytracer/Viewer/BoxTree.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 #include "raytracer/Viewer/PathView.hpp"
@@ -206,6 +208,56 @@ auto PathView::drawStep(
     }
 }
 
+auto PathView::drawBoxes(
+    const Sight& sight
+) const -> void
+{
+    if (boxLevels_.empty())
+    {
+        return;
+    }
+
+    const auto outline = [&](const Bounds& box, ImU32 color, float width) -> void {
+        const auto corner = [&](std::size_t index) -> std::optional<ImVec2> {
+            return place(
+                sight,
+                {(index & 1U) != 0 ? box.upper.x : box.lower.x,
+                 (index & 2U) != 0 ? box.upper.y : box.lower.y,
+                 (index & 4U) != 0 ? box.upper.z : box.lower.z}
+            );
+        };
+
+        for (auto index = std::size_t{0}; index < 8; ++index)
+        {
+            for (const auto side : {1U, 2U, 4U})
+            {
+                const auto from = corner(index);
+                const auto to = corner(index | side);
+
+                if ((index & side) == 0 && from && to)
+                {
+                    sight.canvas.list->AddLine(*from, *to, color, width);
+                }
+            }
+        }
+    };
+
+    const auto& level = boxLevels_[std::min(step_, boxLevels_.size() - 1)];
+    const auto shown = std::min(share_, 1.0F);
+
+    for (const auto& box : level.skipped)
+    {
+        outline(box, colorOf(palette::muted, 0.45F * shown), scaled(1));
+    }
+
+    for (const auto& box : level.crossed)
+    {
+        outline(box, colorOf(palette::lit, 0.3F + (0.7F * shown)), scaled(2));
+    }
+
+    drawLine(sight, film_.origin, boxRayEnd_, colorOf(palette::text), scaled(2.5F), false);
+}
+
 auto PathView::drawFaint(
     const Sight& sight, const PathStory& story
 ) const -> void
@@ -263,6 +315,11 @@ auto PathView::drawPaths(
 
     drawCamera(sight);
 
+    if (lesson_ == Lesson::Boxes)
+    {
+        drawBoxes(sight);
+    }
+
     if (lesson_ != Lesson::OnePath)
     {
         for (const auto& story : stories_)
@@ -271,7 +328,7 @@ auto PathView::drawPaths(
         }
     }
 
-    if (lesson_ != Lesson::ManyPaths && !stories_.empty())
+    if (!stories_.empty() && stepCount() > 0)
     {
         const auto& steps = stories_.front().steps;
         const auto last = std::min(step_, steps.size() - 1);
