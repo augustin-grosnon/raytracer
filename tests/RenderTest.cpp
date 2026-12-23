@@ -208,6 +208,34 @@ TEST_P(
 }
 
 TEST_P(
+    DeviceTest, FlatLampLightsTheSameFarFromTheOrigin
+)
+{
+    const auto lightAt = [](float x) -> float {
+        return averageOf(
+                   renderScene(
+                       std::format(
+                           R"({} camera = {{ position = [{:f}, 3.0, 3.0]; target = [{:f}, 0.0, 0.0];
+                                              fieldOfView = 1.0; }};
+               objects = ( {{ type = "quad"; corner = [-90.0, 0.0, 90.0]; u = [180.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -180.0]; material = {{ type = "diffuse"; }}; }},
+                           {{ type = "quad"; corner = [{:f}, 0.7, -0.125]; u = [0.25, 0.0, 0.0];
+                              v = [0.0, 0.0, 0.25];
+                              material = {{ type = "light"; intensity = 14.0; }}; }} );)",
+                           smallImage,
+                           x,
+                           x,
+                           x - 0.125F
+                       )
+                   )
+        )
+            .x;
+    };
+
+    EXPECT_NEAR(lightAt(50), lightAt(0), 0.01F);
+}
+
+TEST_P(
     DeviceTest, FogFollowsBeerLambert
 )
 {

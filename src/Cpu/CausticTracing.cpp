@@ -297,8 +297,7 @@ auto PathTracer::traceCaustic(
         }
 
         const auto toCamera = view->origin - point;
-        const auto distance = length(toCamera);
-        const auto direction = toCamera / distance;
+        const auto direction = normalize(toCamera);
         const auto [value, start] = reflect(direction);
 
         if (!(largest(value) > 0))
@@ -306,7 +305,7 @@ auto PathTracer::traceCaustic(
             return;
         }
 
-        const auto seen = visibility({.origin = start, .direction = direction}, distance, media);
+        const auto seen = visibility(start, view->origin, media);
 
         if (seen > 0)
         {

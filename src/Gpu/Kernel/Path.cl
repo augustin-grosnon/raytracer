@@ -161,7 +161,12 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
                 const Ray shadow = {
                     offset_point(surface.point, surface.outward, to_light, surface.reach), to_light
                 };
-                const float seen = visibility(scene, shadow, distance, path->media);
+                const float seen =
+                    HAS_IMAGE_LIGHT && isinf(distance)
+                        ? visibility(scene, shadow, distance, path->media)
+                        : visibility_between(
+                              scene, shadow.origin, surface.point + to_light * distance, path->media
+                          );
                 path->radiance += path->throughput * radiance * reflected *
                                   (seen * balance(density, reflected_density) / density);
             }

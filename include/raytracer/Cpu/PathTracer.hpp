@@ -246,6 +246,11 @@ private:
     [[nodiscard]] auto mediumColor(std::uint32_t media, const Vec3& point, Sampler& sampler) const
         -> Vec3;
 
+    // ! aims again from the start, which is not exactly on the surface. With the direction seen
+    // ! from the surface, a lamp close to it would block its own light.
+    [[nodiscard]] auto visibility(const Vec3& start, const Vec3& target, std::uint32_t media) const
+        -> float;
+
     [[nodiscard]] auto visibility(Ray ray, float distance, std::uint32_t media) const -> float;
 
     [[nodiscard]] auto lightInVolume(const Vec3& point, std::uint32_t media, Sampler& sampler) const

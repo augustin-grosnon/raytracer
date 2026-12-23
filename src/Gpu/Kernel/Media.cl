@@ -88,3 +88,12 @@ static float visibility(const Scene* scene, Ray ray, float distance, uint media)
     return isinf(intersect(scene, &ray, remaining, true).distance) ? 1 : 0;
 #endif
 }
+
+// ! aims again from the start, which is not exactly on the surface. With the direction seen
+// ! from the surface, a lamp close to it would block its own light.
+static float visibility_between(const Scene* scene, float3 start, float3 target, uint media)
+{
+    const float3 to_target = target - start;
+    const float distance = length(to_target);
+    return visibility(scene, (Ray){start, to_target / distance}, distance, media);
+}

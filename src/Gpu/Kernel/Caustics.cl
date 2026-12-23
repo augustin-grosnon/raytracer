@@ -300,9 +300,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
                     camera, point, next_2d(&sampler), width, height, &origin, &pixel, &share
                 ))
             {
-                const float3 to_camera = origin - point;
-                const float distance = length(to_camera);
-                const float3 direction = to_camera / distance;
+                const float3 direction = normalize(origin - point);
                 float3 start = point;
                 float3 reflected = (float3)(UNIFORM_DENSITY);
 
@@ -322,7 +320,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
                 if (largest(reflected) > 0)
                 {
                     const float seen =
-                        visibility(&scene, (Ray){start, direction}, distance, media);
+                        visibility_between(&scene, start, origin, media);
                     const float3 light = flux * throughput * reflected * (seen * share);
 
                     if (seen > 0 && all(isfinite(light)))

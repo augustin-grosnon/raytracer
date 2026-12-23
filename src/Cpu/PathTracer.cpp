@@ -106,6 +106,15 @@ auto PathTracer::mediumColor(
 }
 
 auto PathTracer::visibility(
+    const Vec3& start, const Vec3& target, std::uint32_t media
+) const -> float
+{
+    const auto toTarget = target - start;
+    const auto distance = length(toTarget);
+    return visibility({.origin = start, .direction = toTarget / distance}, distance, media);
+}
+
+auto PathTracer::visibility(
     Ray ray, float distance, std::uint32_t media
 ) const -> float
 {
@@ -183,7 +192,13 @@ auto PathTracer::lightOnSurface(
         return {};
     }
 
-    const auto seen = visibility(surface.leave(light->direction), light->distance, media);
+    const auto shadow = surface.leave(light->direction);
+    const auto seen =
+        std::isinf(light->distance)
+            ? visibility(shadow, light->distance, media)
+            : visibility(
+                  shadow.origin, surface.point + (light->direction * light->distance), media
+              );
 
     return light->radiance * reflected * (seen * balance(light->density, density) / light->density);
 }
