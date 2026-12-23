@@ -33,24 +33,26 @@ Time to render the same scene to the same noise as the 2024 version, at 400x400 
 
 | Scene | 2024 | CPU | GPU | CPU gain | GPU gain |
 | --- | --- | --- | --- | --- | --- |
-| Directional lights | 2.87 s | 0.17 s | 0.04 s | 17x | 79x |
-| Perlin noise | 2.93 s | 0.21 s | 0.04 s | 14x | 83x |
-| Image texture | 1.88 s | 0.20 s | 0.06 s | 10x | 34x |
-| Checker | 2.00 s | 0.24 s | 0.06 s | 8x | 36x |
-| Mask | 2.70 s | 0.50 s | 0.11 s | 5x | 25x |
-| Refraction | 3.47 s | 1.04 s | 0.16 s | 3x | 22x |
+| Refraction | 3.28 s | 0.16 s | 0.05 s | 20x | 61x |
+| Directional lights | 2.92 s | 0.20 s | 0.04 s | 15x | 71x |
+| Perlin noise | 2.99 s | 0.23 s | 0.05 s | 13x | 60x |
+| Checker | 2.30 s | 0.27 s | 0.07 s | 9x | 32x |
+| Image texture | 1.91 s | 0.22 s | 0.09 s | 9x | 23x |
+| Mask | 5.29 s | 0.73 s | 0.21 s | 7x | 25x |
 
-Most of the gain on the CPU comes from needing fewer paths, because each one finds the lamps sooner. Light focused by glass is still found by chance, so refraction gains the least.
+Most of the gain on the CPU comes from needing fewer paths, because each one finds the lamps sooner. Refraction gains the most there, because light focused by glass is traced from the lamps.
 
 Paths traced per second, at 512x512 pixels:
 
 | Scene | CPU | GPU |
 | --- | --- | --- |
-| `environment/image` | 9.4 million | 101 million |
-| `gallery/cornell-box` | 4.8 million | 24 million |
-| `gallery/teapots` | 4.5 million | 20 million |
-| `gallery/fractal` | 3.6 million | 9.2 million |
-| `gallery/evening` | 2.9 million | 9.2 million |
+| `environment/image` | 6.9 million | 39 million |
+| `gallery/cornell-box` | 4.2 million | 14 million |
+| `gallery/teapots` | 3.9 million | 11 million |
+| `gallery/fractal` | 3.7 million | 7.9 million |
+| `gallery/evening` | 3.1 million | 6.6 million |
+
+Scenes with glass or mirrors also trace light from the lamps, which these figures do not count.
 
 Measured in December 2026 on a laptop with an Intel Core i5-1135G7 and its Iris Xe GPU. Times leave out loading the scene and compiling the GPU program. `scripts/benchmark.sh` measures the paths per second on your machine.
 
