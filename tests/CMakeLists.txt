@@ -21,6 +21,7 @@ add_executable(
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp
     ImageTest.cpp
+    LightTreeTest.cpp
     MathTest.cpp
     MeshTest.cpp
     RenderTest.cpp

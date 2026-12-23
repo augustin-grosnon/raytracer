@@ -55,14 +55,114 @@ static float weigh_lights(const Scene* scene, float3 from, float* weights)
 }
 #endif
 
+#ifdef HAS_LIGHT_TREE
+static float cosine_of_gap(float cosine, float other)
+{
+    return cosine >= other ? 1
+                           : cosine * other + sqrt(max(0.0f, 1 - cosine * cosine)) *
+                                                  sqrt(max(0.0f, 1 - other * other));
+}
+
+static float node_importance(const __global LightNode* node, float3 from)
+{
+    const float3 offset = from - UNPACK(node->center);
+    const float distance_squared = dot(offset, offset);
+    const float radius_squared = square(node->radius);
+
+    if (distance_squared <= radius_squared)
+    {
+        return node->power / radius_squared;
+    }
+
+    const float cosine = dot(UNPACK(node->axis), offset) / sqrt(distance_squared);
+    const float outside =
+        node->spread_cosine <= -1 ? 1 : cosine_of_gap(cosine, node->spread_cosine);
+    const float closest = cosine_of_gap(outside, sqrt(1 - radius_squared / distance_squared));
+    return node->power * max(closest, 0.0f) / distance_squared;
+}
+
+static float tree_share(const Scene* scene, float3 from)
+{
+    return !HAS_IMAGE_LIGHT ? 1 : node_importance(scene->light_tree, from) > 0 ? 0.5f : 0;
+}
+
+static float first_share(const Scene* scene, const __global LightNode* node, float3 from)
+{
+    const float first = node_importance(&scene->light_tree[node->next], from);
+    const float total = first + node_importance(&scene->light_tree[node->next + 1], from);
+    return total > 0 ? first / total : -1;
+}
+
+static uint choose_in_tree(const Scene* scene, float3 from, float random, float* probability)
+{
+    *probability = tree_share(scene, from);
+
+    if (random >= *probability)
+    {
+        *probability = 1 - *probability;
+        return LIGHT_COUNT - 1;
+    }
+
+    random /= *probability;
+    const __global LightNode* node = scene->light_tree;
+
+    while ((node->next & LEAF_BIT) == 0)
+    {
+        const float first = first_share(scene, node, from);
+
+        if (first < 0)
+        {
+            return LIGHT_COUNT;
+        }
+
+        const bool is_second = random >= first;
+        const float share = is_second ? 1 - first : first;
+        random = min((is_second ? random - first : random) / share, 0x1.fffffep-1f);
+        *probability *= share;
+        node = &scene->light_tree[node->next + (is_second ? 1 : 0)];
+    }
+
+    return node->next & ~LEAF_BIT;
+}
+
+static float probability_in_tree(const Scene* scene, uint index, float3 from)
+{
+    float probability = tree_share(scene, from);
+
+    if (HAS_IMAGE_LIGHT && index == LIGHT_COUNT - 1)
+    {
+        return 1 - probability;
+    }
+
+    const __global LightNode* node = scene->light_tree;
+
+    for (uint trail = scene->lights[index].trail; (node->next & LEAF_BIT) == 0; trail >>= 1)
+    {
+        const float first = first_share(scene, node, from);
+
+        if (first < 0)
+        {
+            return 0;
+        }
+
+        probability *= (trail & 1) != 0 ? 1 - first : first;
+        node = &scene->light_tree[node->next + (trail & 1)];
+    }
+
+    return probability;
+}
+#endif
+
 static float light_probability(const Scene* scene, uint index, float3 from)
 {
-#ifdef WEIGHS_LIGHTS
+#if defined(HAS_LIGHT_TREE)
+    return probability_in_tree(scene, index, from);
+#elif defined(WEIGHS_LIGHTS)
     float weights[LIGHT_COUNT];
     const float total = weigh_lights(scene, from, weights);
     return total > 0 ? weights[index] / total : 0;
 #else
-    return scene->lights[index].probability;
+    return 1;
 #endif
 }
 
@@ -188,10 +288,17 @@ static bool sample_light(
     }
 
     const float probability = weights[choice] / total;
+#elif defined(HAS_LIGHT_TREE)
+    float probability;
+    const uint choice = choose_in_tree(scene, from, next_1d(sampler), &probability);
+
+    if (choice == LIGHT_COUNT)
+    {
+        return false;
+    }
 #else
-    const uint choice =
-        LIGHT_COUNT == 1 ? 0 : pick(scene->light_choice, LIGHT_COUNT, next_1d(sampler));
-    const float probability = scene->lights[choice].probability;
+    const uint choice = 0;
+    const float probability = 1;
 #endif
     const __global Light* light = &scene->lights[choice];
 

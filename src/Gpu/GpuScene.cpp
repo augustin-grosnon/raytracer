@@ -10,6 +10,7 @@
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
+#include "raytracer/Scene/LightTree.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/Noise.hpp"
@@ -194,6 +195,7 @@ auto GpuScene::buildOptions(
     define("SIZE_Attributes", sizeof(FacetAttributes));
     define("SIZE_Shape", sizeof(Shape));
     define("SIZE_Light", sizeof(Light));
+    define("SIZE_LightNode", sizeof(LightNode));
     define("SIZE_CausticTarget", sizeof(CausticTarget));
     define("SIZE_AliasEntry", sizeof(AliasTable::Entry));
     define("SIZE_ImageInfo", sizeof(GpuImage));
@@ -207,6 +209,7 @@ auto GpuScene::buildOptions(
     defineIf(
         "WEIGHS_LIGHTS", prepared.lights.size() > 1 && prepared.lights.size() <= mostWeighedLights
     );
+    defineIf("HAS_LIGHT_TREE", !prepared.lightTree.empty());
     options += std::format(
         " -DENVIRONMENT_COLOR={:.9e}f,{:.9e}f,{:.9e}f",
         environment.color.x,

@@ -3,6 +3,7 @@
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Light.hpp"
+#include "raytracer/Scene/LightTree.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
 
 #include <algorithm>
@@ -66,6 +67,96 @@ struct Weights
     }
 };
 
+// * the environment takes half of the samples, like with few lights.
+auto treeShare(
+    const PreparedScene& prepared, const Vec3& from
+) -> float
+{
+    if (prepared.lights.back().kind != LightKind::Environment)
+    {
+        return 1;
+    }
+
+    return prepared.lightTree.front().importance(from) > 0 ? 0.5F : 0.0F;
+}
+
+// * the chance to go to the first child, or nothing when neither child sends light.
+auto firstShare(
+    const PreparedScene& prepared, const LightNode& node, const Vec3& from
+) -> std::optional<float>
+{
+    const auto first = prepared.lightTree[node.next].importance(from);
+    const auto total = first + prepared.lightTree[node.next + 1].importance(from);
+    return total > 0 ? std::optional(first / total) : std::nullopt;
+}
+
+auto chooseInTree(
+    const PreparedScene& prepared, const Vec3& from, float random
+) -> std::optional<LightChoice>
+{
+    auto probability = treeShare(prepared, from);
+
+    if (random >= probability)
+    {
+        return LightChoice{.index = prepared.lights.size() - 1, .probability = 1 - probability};
+    }
+
+    random /= probability;
+    const auto* node = &prepared.lightTree.front();
+
+    while ((node->next & LightNode::leafBit) == 0)
+    {
+        const auto first = firstShare(prepared, *node, from);
+
+        if (!first)
+        {
+            return std::nullopt;
+        }
+
+        const auto isSecond = random >= *first;
+        const auto share = isSecond ? 1 - *first : *first;
+        random = std::min((isSecond ? random - *first : random) / share, 0x1.fffffep-1F);
+        probability *= share;
+        node = &prepared.lightTree[node->next + (isSecond ? 1 : 0)];
+    }
+
+    return LightChoice{.index = node->next & ~LightNode::leafBit, .probability = probability};
+}
+
+auto probabilityInTree(
+    const PreparedScene& prepared, std::size_t index, const Vec3& from
+) -> float
+{
+    const auto& light = prepared.lights[index];
+    const auto share = treeShare(prepared, from);
+
+    if (light.kind == LightKind::Environment)
+    {
+        return 1 - share;
+    }
+
+    auto probability = share;
+    auto trail = light.trail;
+    const auto* node = &prepared.lightTree.front();
+
+    while ((node->next & LightNode::leafBit) == 0)
+    {
+        const auto first = firstShare(prepared, *node, from);
+
+        if (!first)
+        {
+            return 0;
+        }
+
+        const auto isSecond = (trail & 1) != 0;
+        probability *= isSecond ? 1 - *first : *first;
+        node = &prepared.lightTree[node->next + (isSecond ? 1 : 0)];
+        trail >>= 1;
+    }
+
+    return probability;
+}
+
 } // namespace
 
 auto chooseLight(
@@ -83,8 +174,7 @@ auto chooseLight(
 
     if (lights.size() > mostWeighedLights)
     {
-        const auto index = prepared.lightChoice.pick(random);
-        return LightChoice{.index = index, .probability = lights[index].probability};
+        return chooseInTree(prepared, from, random);
     }
 
     const Weights weights(lights, from);
@@ -114,9 +204,14 @@ auto lightProbability(
 {
     const auto& lights = prepared.lights;
 
-    if (lights.size() == 1 || lights.size() > mostWeighedLights)
+    if (lights.size() == 1)
     {
-        return lights[index].probability;
+        return 1;
+    }
+
+    if (lights.size() > mostWeighedLights)
+    {
+        return probabilityInTree(prepared, index, from);
     }
 
     const Weights weights(lights, from);

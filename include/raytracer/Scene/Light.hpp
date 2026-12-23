@@ -16,7 +16,7 @@ enum class LightKind : std::uint32_t
     Environment
 };
 
-// * more lights than this are chosen by their power, without their distance.
+// * more lights than this are chosen with a light tree.
 inline constexpr auto mostWeighedLights = std::size_t{16};
 
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
@@ -31,6 +31,7 @@ struct Light
     Vec3 normal;
     float power = 0;
     std::uint32_t media = 0;
+    std::uint32_t trail = 0;
 };
 
 } // namespace raytracer

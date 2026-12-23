@@ -5,6 +5,7 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Light.hpp"
+#include "raytracer/Scene/LightTree.hpp"
 #include "raytracer/Scene/Scene.hpp"
 
 #include <cstdint>
@@ -17,6 +18,7 @@ struct PreparedScene
 {
     Scene scene;
     std::vector<Light> lights;
+    std::vector<LightNode> lightTree;
     AliasTable lightChoice;
     AliasTable environmentTexels;
     std::vector<CausticTarget> causticTargets;

@@ -9,6 +9,7 @@
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
+#include "raytracer/Scene/LightTree.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/Shape.hpp"
@@ -189,6 +190,11 @@ auto PreparedScene::from(
         for (auto index = std::uint32_t{0}; index < lights.size(); ++index)
         {
             lights[index].probability = result.lightChoice.probability(index);
+        }
+
+        if (lights.size() > mostWeighedLights)
+        {
+            result.lightTree = lightTreeOf(source, lights);
         }
 
         result.prepareCaustics();

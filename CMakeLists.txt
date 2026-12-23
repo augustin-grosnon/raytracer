@@ -86,6 +86,7 @@ add_library(
     src/Render/Renderer.cpp
     src/Scene/CausticTarget.cpp
     src/Scene/Facet.cpp
+    src/Scene/LightTree.cpp
     src/Scene/Loading/FileResolver.cpp
     src/Scene/Loading/MaterialReader.cpp
     src/Scene/Loading/ObjectReader.cpp

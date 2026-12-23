@@ -109,7 +109,18 @@ typedef struct
     Packed normal;
     float power;
     uint media;
+    uint trail;
 } Light;
+
+typedef struct
+{
+    Packed center;
+    float radius;
+    Packed axis;
+    float spread_cosine;
+    float power;
+    uint next;
+} LightNode;
 
 typedef struct
 {
@@ -153,6 +164,7 @@ CHECK_SIZE(Facet);
 CHECK_SIZE(Attributes);
 CHECK_SIZE(Shape);
 CHECK_SIZE(Light);
+CHECK_SIZE(LightNode);
 CHECK_SIZE(CausticTarget);
 CHECK_SIZE(AliasEntry);
 CHECK_SIZE(ImageInfo);
@@ -170,6 +182,7 @@ typedef struct
     const __global Texture* textures;
     const __global Medium* media;
     const __global Light* lights;
+    const __global LightNode* light_tree;
     const __global AliasEntry* light_choice;
     const __global AliasEntry* environment_choice;
     const __global Packed* environment;
@@ -186,7 +199,8 @@ typedef struct
         const __global Attributes *attributes, const __global Shape *shapes,                       \
         const __global Material *materials, const __global Texture *textures,                      \
         const __global Medium *media_list, const __global Light *lights,                           \
-        const __global AliasEntry *light_choice, const __global AliasEntry *environment_choice,    \
+        const __global LightNode *light_tree, const __global AliasEntry *light_choice,             \
+        const __global AliasEntry *environment_choice,                                             \
         const __global Packed *environment, const __global ImageInfo *images,                      \
         const __global uchar4 *texels, const __global NoiseTable *noise_table
 
@@ -199,7 +213,8 @@ typedef struct
 #define SCENE_FROM_ARGUMENTS                                                                       \
     {                                                                                              \
         nodes, facets, order, attributes, shapes, materials, textures, media_list, lights,         \
-            light_choice, environment_choice, environment, images, texels, noise_table, OWN_STACK  \
+            light_tree, light_choice, environment_choice, environment, images, texels,             \
+            noise_table, OWN_STACK                                                                 \
     }
 
 typedef struct
