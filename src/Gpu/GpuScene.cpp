@@ -6,6 +6,7 @@
 #include "raytracer/Math/AliasTable.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
@@ -193,6 +194,7 @@ auto GpuScene::buildOptions(
     define("SIZE_Attributes", sizeof(FacetAttributes));
     define("SIZE_Shape", sizeof(Shape));
     define("SIZE_Light", sizeof(Light));
+    define("SIZE_CausticTarget", sizeof(CausticTarget));
     define("SIZE_AliasEntry", sizeof(AliasTable::Entry));
     define("SIZE_ImageInfo", sizeof(GpuImage));
     define("SIZE_NoiseTable", sizeof(NoiseTable));
@@ -211,6 +213,12 @@ auto GpuScene::buildOptions(
         environment.color.y,
         environment.color.z
     );
+
+    if (!prepared.causticTargets.empty())
+    {
+        define("TARGET_COUNT", prepared.causticTargets.size());
+        options += std::format(" -DSCENE_REACH={:.9e}f", prepared.reach);
+    }
 
     if (!nodes.empty())
     {

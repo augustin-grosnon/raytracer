@@ -64,6 +64,7 @@ add_library(
     STATIC
     src/Accel/BinaryBvh.cpp
     src/Cpu/Bsdf.cpp
+    src/Cpu/CausticTracing.cpp
     src/Cpu/CpuDevice.cpp
     src/Cpu/LightChoice.cpp
     src/Cpu/LightSampling.cpp
@@ -77,11 +78,13 @@ add_library(
     src/Math/AliasTable.cpp
     src/Math/Transform.cpp
     src/Render/CameraRays.cpp
+    src/Render/CausticFilm.cpp
     src/Render/Denoiser.cpp
     src/Render/DeviceFactory.cpp
     src/Render/FallbackDevice.cpp
     src/Render/Film.cpp
     src/Render/Renderer.cpp
+    src/Scene/CausticTarget.cpp
     src/Scene/Facet.cpp
     src/Scene/Loading/FileResolver.cpp
     src/Scene/Loading/MaterialReader.cpp
@@ -141,6 +144,7 @@ if (RAYTRACER_BUILD_GPU)
         Lights
         Media
         Path
+        Caustics
     )
         set(path src/Gpu/Kernel/${name}.cl)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${path})

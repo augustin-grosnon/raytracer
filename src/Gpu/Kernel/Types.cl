@@ -1,4 +1,11 @@
 #define NONE (-1)
+
+#ifdef HAS_ENVIRONMENT_IMAGE
+#define HAS_IMAGE_LIGHT true
+#else
+#define HAS_IMAGE_LIGHT false
+#endif
+
 #define PI M_PI_F
 #define UNIFORM_DENSITY (1 / (4 * PI))
 #define ROULETTE_PATIENCE 3
@@ -101,7 +108,14 @@ typedef struct
     float radius;
     Packed normal;
     float power;
+    uint media;
 } Light;
+
+typedef struct
+{
+    Packed center;
+    float radius;
+} CausticTarget;
 
 typedef struct
 {
@@ -139,6 +153,7 @@ CHECK_SIZE(Facet);
 CHECK_SIZE(Attributes);
 CHECK_SIZE(Shape);
 CHECK_SIZE(Light);
+CHECK_SIZE(CausticTarget);
 CHECK_SIZE(AliasEntry);
 CHECK_SIZE(ImageInfo);
 CHECK_SIZE(NoiseTable);
@@ -165,6 +180,27 @@ typedef struct
     __local uint* stack;
 #endif
 } Scene;
+
+#define SCENE_ARGUMENTS                                                                            \
+    const __global Node *nodes, const __global Facet *facets, const __global uint *order,          \
+        const __global Attributes *attributes, const __global Shape *shapes,                       \
+        const __global Material *materials, const __global Texture *textures,                      \
+        const __global Medium *media_list, const __global Light *lights,                           \
+        const __global AliasEntry *light_choice, const __global AliasEntry *environment_choice,    \
+        const __global Packed *environment, const __global ImageInfo *images,                      \
+        const __global uchar4 *texels, const __global NoiseTable *noise_table
+
+#ifdef STACK_SIZE
+#define OWN_STACK stacks + get_local_id(0) * STACK_SIZE,
+#else
+#define OWN_STACK
+#endif
+
+#define SCENE_FROM_ARGUMENTS                                                                       \
+    {                                                                                              \
+        nodes, facets, order, attributes, shapes, materials, textures, media_list, lights,         \
+            light_choice, environment_choice, environment, images, texels, noise_table, OWN_STACK  \
+    }
 
 typedef struct
 {

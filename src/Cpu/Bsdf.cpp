@@ -17,7 +17,6 @@ namespace
 {
 
 constexpr auto pi = std::numbers::pi_v<float>;
-constexpr auto smoothestAlpha = 1e-3F;
 
 auto fifthPower(
     float value

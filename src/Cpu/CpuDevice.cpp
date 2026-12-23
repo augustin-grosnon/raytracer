@@ -6,6 +6,7 @@
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Parallel.hpp"
 #include "raytracer/Scene/Camera.hpp"
@@ -94,6 +95,11 @@ auto CpuDevice::start(
     film_ = Film(size);
     camera_ = CameraRays::from(camera, size);
     media_ = scene_->mediaAround(camera.position);
+
+    if (!scene_->causticTargets.empty())
+    {
+        caustics_ = CausticFilm(size);
+    }
 }
 
 auto CpuDevice::render(
@@ -103,11 +109,45 @@ auto CpuDevice::render(
     parallelFor(tiles.size(), threads_, [&](std::size_t index) -> void {
         renderTile(tiles[index], samples);
     });
+
+    if (!scene_->causticTargets.empty())
+    {
+        const auto shots = CausticFilm::shotsFor(samples);
+        caustics_.count(shots, tiles.size());
+
+        parallelFor(tiles.size(), threads_, [&](std::size_t index) -> void {
+            traceCaustics(tiles[index], shots);
+        });
+    }
 }
 
 auto CpuDevice::film() -> const Film&
 {
-    return film_;
+    if (scene_->causticTargets.empty())
+    {
+        return film_;
+    }
+
+    complete_ = film_;
+    caustics_.addTo(complete_);
+    return complete_;
+}
+
+auto CpuDevice::traceCaustics(
+    std::uint32_t tile, SampleRange shots
+) -> void
+{
+    constexpr auto pathsPerTile = std::uint32_t{Film::tileSize * Film::tileSize};
+
+    for (auto path = tile * pathsPerTile; path < (tile + 1) * pathsPerTile; ++path)
+    {
+        for (auto shot = shots.first; shot < shots.first + shots.count; ++shot)
+        {
+            Sampler sampler(~path, shot);
+            auto& half = shot % 2 == 0 ? caustics_.even : caustics_.odd;
+            tracer_.traceCaustic(camera_, film_.size, sampler, half.color);
+        }
+    }
 }
 
 auto CpuDevice::renderTile(

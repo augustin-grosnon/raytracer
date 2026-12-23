@@ -29,6 +29,18 @@ struct Material
     std::int32_t normalMap = none;
 };
 
+// * a rougher metal than this has highlights that a light sample can hit.
+inline constexpr auto smoothestAlpha = 1e-3F;
+
+[[nodiscard]] constexpr auto isSmooth(
+    const Material& material
+) -> bool
+{
+    return material.kind == MaterialKind::Glass ||
+           (material.kind == MaterialKind::Metal &&
+            material.roughness * material.roughness < smoothestAlpha);
+}
+
 } // namespace raytracer
 
 #endif // RAYTRACER_SCENE_MATERIAL_HPP

@@ -103,6 +103,65 @@ static float3 environment_light(
 }
 
 #if LIGHT_COUNT > 0
+static float3 facet_light_point(
+    const Scene* scene, const __global Light* light, float2 position, float3* radiance
+)
+{
+    const __global Facet* facet = &scene->facets[FACET_COUNT + light->primitive];
+    const __global Attributes* attributes = &scene->attributes[light->primitive];
+
+    if (as_uint(facet->origin.w) == TRIANGLE)
+    {
+        const float root = sqrt(position.x);
+        position = (float2)(1 - root, position.y * root);
+    }
+
+    const float3 point =
+        facet->origin.xyz + facet->edge1.xyz * position.x + facet->edge2.xyz * position.y;
+    const float2 a = (float2)(attributes->uvs[0].x, attributes->uvs[0].y);
+    const float2 b = (float2)(attributes->uvs[1].x, attributes->uvs[1].y);
+    const float2 c = (float2)(attributes->uvs[2].x, attributes->uvs[2].y);
+    const __global Material* material = &scene->materials[attributes->material];
+
+    *radiance =
+        texture_color(
+            scene, material->texture, a + (b - a) * position.x + (c - a) * position.y, point
+        ) *
+        material->intensity;
+    return point;
+}
+
+#ifdef HAS_SHAPES
+static float3 sphere_light_color(const Scene* scene, const __global Light* light, float3 point)
+{
+    const __global Shape* shape = &scene->shapes[light->primitive];
+    const __global Material* material = &scene->materials[shape->material];
+    const float3 in_object = normalize(transform_point(&shape->to_object, point));
+    const float2 uv = (float2)(around_y(in_object), acos(clamp(-in_object.y, -1.0f, 1.0f)) / PI);
+    return texture_color(scene, material->texture, uv, point) * material->intensity;
+}
+#endif
+
+#ifdef HAS_ENVIRONMENT_IMAGE
+static float sample_environment(
+    const Scene* scene, Sampler* sampler, float3* direction, float3* radiance
+)
+{
+    const uint texel = pick(
+        scene->environment_choice, ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT, next_1d(sampler)
+    );
+    const float2 random = next_2d(sampler);
+    const float column = (texel % ENVIRONMENT_WIDTH + random.x) / ENVIRONMENT_WIDTH;
+    const float inclination = (texel / ENVIRONMENT_WIDTH + random.y) / ENVIRONMENT_HEIGHT * PI;
+    const float azimuth = (column - 0.5f - ENVIRONMENT_ROTATION / 360) * 2 * PI;
+    const float sine = sin(inclination);
+
+    *direction = (float3)(sine * cos(azimuth), cos(inclination), -sine * sin(azimuth));
+    *radiance = (float3)(ENVIRONMENT_COLOR) * UNPACK(scene->environment[texel]);
+    return environment_scale(scene, texel, sine);
+}
+#endif
+
 static bool sample_light(
     const Scene* scene, float3 from, Sampler* sampler, float3* direction, float* distance,
     float3* radiance, float* density
@@ -138,43 +197,19 @@ static bool sample_light(
 
     if (light->kind == FACET_LIGHT)
     {
-        const __global Facet* facet = &scene->facets[FACET_COUNT + light->primitive];
-        const __global Attributes* attributes = &scene->attributes[light->primitive];
-        float2 position = next_2d(sampler);
-
-        if (as_uint(facet->origin.w) == TRIANGLE)
-        {
-            const float root = sqrt(position.x);
-            position = (float2)(1 - root, position.y * root);
-        }
-
-        const float3 edge1 = facet->edge1.xyz;
-        const float3 edge2 = facet->edge2.xyz;
-        const float3 point = facet->origin.xyz + edge1 * position.x + edge2 * position.y;
+        const float3 point = facet_light_point(scene, light, next_2d(sampler), radiance);
         const float3 to_light = point - from;
         const float distance_squared = dot(to_light, to_light);
         *distance = sqrt(distance_squared);
         *direction = to_light / *distance;
 
-        const float cosine = -dot(*direction, normalize(cross(edge1, edge2)));
+        const float cosine = -dot(*direction, UNPACK(light->normal));
 
         if (!(cosine > 1e-6f))
         {
             return false;
         }
 
-        const float2 a = (float2)(attributes->uvs[0].x, attributes->uvs[0].y);
-        const float2 b = (float2)(attributes->uvs[1].x, attributes->uvs[1].y);
-        const float2 c = (float2)(attributes->uvs[2].x, attributes->uvs[2].y);
-        const __global Material* material = &scene->materials[attributes->material];
-
-        *radiance = texture_color(
-                        scene,
-                        material->texture,
-                        a + (b - a) * position.x + (c - a) * position.y,
-                        point
-                    ) *
-                    material->intensity;
         *density = probability * distance_squared / (cosine * light->area);
         return true;
     }
@@ -206,33 +241,15 @@ static bool sample_light(
                             sqrt(max(0.0f, radius_squared - distance_squared * sine_squared));
         *distance = max(0.0f, reach - light->radius * SPHERE_LIGHT_MARGIN);
 
-        const __global Shape* shape = &scene->shapes[light->primitive];
-        const __global Material* material = &scene->materials[shape->material];
-        const float3 point = from + *direction * reach;
-        const float3 in_object = normalize(transform_point(&shape->to_object, point));
-        const float2 uv =
-            (float2)(around_y(in_object), acos(clamp(-in_object.y, -1.0f, 1.0f)) / PI);
-
-        *radiance = texture_color(scene, material->texture, uv, point) * material->intensity;
+        *radiance = sphere_light_color(scene, light, from + *direction * reach);
         *density = probability / (2 * PI * cap);
         return true;
     }
 #endif
 
 #ifdef HAS_ENVIRONMENT_IMAGE
-    const uint texel = pick(
-        scene->environment_choice, ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT, next_1d(sampler)
-    );
-    const float2 random = next_2d(sampler);
-    const float column = (texel % ENVIRONMENT_WIDTH + random.x) / ENVIRONMENT_WIDTH;
-    const float inclination = (texel / ENVIRONMENT_WIDTH + random.y) / ENVIRONMENT_HEIGHT * PI;
-    const float azimuth = (column - 0.5f - ENVIRONMENT_ROTATION / 360) * 2 * PI;
-    const float sine = sin(inclination);
-
-    *direction = (float3)(sine * cos(azimuth), cos(inclination), -sine * sin(azimuth));
     *distance = INFINITY;
-    *radiance = (float3)(ENVIRONMENT_COLOR) * UNPACK(scene->environment[texel]);
-    *density = probability * environment_scale(scene, texel, sine);
+    *density = probability * sample_environment(scene, sampler, direction, radiance);
     return true;
 #else
     return false;

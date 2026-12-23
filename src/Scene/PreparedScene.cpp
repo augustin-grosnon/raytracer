@@ -2,8 +2,10 @@
 
 #include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/AliasTable.hpp"
+#include "raytracer/Math/Bounds.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
@@ -99,7 +101,8 @@ auto PreparedScene::from(
 ) -> PreparedScene
 {
     PreparedScene result{.scene = std::move(scene)};
-    auto& [source, lights, lightChoice, environmentTexels] = result;
+    auto& source = result.scene;
+    auto& lights = result.lights;
     std::vector<float> powers;
 
     const auto powerOf = [&](const Material& material, float area) -> float {
@@ -172,7 +175,7 @@ auto PreparedScene::from(
 
     if (source.environment.image)
     {
-        environmentTexels = AliasTable(environmentWeights(*source.environment.image));
+        result.environmentTexels = AliasTable(environmentWeights(*source.environment.image));
 
         const auto others = std::ranges::fold_left(powers, 0.0F, std::plus{});
         powers.push_back(others > 0 ? others : 1);
@@ -181,15 +184,66 @@ auto PreparedScene::from(
 
     if (!lights.empty())
     {
-        lightChoice = AliasTable(powers);
+        result.lightChoice = AliasTable(powers);
 
         for (auto index = std::uint32_t{0}; index < lights.size(); ++index)
         {
-            lights[index].probability = lightChoice.probability(index);
+            lights[index].probability = result.lightChoice.probability(index);
         }
+
+        result.prepareCaustics();
     }
 
     return result;
+}
+
+auto PreparedScene::prepareCaustics() -> void
+{
+    causticTargets = causticTargetsOf(scene);
+
+    if (causticTargets.empty())
+    {
+        return;
+    }
+
+    Bounds all;
+
+    for (const auto& facet : scene.facets)
+    {
+        all.grow(facet.bounds());
+    }
+
+    for (const auto& shape : scene.shapes)
+    {
+        if (shape.isBounded())
+        {
+            all.grow(shape.bounds());
+        }
+    }
+
+    reach = 2 * length(all.extent());
+
+    if (scene.media.empty())
+    {
+        return;
+    }
+
+    // * the facets of a lamp follow each other, so they are taken to share their fog.
+    const Light* previous = nullptr;
+
+    for (auto& light : lights)
+    {
+        if (light.kind == LightKind::Environment)
+        {
+            continue;
+        }
+
+        const auto continues = previous != nullptr && light.kind == LightKind::Facet &&
+                               previous->kind == LightKind::Facet &&
+                               light.primitive == previous->primitive + 1;
+        light.media = continues ? previous->media : mediaAround(light.center);
+        previous = &light;
+    }
 }
 
 auto PreparedScene::mediaAround(

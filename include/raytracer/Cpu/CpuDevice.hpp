@@ -5,6 +5,7 @@
 #include "raytracer/Cpu/Traversal.hpp"
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Film.hpp"
 #include "raytracer/Scene/Camera.hpp"
@@ -42,9 +43,13 @@ private:
 
     auto renderTile(std::uint32_t tile, SampleRange samples) -> void;
 
+    auto traceCaustics(std::uint32_t tile, SampleRange shots) -> void;
+
     std::shared_ptr<const PreparedScene> scene_;
     PathTracer tracer_;
     Film film_;
+    Film complete_;
+    CausticFilm caustics_;
     CameraRays camera_;
     std::uint32_t media_ = 0;
     int threads_;

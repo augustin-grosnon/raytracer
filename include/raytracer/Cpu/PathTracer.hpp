@@ -6,9 +6,12 @@
 #include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Cpu/Textures.hpp"
 #include "raytracer/Cpu/Traversal.hpp"
+#include "raytracer/Image/Extent.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
 #include "raytracer/Scene/Scene.hpp"
@@ -16,6 +19,7 @@
 #include <cstdint>
 #include <numbers>
 #include <optional>
+#include <span>
 
 namespace raytracer
 {
@@ -77,10 +81,13 @@ public:
         Vec3 throughput{1};
         std::optional<float> density;
         auto isFirst = true;
+        auto startsRough = false;
 
-        const auto describe = [&](const Vec3& albedo, const Vec3& normal) -> void {
+        const auto describe =
+            [&](const Vec3& albedo, const Vec3& normal, bool isRough = false) -> void {
             if (isFirst)
             {
+                startsRough = isRough;
                 result.albedo = albedo;
                 result.normal = normal;
                 isFirst = false;
@@ -96,7 +103,7 @@ public:
             {
                 const auto point = ray.at(distance);
                 const auto color = mediumColor(media, point, sampler);
-                describe(color, -ray.direction);
+                describe(color, -ray.direction, true);
                 throughput *= color;
 
                 const auto added = isLast ? Vec3{} : lightInVolume(point, media, sampler);
@@ -113,7 +120,7 @@ public:
                     density ? balance(
                                   *density, environmentDensity(prepared_, ray.origin, ray.direction)
                               )
-                            : 1.0F;
+                            : exactWeight(startsRough, scene_.environment.image.has_value());
                 describe(minimum(color, Vec3{1}), {});
                 result.radiance += throughput * color * weight;
                 observe(
@@ -144,7 +151,7 @@ public:
                                       *density,
                                       lightDensity(prepared_, ray.origin, ray.direction, surface)
                                   )
-                                : 1.0F;
+                                : exactWeight(startsRough, surface.light != none);
                     describe(minimum(emitted, Vec3{1}), surface.shading.normal);
                     result.radiance += throughput * emitted * weight;
                     observe(
@@ -160,7 +167,9 @@ public:
                 const auto bsdf = Bsdf::from(material, color, surface.isFront);
                 const auto out = surface.shading.toLocal(-ray.direction);
                 describe(
-                    material.kind == MaterialKind::Glass ? Vec3{1} : color, surface.shading.normal
+                    material.kind == MaterialKind::Glass ? Vec3{1} : color,
+                    surface.shading.normal,
+                    !bsdf.isExact()
                 );
 
                 if (!bsdf.isExact() && !isLast)
@@ -215,6 +224,12 @@ public:
         return result;
     }
 
+    // * sends light from a lamp to glass and mirrors, and adds it to the pixels that see where it
+    // * lands. Other threads can add to the same pixels.
+    auto traceCaustic(
+        const CameraRays& camera, Extent size, Sampler& sampler, std::span<Vec4> pixels
+    ) const -> void;
+
 private:
 
     [[nodiscard]] static auto uniformDirection(const Vec2& random) -> Vec3;
@@ -246,6 +261,15 @@ private:
 
     static constexpr auto roulettePatience = 3;
     static constexpr auto uniformDensity = 1 / (4 * std::numbers::pi_v<float>);
+
+    // ! traceCaustic already counts the lamps that a camera path reaches off a rough surface
+    // ! and then through glass or mirrors only.
+    [[nodiscard]] auto exactWeight(
+        bool startsRough, bool isSampledLight
+    ) const -> float
+    {
+        return startsRough && isSampledLight && !prepared_.causticTargets.empty() ? 0 : 1;
+    }
 
     [[nodiscard]] static auto balance(
         float density, float other

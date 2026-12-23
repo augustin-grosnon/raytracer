@@ -3,6 +3,7 @@
 
 #include "raytracer/Error.hpp"
 #include "raytracer/Image/Extent.hpp"
+#include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Film.hpp"
 #include "raytracer/Scene/Camera.hpp"
@@ -50,9 +51,12 @@ private:
 
     explicit GpuDevice(std::shared_ptr<const PreparedScene> scene);
 
+    [[nodiscard]] auto hasCaustics() const -> bool;
+
     std::shared_ptr<const PreparedScene> scene_;
     std::unique_ptr<State> state_;
     Film film_;
+    CausticFilm caustics_;
     bool isFilmStale_ = false;
 };
 

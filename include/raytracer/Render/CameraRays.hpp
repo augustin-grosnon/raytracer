@@ -6,6 +6,9 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Camera.hpp"
 
+#include <cstddef>
+#include <optional>
+
 namespace raytracer
 {
 
@@ -20,6 +23,17 @@ struct CameraRays
     Vec3 lensY;
 
     [[nodiscard]] static auto from(const Camera& camera, Extent size) -> CameraRays;
+
+    struct View
+    {
+        std::size_t pixel = 0;
+        Vec3 origin;
+        float weight = 0;
+    };
+
+    // * the pixel that sees a point through the lens, and how much light it takes from there.
+    [[nodiscard]] auto towards(const Vec3& point, const Vec2& lens, Extent size) const
+        -> std::optional<View>;
 
     [[nodiscard]] auto through(const Vec2& pixel, const Vec2& lens) const -> Ray;
 };

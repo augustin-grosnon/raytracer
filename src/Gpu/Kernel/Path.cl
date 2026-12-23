@@ -10,16 +10,41 @@ typedef struct
     int bounce;
     bool is_exact;
     bool is_first;
+    bool starts_rough;
 } Path;
 
-static void describe(Path* path, float3 albedo, float3 normal)
+static void describe(Path* path, float3 albedo, float3 normal, bool is_rough)
 {
     if (path->is_first)
     {
         path->albedo = albedo;
         path->normal = normal;
         path->is_first = false;
+        path->starts_rough = is_rough;
     }
+}
+
+// ! must match PathTracer::exactWeight in C++.
+static float exact_weight(const Path* path, bool is_sampled_light)
+{
+#ifdef TARGET_COUNT
+    return path->starts_rough && is_sampled_light ? 0 : 1;
+#else
+    return 1;
+#endif
+}
+
+static bool survives(float3* throughput, Sampler* sampler)
+{
+    const float chance = min(largest(*throughput), 0.95f);
+
+    if (next_independent(sampler) >= chance)
+    {
+        return false;
+    }
+
+    *throughput /= chance;
+    return true;
 }
 
 static bool advance(const Scene* scene, Path* path, Sampler* sampler)
@@ -38,7 +63,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
     {
         const float3 point = path->ray.origin + direction * free_path;
         const float3 color = medium_color(scene, path->media, point, sampler);
-        describe(path, color, -direction);
+        describe(path, color, -direction, true);
         path->throughput *= color;
 
 #if LIGHT_COUNT > 0
@@ -72,8 +97,9 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         {
             float density;
             const float3 color = environment_light(scene, path->ray.origin, direction, &density);
-            const float weight = path->is_exact ? 1 : balance(path->density, density);
-            describe(path, min(color, 1.0f), (float3)(0));
+            const float weight =
+                path->is_exact ? exact_weight(path, HAS_IMAGE_LIGHT) : balance(path->density, density);
+            describe(path, min(color, 1.0f), (float3)(0), false);
             path->radiance += path->throughput * color * weight;
             return false;
         }
@@ -89,38 +115,30 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             return true;
         }
 
-        const float3 color = texture_color(
-            scene,
-            material->texture,
-            surface.uv,
-            offset_point(surface.point, surface.outward, -surface.outward, surface.reach * 10)
-        );
-
         if (material->kind == LIGHT)
         {
-            const float3 emitted = surface.is_front ? color * material->intensity : (float3)(0);
+            const float3 emitted = surface.is_front
+                                       ? surface_color(scene, &surface) * material->intensity
+                                       : (float3)(0);
             const float weight =
                 path->is_exact
-                    ? 1
+                    ? exact_weight(path, surface.light != NONE)
                     : balance(
                           path->density,
                           light_density(scene, path->ray.origin, direction, &surface)
                       );
-            describe(path, min(emitted, 1.0f), surface.shading.normal);
+            describe(path, min(emitted, 1.0f), surface.shading.normal, false);
             path->radiance += path->throughput * emitted * weight;
             return false;
         }
 
-        const Bsdf bsdf = {
-            material->kind,
-            color,
-            square(material->roughness),
-            surface.is_front || material->kind != GLASS ? 1 / material->refractive_index
-                                                        : material->refractive_index,
-        };
+        const Bsdf bsdf = bsdf_at(scene, &surface);
         const float3 out = to_local(&surface.shading, -direction);
         describe(
-            path, material->kind == GLASS ? (float3)(1) : color, surface.shading.normal
+            path,
+            bsdf.kind == GLASS ? (float3)(1) : bsdf.color,
+            surface.shading.normal,
+            !is_exact(&bsdf)
         );
 
 #if LIGHT_COUNT > 0
@@ -179,19 +197,8 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         path->is_exact = is_exact(&bsdf);
     }
 
-    if (++path->bounce > ROULETTE_PATIENCE)
-    {
-        const float chance = min(largest(path->throughput), 0.95f);
-
-        if (next_independent(sampler) >= chance)
-        {
-            return false;
-        }
-
-        path->throughput /= chance;
-    }
-
-    return path->bounce < DEPTH;
+    return ++path->bounce < DEPTH &&
+           (path->bounce <= ROULETTE_PATIENCE || survives(&path->throughput, sampler));
 }
 
 static Path start_path(
@@ -220,17 +227,12 @@ static Path start_path(
     path.bounce = 0;
     path.is_exact = true;
     path.is_first = true;
+    path.starts_rough = false;
     return path;
 }
 
 __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
-    const __global Node* nodes, const __global Facet* facets, const __global uint* order,
-    const __global Attributes* attributes, const __global Shape* shapes,
-    const __global Material* materials, const __global Texture* textures,
-    const __global Medium* media, const __global Light* lights,
-    const __global AliasEntry* light_choice, const __global AliasEntry* environment_choice,
-    const __global Packed* environment, const __global ImageInfo* images,
-    const __global uchar4* texels, const __global NoiseTable* noise_table,
+    SCENE_ARGUMENTS,
     const __global Camera* camera, const __global uint* tiles, __global float4* film_color,
     __global float4* film_even, __global float4* film_albedo, __global float4* film_normal,
     int width, int height, uint camera_media, uint first_sample, uint sample_count
@@ -240,14 +242,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
     __local uint stacks[GROUP_SIZE * STACK_SIZE];
 #endif
 
-    const Scene scene = {
-        nodes,        facets, order,        attributes,         shapes,      materials,
-        textures,     media,  lights,       light_choice,       environment_choice,
-        environment,  images, texels,       noise_table,
-#ifdef STACK_SIZE
-        stacks + get_local_id(0) * STACK_SIZE,
-#endif
-    };
+    const Scene scene = SCENE_FROM_ARGUMENTS;
 
     // * two 8x8 blocks per row of a tile, so a work group covers a square.
     const uint item = get_global_id(0);

@@ -167,13 +167,14 @@ auto sampleLight(
 ) -> std::optional<LightSample>
 {
     const auto choice = chooseLight(prepared, from, sampler);
+    return choice ? sampleLight(prepared, *choice, from, sampler) : std::nullopt;
+}
 
-    if (!choice)
-    {
-        return std::nullopt;
-    }
-
-    const auto [index, probability] = *choice;
+auto sampleLight(
+    const PreparedScene& prepared, const LightChoice& choice, const Vec3& from, Sampler& sampler
+) -> std::optional<LightSample>
+{
+    const auto [index, probability] = choice;
     const auto& light = prepared.lights[index];
 
     switch (light.kind)

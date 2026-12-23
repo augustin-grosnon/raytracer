@@ -3,6 +3,7 @@
 
 #include "raytracer/Math/AliasTable.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Light.hpp"
 #include "raytracer/Scene/Scene.hpp"
 
@@ -18,10 +19,18 @@ struct PreparedScene
     std::vector<Light> lights;
     AliasTable lightChoice;
     AliasTable environmentTexels;
+    std::vector<CausticTarget> causticTargets;
+
+    // * from here, the light of the environment enters the whole scene.
+    float reach = 0;
 
     [[nodiscard]] static auto from(Scene scene) -> PreparedScene;
 
     [[nodiscard]] auto mediaAround(const Vec3& point) const -> std::uint32_t;
+
+private:
+
+    auto prepareCaustics() -> void;
 };
 
 } // namespace raytracer

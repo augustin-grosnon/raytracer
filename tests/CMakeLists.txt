@@ -16,6 +16,7 @@ add_executable(
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
     BsdfTest.cpp
     BvhTest.cpp
+    CausticTest.cpp
     DenoiserTest.cpp
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp

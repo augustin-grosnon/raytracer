@@ -38,6 +38,29 @@ typedef struct
     float ratio;
 } Bsdf;
 
+static float3 surface_color(const Scene* scene, const Surface* surface)
+{
+    return texture_color(
+        scene,
+        scene->materials[surface->material].texture,
+        surface->uv,
+        offset_point(surface->point, surface->outward, -surface->outward, surface->reach * 10)
+    );
+}
+
+static Bsdf bsdf_at(const Scene* scene, const Surface* surface)
+{
+    const __global Material* material = &scene->materials[surface->material];
+
+    return (Bsdf){
+        material->kind,
+        surface_color(scene, surface),
+        square(material->roughness),
+        surface->is_front || material->kind != GLASS ? 1 / material->refractive_index
+                                                     : material->refractive_index,
+    };
+}
+
 static bool is_exact(const Bsdf* bsdf)
 {
     return bsdf->kind == GLASS || (bsdf->kind == METAL && bsdf->alpha < SMOOTHEST_ALPHA);

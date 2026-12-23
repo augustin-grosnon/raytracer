@@ -110,7 +110,9 @@ auto pathsOf(
     const raytracer::Scene& scene
 ) -> std::string
 {
-    const auto prepared = raytracer::PreparedScene::from(scene);
+    auto prepared = raytracer::PreparedScene::from(scene);
+    // * without targets, camera paths count all their light instead of leaving some to lamp paths.
+    prepared.causticTargets.clear();
     const auto size = scene.settings.size;
     const auto camera = CameraRays::from(scene.camera, size);
     const auto media = prepared.mediaAround(scene.camera.position);

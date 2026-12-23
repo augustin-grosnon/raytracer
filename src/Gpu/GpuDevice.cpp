@@ -8,6 +8,7 @@
 #include "raytracer/Math/AliasTable.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Film.hpp"
 #include "raytracer/Scene/Camera.hpp"
@@ -129,15 +130,24 @@ auto withClearErrors(
 
 struct GpuDevice::State
 {
+    struct Pass
+    {
+        cl::Kernel kernel;
+        std::uint32_t rangeArgument = 0;
+        double tileSamplesPerSecond = 0;
+    };
+
     cl::Device device;
     cl::Context context;
     cl::CommandQueue queue;
-    cl::Kernel kernel;
+    Pass paths;
+    Pass caustics;
     cl::Buffer camera;
     cl::Buffer tiles;
     std::array<cl::Buffer, sceneBuffers> scene;
+    cl::Buffer causticTargets;
     std::array<cl::Buffer, filmBuffers> film;
-    double tileSamplesPerSecond = 0;
+    std::array<cl::Buffer, 2> causticFilm;
 
     explicit State(
         cl::Device chosen
@@ -164,6 +174,84 @@ struct GpuDevice::State
         cl::Buffer buffer(context, CL_MEM_READ_ONLY, bytes.size());
         queue.enqueueWriteBuffer(buffer, CL_TRUE, 0, bytes.size(), bytes.data());
         return buffer;
+    }
+
+    auto load(
+        Pass& pass, const cl::Program& program, const char* name
+    ) const -> void
+    {
+        pass.kernel = cl::Kernel(program, name);
+
+        for (auto index = 0U; index < sceneBuffers; ++index)
+        {
+            pass.kernel.setArg(index, scene[index]);
+        }
+    }
+
+    template <typename... Arguments>
+    static auto prepare(
+        Pass& pass, const Arguments&... arguments
+    ) -> void
+    {
+        pass.rangeArgument = sceneBuffers;
+        (pass.kernel.setArg(pass.rangeArgument++, arguments), ...);
+    }
+
+    auto run(
+        Pass& pass, std::size_t tileCount, SampleRange samples
+    ) const -> void
+    {
+        // ! long kernels freeze the desktop, and some drivers stop them.
+        constexpr auto longestKernel = 0.05;
+        using Clock = std::chrono::steady_clock;
+
+        auto& [kernel, rangeArgument, speed] = pass;
+        const auto end = samples.first + samples.count;
+
+        for (auto sample = samples.first; sample < end;)
+        {
+            const auto perSample = static_cast<double>(tileCount);
+            const auto affordable = std::max(speed * longestKernel, 32.0);
+            const auto count =
+                std::clamp(static_cast<std::uint32_t>(affordable / perSample), 1U, end - sample);
+            const auto batch =
+                std::max(static_cast<std::size_t>(affordable / count), std::size_t{1});
+
+            kernel.setArg(rangeArgument, sample);
+            kernel.setArg(rangeArgument + 1, count);
+
+            for (auto first = std::size_t{0}; first < tileCount; first += batch)
+            {
+                const auto size = std::min(batch, tileCount - first);
+                const auto begin = Clock::now();
+
+                withClearErrors([&] -> void {
+                    queue.enqueueNDRangeKernel(
+                        kernel,
+                        cl::NDRange(0, first),
+                        cl::NDRange(itemsPerTile, size),
+                        cl::NDRange(GpuScene::itemsPerGroup, 1)
+                    );
+                    queue.finish();
+                });
+
+                const std::chrono::duration<double> elapsed = Clock::now() - begin;
+                speed = static_cast<double>(size) * count / std::max(elapsed.count(), 1e-6);
+            }
+
+            sample += count;
+        }
+    }
+
+    auto read(
+        const cl::Buffer& buffer, std::vector<Vec4>& target
+    ) const -> void
+    {
+        withClearErrors([&] -> void {
+            queue.enqueueReadBuffer(
+                buffer, CL_TRUE, 0, target.size() * sizeof(Vec4), target.data()
+            );
+        });
     }
 };
 
@@ -251,11 +339,12 @@ GpuDevice::GpuDevice(
 
     const auto program =
         programFor(state_->context, state_->device, code, gpu.buildOptions(*scene_));
-    state_->kernel = cl::Kernel(program, "render");
+    state_->load(state_->paths, program, "render");
 
-    for (auto index = 0U; index < sceneBuffers; ++index)
+    if (hasCaustics())
     {
-        state_->kernel.setArg(index, state_->scene[index]);
+        state_->load(state_->caustics, program, "trace_caustics");
+        state_->causticTargets = state_->upload(scene_->causticTargets);
     }
 }
 
@@ -266,45 +355,82 @@ auto GpuDevice::name() const -> std::string
     return state_->device.getInfo<CL_DEVICE_NAME>();
 }
 
+auto GpuDevice::hasCaustics() const -> bool
+{
+    return !scene_->causticTargets.empty();
+}
+
 auto GpuDevice::start(
     const Camera& camera, Extent size
 ) -> void
 {
-    auto& [device, context, queue, kernel, cameraBuffer, tiles, scene, film, speed] = *state_;
+    auto& state = *state_;
     const auto rays = CameraRays::from(camera, size);
+    const auto bytes = size.area() * sizeof(Vec4);
 
     if (film_.size != size)
     {
         film_ = Film(size);
-        tiles = cl::Buffer(
-            context, CL_MEM_READ_ONLY, Film::tilesIn(size).area() * sizeof(std::uint32_t)
+        state.tiles = cl::Buffer(
+            state.context, CL_MEM_READ_ONLY, Film::tilesIn(size).area() * sizeof(std::uint32_t)
         );
 
-        for (auto& buffer : film)
+        for (auto& buffer : state.film)
         {
-            buffer = cl::Buffer(context, CL_MEM_READ_WRITE, size.area() * sizeof(Vec4));
+            buffer = cl::Buffer(state.context, CL_MEM_READ_WRITE, bytes);
+        }
+
+        if (hasCaustics())
+        {
+            for (auto& buffer : state.causticFilm)
+            {
+                buffer = cl::Buffer(state.context, CL_MEM_READ_WRITE, bytes);
+            }
         }
     }
 
-    for (const auto& buffer : film)
+    for (const auto& buffer : state.film)
     {
-        queue.enqueueFillBuffer(buffer, 0.0F, 0, size.area() * sizeof(Vec4));
+        state.queue.enqueueFillBuffer(buffer, 0.0F, 0, bytes);
     }
 
-    cameraBuffer = state_->upload(std::span(&rays, 1));
+    state.camera = state.upload(std::span(&rays, 1));
 
-    auto argument = static_cast<std::uint32_t>(sceneBuffers);
-    kernel.setArg(argument++, cameraBuffer);
-    kernel.setArg(argument++, tiles);
+    const auto& [color, even, albedo, normal] = state.film;
+    State::prepare(
+        state.paths,
+        state.camera,
+        state.tiles,
+        color,
+        even,
+        albedo,
+        normal,
+        size.width,
+        size.height,
+        scene_->mediaAround(camera.position)
+    );
 
-    for (const auto& buffer : film)
+    if (hasCaustics())
     {
-        kernel.setArg(argument++, buffer);
+        caustics_ = CausticFilm(size);
+
+        for (const auto& buffer : state.causticFilm)
+        {
+            state.queue.enqueueFillBuffer(buffer, 0.0F, 0, bytes);
+        }
+
+        State::prepare(
+            state.caustics,
+            state.causticTargets,
+            state.camera,
+            state.tiles,
+            state.causticFilm[0],
+            state.causticFilm[1],
+            size.width,
+            size.height
+        );
     }
 
-    kernel.setArg(argument++, size.width);
-    kernel.setArg(argument++, size.height);
-    kernel.setArg(argument++, scene_->mediaAround(camera.position));
     isFilmStale_ = true;
 }
 
@@ -312,47 +438,14 @@ auto GpuDevice::render(
     std::span<const std::uint32_t> tiles, SampleRange samples
 ) -> void
 {
-    // ! long kernels freeze the desktop, and some drivers stop them.
-    constexpr auto longestKernel = 0.05;
-    constexpr auto firstArgument = static_cast<std::uint32_t>(sceneBuffers + 2 + filmBuffers + 3);
-    using Clock = std::chrono::steady_clock;
-
-    auto& speed = state_->tileSamplesPerSecond;
-    const auto end = samples.first + samples.count;
-
     state_->queue.enqueueWriteBuffer(state_->tiles, CL_TRUE, 0, tiles.size_bytes(), tiles.data());
+    state_->run(state_->paths, tiles.size(), samples);
 
-    for (auto sample = samples.first; sample < end;)
+    if (hasCaustics())
     {
-        const auto perSample = static_cast<double>(tiles.size());
-        const auto affordable = std::max(speed * longestKernel, 32.0);
-        const auto count =
-            std::clamp(static_cast<std::uint32_t>(affordable / perSample), 1U, end - sample);
-        const auto batch = std::max(static_cast<std::size_t>(affordable / count), std::size_t{1});
-
-        state_->kernel.setArg(firstArgument, sample);
-        state_->kernel.setArg(firstArgument + 1, count);
-
-        for (auto first = std::size_t{0}; first < tiles.size(); first += batch)
-        {
-            const auto size = std::min(batch, tiles.size() - first);
-            const auto begin = Clock::now();
-
-            withClearErrors([&] -> void {
-                state_->queue.enqueueNDRangeKernel(
-                    state_->kernel,
-                    cl::NDRange(0, first),
-                    cl::NDRange(itemsPerTile, size),
-                    cl::NDRange(GpuScene::itemsPerGroup, 1)
-                );
-                state_->queue.finish();
-            });
-
-            const std::chrono::duration<double> elapsed = Clock::now() - begin;
-            speed = static_cast<double>(size) * count / std::max(elapsed.count(), 1e-6);
-        }
-
-        sample += count;
+        const auto shots = CausticFilm::shotsFor(samples);
+        state_->run(state_->caustics, tiles.size(), shots);
+        caustics_.count(shots, tiles.size());
     }
 
     isFilmStale_ = true;
@@ -362,16 +455,16 @@ auto GpuDevice::film() -> const Film&
 {
     if (std::exchange(isFilmStale_, false))
     {
-        const std::array targets{&film_.color, &film_.evenColor, &film_.albedo, &film_.normal};
+        state_->read(state_->film[0], film_.color);
+        state_->read(state_->film[1], film_.evenColor);
+        state_->read(state_->film[2], film_.albedo);
+        state_->read(state_->film[3], film_.normal);
 
-        for (auto index = std::size_t{0}; index < filmBuffers; ++index)
+        if (hasCaustics())
         {
-            auto& target = *targets[index];
-            withClearErrors([&] -> void {
-                state_->queue.enqueueReadBuffer(
-                    state_->film[index], CL_TRUE, 0, target.size() * sizeof(Vec4), target.data()
-                );
-            });
+            state_->read(state_->causticFilm[0], caustics_.even.color);
+            state_->read(state_->causticFilm[1], caustics_.odd.color);
+            caustics_.addTo(film_);
         }
     }
 

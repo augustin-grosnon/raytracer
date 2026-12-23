@@ -130,6 +130,63 @@ TEST_P(
 }
 
 TEST_P(
+    DeviceTest, MirrorLightsLikeASecondLamp
+)
+{
+    const auto scene = [](std::string_view object) -> std::string {
+        return std::format(
+            R"(image = {{ width = 16; height = 16; samples = 4096; depth = 4; }};
+               camera = {{ position = [3.0, 3.0, 0.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 30.0; }};
+               objects = ( {{ type = "sphere"; center = [0.0, 4.0, 0.0]; radius = 1.0;
+                              material = {{ type = "light"; intensity = 8.0; }}; }},
+                           {{ type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -18.0]; material = {{ type = "diffuse"; }}; }},
+                           {{ {} }} );)",
+            object
+        );
+    };
+    const auto mirror = renderScene(scene(
+        R"(type = "quad"; corner = [-2.0, 0.0, 2.5]; u = [0.0, 0.0, -5.0]; v = [0.0, 4.5, 0.0];
+           material = { type = "metal"; };)"
+    ));
+    const auto lamp = renderScene(scene(
+        R"(type = "sphere"; center = [-4.0, 4.0, 0.0]; radius = 1.0;
+           material = { type = "light"; intensity = 8.0; };)"
+    ));
+
+    expectNear(averageOf(mirror), averageOf(lamp), 0.01F);
+}
+
+TEST_P(
+    DeviceTest, GlassAroundALampMagnifiesIt
+)
+{
+    // * glass of index 1.5 makes a lamp at its center look 1.5 times as wide.
+    const auto scene = [](std::string_view lamp) -> std::string {
+        return std::format(
+            R"(image = {{ width = 16; height = 16; samples = 4096; depth = 16; }};
+               camera = {{ position = [3.0, 3.0, 0.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 30.0; }};
+               objects = ( {{ type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -18.0]; material = {{ type = "diffuse"; }}; }},
+                           {} );)",
+            lamp
+        );
+    };
+    const auto bulb = renderScene(scene(
+        R"({ type = "sphere"; center = [0.0, 2.0, 0.0]; radius = 0.2;
+             material = { type = "light"; intensity = 30.0; }; },
+           { type = "sphere"; center = [0.0, 2.0, 0.0]; radius = 0.5;
+             material = { type = "glass"; }; })"
+    ));
+    const auto lamp = renderScene(scene(
+        R"({ type = "sphere"; center = [0.0, 2.0, 0.0]; radius = 0.3;
+             material = { type = "light"; intensity = 30.0; }; })"
+    ));
+
+    expectNear(averageOf(bulb) / averageOf(lamp).x, Vec3{0.96F}, 0.03F);
+}
+
+TEST_P(
     DeviceTest, SphereLightKeepsItsLightUpClose
 )
 {

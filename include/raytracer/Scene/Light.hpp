@@ -30,6 +30,7 @@ struct Light
     float radius = 0;
     Vec3 normal;
     float power = 0;
+    std::uint32_t media = 0;
 };
 
 } // namespace raytracer
