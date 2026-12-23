@@ -1,0 +1,46 @@
+#ifndef RAYTRACER_VIEWER_PAGES_HPP
+#define RAYTRACER_VIEWER_PAGES_HPP
+
+#include "raytracer/Viewer/Thumbnails.hpp"
+#include "raytracer/Viewer/Workspace.hpp"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+
+namespace raytracer
+{
+
+struct Selection
+{
+    std::optional<std::uint32_t> material;
+    std::optional<std::uint32_t> hovered;
+    bool isPickingFocus = false;
+};
+
+class ScenesPage
+{
+public:
+
+    auto draw(Workspace& workspace) -> void;
+
+    [[nodiscard]] auto thumbnails() -> Thumbnails&;
+
+private:
+
+    Thumbnails thumbnails_;
+    std::array<char, 64> search_{};
+    std::uint64_t shownFile_ = 0;
+};
+
+auto drawCameraPage(Workspace& workspace, Selection& selection) -> void;
+
+auto drawLightPage(Workspace& workspace) -> void;
+
+auto drawMaterialsPage(Workspace& workspace, Selection& selection) -> void;
+
+auto drawRenderPage(Workspace& workspace) -> void;
+
+} // namespace raytracer
+
+#endif // RAYTRACER_VIEWER_PAGES_HPP

@@ -2,13 +2,16 @@
 
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
-#include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Viewer/Theme.hpp"
 
-// ! GLEW has to come before GLFW.
-#include <GL/glew.h>
+#include <GL/gl.h>
 #include <GLFW/glfw3.h>
 #include <algorithm>
-#include <functional>
+#include <backends/imgui_impl_glfw.h>
+#include <backends/imgui_impl_opengl3.h>
+#include <filesystem>
+#include <imgui.h>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -19,27 +22,9 @@ namespace raytracer
 namespace
 {
 
-auto windowOf(
-    GLFWwindow* handle
-) -> Window&
-{
-    return *static_cast<Window*>(glfwGetWindowUserPointer(handle));
-}
-
-auto scaleToFit(
-    Extent size, Extent available
-) -> Extent
-{
-    const auto scale = std::min(
-        static_cast<double>(available.width) / size.width,
-        static_cast<double>(available.height) / size.height
-    );
-
-    return {
-        .width = std::max(1, static_cast<int>(size.width * scale)),
-        .height = std::max(1, static_cast<int>(size.height * scale)),
-    };
-}
+// * the interface needs a few frames to settle after the last event.
+constexpr auto settlingFrames = 3;
+constexpr auto longestWait = 0.5;
 
 auto screenSize() -> Extent
 {
@@ -56,8 +41,9 @@ auto screenSize() -> Extent
 } // namespace
 
 Window::Window(
-    Extent size, const std::string& title
+    const std::string& title
 )
+    : title_(title)
 {
     if (glfwInit() == GLFW_FALSE)
     {
@@ -65,17 +51,16 @@ Window::Window(
     }
 
     const auto screen = screenSize();
-    const Extent largest{.width = screen.width * 9 / 10, .height = screen.height * 9 / 10};
-
-    if (size.width > largest.width || size.height > largest.height)
-    {
-        size = scaleToFit(size, largest);
-    }
-
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    handle_ = glfwCreateWindow(size.width, size.height, title.c_str(), nullptr, nullptr);
+    handle_ = glfwCreateWindow(
+        std::min(1440, screen.width * 9 / 10),
+        std::min(860, screen.height * 9 / 10),
+        title.c_str(),
+        nullptr,
+        nullptr
+    );
 
     if (handle_ == nullptr)
     {
@@ -85,116 +70,88 @@ Window::Window(
 
     glfwMakeContextCurrent(handle_);
     glfwSwapInterval(1);
+    glfwSetWindowSizeLimits(handle_, 640, 420, GLFW_DONT_CARE, GLFW_DONT_CARE);
     glfwSetWindowUserPointer(handle_, this);
+    glfwSetDropCallback(handle_, [](GLFWwindow* window, int count, const char** paths) -> void {
+        if (count > 0)
+        {
+            static_cast<Window*>(glfwGetWindowUserPointer(window))->dropped_ = *paths;
+        }
+    });
 
-    // ! GLEW reports an error on Wayland after loading everything.
-    if (const auto result = glewInit(); result != GLEW_OK && result != GLEW_ERROR_NO_GLX_DISPLAY)
-    {
-        glfwTerminate();
-        throw std::runtime_error("Cannot load the OpenGL functions");
-    }
-
-    glGenTextures(1, &texture_);
-    glBindTexture(GL_TEXTURE_2D, texture_);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glGenFramebuffers(1, &framebuffer_);
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    auto scale = 1.0F;
+    glfwGetWindowContentScale(handle_, &scale, nullptr);
+    applyTheme(scale);
+    ImGui_ImplGlfw_InitForOpenGL(handle_, true);
+    ImGui_ImplOpenGL3_Init("#version 330");
 }
 
 Window::~Window()
 {
-    glDeleteFramebuffers(1, &framebuffer_);
-    glDeleteTextures(1, &texture_);
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
     glfwTerminate();
 }
 
-auto Window::onKey(
-    std::function<void(int key)> listener
-) -> void
+auto Window::beginFrame() -> void
 {
-    keyListener_ = std::move(listener);
-
-    glfwSetKeyCallback(handle_, [](GLFWwindow* handle, int key, int, int action, int) -> void {
-        if (action == GLFW_PRESS)
-        {
-            windowOf(handle).keyListener_(key);
-        }
-    });
-}
-
-auto Window::onScroll(
-    std::function<void(float amount)> listener
-) -> void
-{
-    scrollListener_ = std::move(listener);
-
-    glfwSetScrollCallback(handle_, [](GLFWwindow* handle, double, double amount) -> void {
-        windowOf(handle).scrollListener_(static_cast<float>(amount));
-    });
-}
-
-auto Window::show(
-    const Image<Rgba8>& image
-) -> void
-{
-    const auto [width, height] = image.size;
-
-    if (std::exchange(imageSize_, image.size) != image.size)
+    if (awakeFrames_ > 0)
     {
-        glTexImage2D(
-            GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr
-        );
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer_);
-        glFramebufferTexture2D(
-            GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture_, 0
-        );
+        --awakeFrames_;
+        glfwPollEvents();
+    }
+    else
+    {
+        glfwWaitEventsTimeout(longestWait);
+        awakeFrames_ = settlingFrames;
     }
 
-    glTexSubImage2D(
-        GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, image.pixels.data()
-    );
-    draw();
-    glfwPollEvents();
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
 }
 
-auto Window::waitForEvents(
-    double seconds
-) -> void
+auto Window::endFrame() -> void
 {
-    glfwWaitEventsTimeout(seconds);
-    draw();
-}
+    if (ImGui::IsAnyItemActive() || ImGui::IsAnyMouseDown())
+    {
+        stayAwake();
+    }
 
-auto Window::draw() -> void
-{
-    Extent size;
-    glfwGetFramebufferSize(handle_, &size.width, &size.height);
-
-    const auto fitted = scaleToFit(imageSize_, size);
-    const auto left = (size.width - fitted.width) / 2;
-    const auto bottom = (size.height - fitted.height) / 2;
-
+    ImGui::Render();
+    auto width = 0;
+    auto height = 0;
+    glfwGetFramebufferSize(handle_, &width, &height);
+    glViewport(0, 0, width, height);
+    glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    glBlitFramebuffer(
-        0,
-        imageSize_.height,
-        imageSize_.width,
-        0,
-        left,
-        bottom,
-        left + fitted.width,
-        bottom + fitted.height,
-        GL_COLOR_BUFFER_BIT,
-        GL_LINEAR
-    );
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     glfwSwapBuffers(handle_);
+}
+
+auto Window::stayAwake() -> void
+{
+    awakeFrames_ = settlingFrames;
+}
+
+auto Window::wake() -> void
+{
+    glfwPostEmptyEvent();
 }
 
 auto Window::setTitle(
     const std::string& title
 ) -> void
 {
-    glfwSetWindowTitle(handle_, title.c_str());
+    if (title != std::exchange(title_, title))
+    {
+        glfwSetWindowTitle(handle_, title.c_str());
+    }
 }
 
 auto Window::close() -> void
@@ -202,51 +159,84 @@ auto Window::close() -> void
     glfwSetWindowShouldClose(handle_, GLFW_TRUE);
 }
 
+auto Window::hide() -> void
+{
+    glfwHideWindow(handle_);
+    glfwPollEvents();
+}
+
 auto Window::isOpen() const -> bool
 {
     return glfwWindowShouldClose(handle_) == GLFW_FALSE;
 }
 
-auto Window::isHeld(
-    int key
-) const -> bool
+auto Window::takeDroppedFile() -> std::optional<std::filesystem::path>
 {
-    return glfwGetKey(handle_, key) == GLFW_PRESS;
+    return std::exchange(dropped_, std::nullopt);
 }
 
-auto Window::takeDrag() -> Vec2
+Texture2D::Texture2D(
+    Texture2D&& other
+) noexcept
+    : id_(std::exchange(other.id_, 0))
+    , size_(other.size_)
 {
-    const auto wasDragging = std::exchange(
-        isDragging_, glfwGetMouseButton(handle_, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS
+}
+
+auto Texture2D::operator=(
+    Texture2D&& other
+) noexcept -> Texture2D&
+{
+    std::swap(id_, other.id_);
+    std::swap(size_, other.size_);
+    return *this;
+}
+
+Texture2D::~Texture2D()
+{
+    if (id_ != 0)
+    {
+        glDeleteTextures(1, &id_);
+    }
+}
+
+auto Texture2D::update(
+    const Image<Rgba8>& image
+) -> void
+{
+    if (id_ == 0)
+    {
+        glGenTextures(1, &id_);
+        glBindTexture(GL_TEXTURE_2D, id_);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+
+    size_ = image.size;
+    glBindTexture(GL_TEXTURE_2D, id_);
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        GL_RGBA8,
+        size_.width,
+        size_.height,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        image.pixels.data()
     );
-
-    if (isDragging_ != wasDragging)
-    {
-        glfwSetInputMode(
-            handle_, GLFW_CURSOR, isDragging_ ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL
-        );
-    }
-
-    auto x = 0.0;
-    auto y = 0.0;
-    glfwGetCursorPos(handle_, &x, &y);
-
-    const auto previous =
-        std::exchange(cursor_, {.x = static_cast<float>(x), .y = static_cast<float>(y)});
-
-    if (!isDragging_ || !wasDragging)
-    {
-        return {};
-    }
-
-    return {.x = cursor_.x - previous.x, .y = cursor_.y - previous.y};
 }
 
-auto Window::height() const -> int
+auto Texture2D::id() const -> unsigned
 {
-    auto height = 0;
-    glfwGetWindowSize(handle_, nullptr, &height);
-    return std::max(height, 1);
+    return id_;
+}
+
+auto Texture2D::size() const -> Extent
+{
+    return size_;
 }
 
 } // namespace raytracer

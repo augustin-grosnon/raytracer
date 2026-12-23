@@ -13,11 +13,14 @@ endif()
 add_executable(
     raytracer_tests
     ${PROJECT_SOURCE_DIR}/src/App/SceneList.cpp
+    ${PROJECT_SOURCE_DIR}/src/Viewer/Explorer.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Viewer/PathStory.cpp
     BsdfTest.cpp
     BvhTest.cpp
     CausticTest.cpp
     DenoiserTest.cpp
+    ExplorerTest.cpp
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp
     HistoryTest.cpp

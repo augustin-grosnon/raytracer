@@ -80,6 +80,35 @@ auto FlyCamera::move(
     camera_.target += step;
 }
 
+auto FlyCamera::orbit(
+    float rightDegrees, float upDegrees
+) -> void
+{
+    const auto center = camera_.target;
+    turn(rightDegrees, upDegrees);
+    camera_.position += center - camera_.target;
+    camera_.target = center;
+}
+
+auto FlyCamera::approach(
+    float factor
+) -> void
+{
+    camera_.position = camera_.target + ((camera_.position - camera_.target) * factor);
+}
+
+auto FlyCamera::setTarget(
+    const Vec3& target
+) -> void
+{
+    camera_.target = target;
+}
+
+auto FlyCamera::lens() -> Camera&
+{
+    return camera_;
+}
+
 auto FlyCamera::camera() const -> const Camera&
 {
     return camera_;

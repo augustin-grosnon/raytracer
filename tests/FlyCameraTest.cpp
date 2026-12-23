@@ -60,3 +60,25 @@ TEST(
     const auto direction = camera.camera().target - camera.camera().position;
     EXPECT_NEAR(length(direction), 5, 1e-3F);
 }
+
+TEST(
+    FlyCameraTest, TurnsAroundItsTarget
+)
+{
+    raytracer::FlyCamera camera(ahead);
+    camera.orbit(90, 0);
+
+    expectNear(camera.camera().target, {0, 0, 0}, 1e-5F);
+    expectNear(camera.camera().position, {-5, 0, 0}, 1e-5F);
+}
+
+TEST(
+    FlyCameraTest, ComesCloserToItsTarget
+)
+{
+    raytracer::FlyCamera camera(ahead);
+    camera.approach(0.5F);
+
+    expectNear(camera.camera().target, {0, 0, 0}, 1e-6F);
+    expectNear(camera.camera().position, {0, 0, 2.5F}, 1e-6F);
+}

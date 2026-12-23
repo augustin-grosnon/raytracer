@@ -19,11 +19,12 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 
 - **Rendering**: path tracing with light sampling, adaptive sampling and a denoiser
 - **Devices**: every CPU core with AVX2 or AVX-512 when available, or any OpenCL 1.2 GPU
-- **Window**: move the camera while the image refines, edit the scene file and see it reload
+- **Window**: browse the scenes, move the camera in real time, edit the light, the materials and the lens, then save the scene or the image
+- **Light paths**: follow in 3D how a pixel gets its color, one bounce at a time
 - **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori and OBJ meshes
-- **Materials**: diffuse, metal, glass, plastic, lights, fog and smoke
+- **Materials**: diffuse, metal, glass, plastic, lights, colored films, fog and smoke
 - **Textures**: images, normal maps, checkers, noise and marble
-- **Lighting**: any object can be a light, and HDR images can light the scene
+- **Lighting**: any object can be a light, and HDR images or a sky with a sun can light the scene
 - **Output**: PNG, JPEG and HDR
 
 ## Speed
@@ -55,14 +56,14 @@ Measured in December 2026 on a laptop with an Intel Core i5-1135G7 and its Iris 
 
 ## Build and run
 
-Needs CMake 3.28, Ninja and libconfig++. Built with GCC 16 and Clang 22. The window needs GLFW and GLEW, the GPU needs the OpenCL headers and loader.
+Needs CMake 3.28, Ninja and libconfig++. Built with GCC 16 and Clang 22. The window needs GLFW and OpenGL 3.3, and its first build downloads Dear ImGui. The GPU needs the OpenCL headers and loader.
 
 ```sh
-scripts/run.sh scenes --view
+scripts/run.sh scenes
 scripts/run.sh scenes/gallery/cornell-box.cfg
 ```
 
-The first command opens a window on the scenes of the folder. The left and right arrows go from one to the next, and a scene reloads when you save its file. The second command writes `cornell-box.png` in the current folder.
+The first command opens a window on the scenes of the folder. The second one writes `cornell-box.png` in the current folder.
 
 `scripts/run.sh --help` lists the options and the window controls.
 
@@ -72,6 +73,21 @@ To build without the window or the GPU, set `RAYTRACER_BUILD_VIEWER` or `RAYTRAC
 cmake --preset release -DRAYTRACER_BUILD_VIEWER=OFF
 cmake --build --preset release
 ```
+
+## Window
+
+The icons on the left open its pages, and so do the keys 1 to 6.
+
+| Page | What it does |
+| --- | --- |
+| Scenes | Opens a scene. A scene file dropped on the window opens too |
+| Camera | Field of view, blur, focus and speed, and the list of controls |
+| Light | Color, sky or photo around the scene, and the lamps |
+| Materials | Changes the material of the object you click |
+| Render | Quality, colors and device. Saves the image, or the edited scene in a new file |
+| Paths of light | Shows the camera inside the scene and the paths that light follows |
+
+While something moves, the window shows small images that reuse the previous ones. The full image starts once you stop. A scene also reloads when its file changes.
 
 ## Scenes
 
@@ -124,7 +140,11 @@ The OBJ models in `assets/meshes/valve` and `assets/meshes/outerwilds` come from
 
 The skies in `assets/environments` are [Studio Small 09](https://polyhaven.com/a/studio_small_09) and [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, in the public domain.
 
+The [Inter](https://rsms.me/inter/) font in `assets/fonts` is under the SIL Open Font License.
+
 ## Credits
+
+The window uses [Dear ImGui](https://github.com/ocornut/imgui).
 
 The first version followed the [Ray Tracing in One Weekend](https://raytracing.github.io/) series by Peter Shirley, Trevor David Black and Steve Hollasch: [In One Weekend](https://raytracing.github.io/books/RayTracingInOneWeekend.html), [The Next Week](https://raytracing.github.io/books/RayTracingTheNextWeek.html) and [The Rest of Your Life](https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html).
 

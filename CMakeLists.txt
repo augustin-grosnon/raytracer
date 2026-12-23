@@ -193,24 +193,61 @@ add_executable(
 target_link_libraries(raytracer PRIVATE raytracer_core)
 
 if (RAYTRACER_BUILD_VIEWER)
-    find_package(GLEW REQUIRED)
     find_package(glfw3 REQUIRED)
     find_package(OpenGL REQUIRED)
+
+    FetchContent_Declare(
+        imgui
+        URL https://github.com/ocornut/imgui/archive/refs/tags/v1.92.5.tar.gz
+        URL_HASH SHA256=0eb50fe9aeba1a51f96b5843c7f630a32ed2e9362d693c61b87e4fa870cf826d
+    )
+    FetchContent_MakeAvailable(imgui)
+
+    add_library(
+        raytracer_imgui
+        STATIC
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+        ${imgui_SOURCE_DIR}/imgui.cpp
+        ${imgui_SOURCE_DIR}/imgui_draw.cpp
+        ${imgui_SOURCE_DIR}/imgui_tables.cpp
+        ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+        src/Viewer/Fonts.cpp
+    )
+    target_include_directories(raytracer_imgui SYSTEM PUBLIC ${imgui_SOURCE_DIR})
+    target_include_directories(raytracer_imgui PRIVATE include)
+    target_compile_definitions(raytracer_imgui PUBLIC IMGUI_DEFINE_MATH_OPERATORS)
+    target_compile_options(raytracer_imgui PRIVATE -w --embed-dir=${PROJECT_SOURCE_DIR}/assets/fonts)
+    target_link_libraries(raytracer_imgui PRIVATE glfw OpenGL::GL)
+    set_target_properties(raytracer_imgui PROPERTIES CXX_CLANG_TIDY "")
 
     target_sources(
         raytracer
         PRIVATE
+            src/Viewer/Explorer.cpp
             src/Viewer/FlyCamera.cpp
+            src/Viewer/LiveRenderer.cpp
+            src/Viewer/Pages/CameraPage.cpp
+            src/Viewer/Pages/LightPage.cpp
+            src/Viewer/Pages/MaterialsPage.cpp
+            src/Viewer/Pages/RenderPage.cpp
+            src/Viewer/Pages/ScenesPage.cpp
+            src/Viewer/PathStory.cpp
+            src/Viewer/PathView.cpp
+            src/Viewer/Theme.cpp
+            src/Viewer/Thumbnails.cpp
             src/Viewer/Viewer.cpp
+            src/Viewer/Widgets.cpp
             src/Viewer/Window.cpp
+            src/Viewer/Workspace.cpp
     )
     target_compile_definitions(raytracer PRIVATE RAYTRACER_HAS_VIEWER)
     target_link_libraries(
         raytracer
         PRIVATE
-            GLEW::GLEW
             OpenGL::GL
             glfw
+            raytracer_imgui
     )
 endif()
 

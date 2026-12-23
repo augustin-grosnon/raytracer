@@ -6,12 +6,12 @@
 | --- | --- |
 | `Math` | Vectors, transforms, bounds and random sampling |
 | `Image` | Images, tone mapping, reading and writing files |
-| `Scene` | What a scene contains, and `Scene/Loading` to read it from a file |
+| `Scene` | What a scene contains, `Scene/Loading` to read it from a file and `SceneWriter` to save edits |
 | `Accel` | Bounding volume hierarchy, built once and shaped for each device |
 | `Cpu` | Path tracer for the CPU, with one traversal per instruction set |
 | `Gpu` | Path tracer for the GPU, written in OpenCL C in `src/Gpu/Kernel/` |
-| `Render` | Devices, progressive renderer and denoiser |
-| `Viewer` | Window and fly camera |
+| `Render` | Devices, progressive renderer, denoiser and reuse of previous frames |
+| `Viewer` | Window, its pages and the view of light paths |
 | `App` | Command line |
 
 `walkthrough/` holds the program and the script that produce the data of the website in `docs/`.
@@ -19,18 +19,30 @@
 ## From a file to an image
 
 1. `loadScene` reads the file into a `Scene`, which holds only data.
-2. `PreparedScene` lists the lights and measures their power. With 16 lights or fewer, each point then prefers those that are close and face it.
+2. `PreparedScene` lists the lights and measures their power. Each point then prefers those that are close and face it. A `LightTree` finds them quickly when there are many.
 3. `createDevice` picks a `Device`, which traces paths and adds them to a `Film`.
 4. `Renderer` asks the device for more samples until the image is done. It skips the tiles whose noise is already below the threshold.
 5. `denoise` and `Display` turn the film into the final image.
 
 The command line and the window both use this sequence.
 
+## The window
+
+`Viewer` draws the window and sends the input to the parts below.
+
+- `Workspace` holds the open scene and its edits. Pages change the scene through it.
+- `LiveRenderer` renders on two threads of its own. One prepares scenes and devices, the other renders. The window only takes the last frame, so it never waits.
+- While the camera or the scene changes, each frame has one sample per pixel. `History` adds what earlier frames saw at the same place, then the denoiser smooths the result. The size of the frames follows the speed of the device.
+- `Explorer` answers questions about the scene, such as which material is under the mouse.
+- `PathView` draws paths. They come from the same `PathTracer` as the image, which reports each bounce to an observer.
+
+To add a page, write its `draw` function in `Viewer/Pages/`, declare it in `Pages.hpp` and add its icon in `Viewer.cpp`.
+
 ## Devices
 
 `CpuDevice` and `GpuDevice` implement the same algorithm and must give the same image. `tests/RenderTest.cpp` compares them.
 
-The GPU program is compiled for each scene, with only the features that the scene uses. `GpuScene::buildOptions` decides which ones. Scene structures are copied to the GPU as they are, so a structure that changes in C++ must change in `Kernel/Types.cl` too. A different size stops the compilation.
+The GPU program is compiled with only the features that the scene uses, and kept for the next scenes that use the same ones. `GpuScene::buildOptions` decides which ones. Scene structures are copied to the GPU as they are, so a structure that changes in C++ must change in `Kernel/Types.cl` too. A different size stops the compilation.
 
 When no device is requested, `FallbackDevice` replays the render on the CPU if the GPU stops responding.
 

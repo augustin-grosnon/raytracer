@@ -22,11 +22,34 @@ TEST(
     ASSERT_TRUE(list) << list.error().message;
 
     EXPECT_EQ(list->current, 0);
-    EXPECT_TRUE(std::ranges::is_sorted(list->files));
     EXPECT_TRUE(std::ranges::contains(list->files, std::filesystem::path(typesScene)));
     EXPECT_TRUE(std::ranges::all_of(list->files, [](const auto& file) -> bool {
         return file.extension() == ".cfg";
     }));
+}
+
+TEST(
+    SceneListTest, ListsFoldersNamedAfterAYearLast
+)
+{
+    const auto list = SceneList::around(sceneFolder);
+    ASSERT_TRUE(list) << list.error().message;
+
+    EXPECT_EQ(list->files.front().parent_path().filename(), "camera");
+    EXPECT_EQ(list->files.back().parent_path().filename(), "2024");
+}
+
+TEST(
+    SceneListTest, AddsAFileAfterItsNeighbors
+)
+{
+    SceneList list{.files = {"a/1.cfg", "a/2.cfg", "b/1.cfg"}, .current = 2};
+
+    EXPECT_EQ(list.add("a/2.cfg"), 1);
+    EXPECT_EQ(list.add("a/1-edit.cfg"), 2);
+    EXPECT_EQ(list.current, 3);
+    EXPECT_EQ(list.add("c/1.cfg"), 4);
+    EXPECT_EQ(list.current, 3);
 }
 
 TEST(

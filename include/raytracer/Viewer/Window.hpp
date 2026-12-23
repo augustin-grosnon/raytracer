@@ -3,9 +3,9 @@
 
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
-#include "raytracer/Math/Vec3.hpp"
 
-#include <functional>
+#include <filesystem>
+#include <optional>
 #include <string>
 
 struct GLFWwindow;
@@ -17,7 +17,7 @@ class Window
 {
 public:
 
-    Window(Extent size, const std::string& title);
+    explicit Window(const std::string& title);
 
     Window(const Window&) = delete;
 
@@ -29,38 +29,61 @@ public:
 
     ~Window();
 
-    auto onKey(std::function<void(int key)> listener) -> void;
+    // * waits for something to happen, unless the last frames had some activity.
+    auto beginFrame() -> void;
 
-    auto onScroll(std::function<void(float amount)> listener) -> void;
+    auto endFrame() -> void;
 
-    auto show(const Image<Rgba8>& image) -> void;
+    // * keeps drawing without waiting, for animations.
+    auto stayAwake() -> void;
 
-    auto waitForEvents(double seconds) -> void;
+    // * can be called from any thread.
+    static auto wake() -> void;
 
     auto setTitle(const std::string& title) -> void;
 
     auto close() -> void;
 
+    auto hide() -> void;
+
     [[nodiscard]] auto isOpen() const -> bool;
 
-    [[nodiscard]] auto isHeld(int key) const -> bool;
-
-    [[nodiscard]] auto takeDrag() -> Vec2;
-
-    [[nodiscard]] auto height() const -> int;
+    [[nodiscard]] auto takeDroppedFile() -> std::optional<std::filesystem::path>;
 
 private:
 
-    auto draw() -> void;
-
     GLFWwindow* handle_ = nullptr;
-    unsigned texture_ = 0;
-    unsigned framebuffer_ = 0;
-    Extent imageSize_;
-    Vec2 cursor_;
-    bool isDragging_ = false;
-    std::function<void(int key)> keyListener_;
-    std::function<void(float amount)> scrollListener_;
+    std::string title_;
+    std::optional<std::filesystem::path> dropped_;
+    int awakeFrames_ = 3;
+};
+
+class Texture2D
+{
+public:
+
+    Texture2D() = default;
+
+    Texture2D(const Texture2D&) = delete;
+
+    Texture2D(Texture2D&& other) noexcept;
+
+    auto operator=(const Texture2D&) -> Texture2D& = delete;
+
+    auto operator=(Texture2D&& other) noexcept -> Texture2D&;
+
+    ~Texture2D();
+
+    auto update(const Image<Rgba8>& image) -> void;
+
+    [[nodiscard]] auto id() const -> unsigned;
+
+    [[nodiscard]] auto size() const -> Extent;
+
+private:
+
+    unsigned id_ = 0;
+    Extent size_;
 };
 
 } // namespace raytracer

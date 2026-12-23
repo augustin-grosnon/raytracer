@@ -35,10 +35,11 @@ namespace
 {
 
 constexpr std::string_view usage = R"(Usage: raytracer <scene.cfg> [options]
-       raytracer <scene or folder> --view
+       raytracer <scene.cfg> --view
+       raytracer <folder>
 
   -o, --output <file>   Image to write, .png, .jpg or .hdr (default: <scene>.png)
-      --view            Open a window and move the camera while rendering
+      --view            Open a window to explore and edit scenes, like for a folder
       --device <name>   auto, cpu or gpu (default: auto)
       --devices         List the devices
       --threads <n>     CPU threads (default: all)
@@ -48,12 +49,15 @@ constexpr std::string_view usage = R"(Usage: raytracer <scene.cfg> [options]
       --denoise         Smooth the remaining noise
 
 Window controls
-  Left, Right           Previous, next scene of the folder
+  1 to 6                Open or close a page of the panel
+  Tab                   Hide the panel
+  Left, Right           Previous, next scene, or step of a path
   W A S D               Move
   Space, Ctrl           Up, down
   Mouse drag            Look around
-  Mouse wheel           Change the speed
-  R                     Back to the scene's camera
+  Right drag            Turn around the target
+  Mouse wheel           Closer, farther
+  R                     Back to the first view
   P                     Save the image
   Escape                Close
 )";
@@ -156,7 +160,7 @@ auto run(
     const raytracer::Options& options
 ) -> raytracer::Result<void>
 {
-    if (options.view)
+    if (options.view || std::filesystem::is_directory(options.scene))
     {
 #ifdef RAYTRACER_HAS_VIEWER
         auto scenes = raytracer::SceneList::around(options.scene);
@@ -175,14 +179,6 @@ auto run(
 #else
         return std::unexpected(raytracer::Error{"This build has no viewer"});
 #endif
-    }
-
-    if (std::filesystem::is_directory(options.scene))
-    {
-        return std::unexpected(
-            raytracer::Error{
-                std::format("{} is a folder, add --view to browse it", options.scene.string())}
-        );
     }
 
     auto loaded = raytracer::loadScene(options.scene);
