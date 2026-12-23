@@ -18,6 +18,7 @@ add_executable(
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/Handles.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/KeyMap.cpp
+    ${PROJECT_SOURCE_DIR}/src/Viewer/LiveRenderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/PathStory.cpp
     BoxTreeTest.cpp
     BsdfTest.cpp
@@ -35,6 +36,7 @@ add_executable(
     KeyMapTest.cpp
     LightTreeTest.cpp
     LiquidTest.cpp
+    LiveRendererTest.cpp
     MathTest.cpp
     MeshTest.cpp
     RenderTest.cpp

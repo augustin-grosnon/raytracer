@@ -35,6 +35,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 namespace raytracer
 {
 
@@ -146,6 +150,12 @@ public:
         }
 
         const auto program = programFor(context, device, code, options);
+
+#ifdef __GLIBC__
+        // ! the compiler leaves about 200 MB of free memory that glibc would keep.
+        malloc_trim(0);
+#endif
+
         const std::scoped_lock lock(mutex_);
         return {.context = context, .program = programs_.try_emplace(key, program).first->second};
     }

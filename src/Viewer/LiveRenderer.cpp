@@ -10,6 +10,7 @@
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/DeviceFactory.hpp"
 #include "raytracer/Render/Film.hpp"
+#include "raytracer/Render/Parallel.hpp"
 #include "raytracer/Render/Renderer.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
@@ -52,10 +53,8 @@ constexpr auto smoothedSamples = 32.0F;
 constexpr auto plainSamples = 128.0F;
 constexpr auto samplesWithHistory = 16U;
 
-using NewDevice = Result<std::unique_ptr<Device>>;
-
 auto isReady(
-    const std::future<NewDevice>& device
+    const std::future<LiveRenderer::NewDevice>& device
 ) -> bool
 {
     return device.valid() && device.wait_for(seconds(0)) == std::future_status::ready;
@@ -64,9 +63,10 @@ auto isReady(
 } // namespace
 
 LiveRenderer::LiveRenderer(
-    const DeviceOptions& options, std::function<void()> onFrame
+    const DeviceOptions& options, std::function<void()> onFrame, DeviceMaker makeDevice
 )
     : onFrame_(std::move(onFrame))
+    , makeDevice_(std::move(makeDevice))
 {
     order_.options = options;
     order_.options.longestKernel = 0.012F;
@@ -164,8 +164,9 @@ auto LiveRenderer::prepare(
 ) -> void
 {
     Order order;
+    std::shared_ptr<const PreparedScene> prepared;
     std::future<NewDevice> compiling;
-    std::vector<std::future<NewDevice>> outdated;
+    auto compiled = std::uint64_t{0};
 
     while (!stop.stop_requested())
     {
@@ -193,47 +194,61 @@ auto LiveRenderer::prepare(
             order = order_;
         }
 
+        const auto usesGpu = order.options.kind != DeviceKind::Cpu;
+
         if (isNew)
         {
-            const auto prepared =
-                std::make_shared<const PreparedScene>(PreparedScene::from(*order.scene));
-
-            {
-                const std::scoped_lock lock(mutex_);
-                newScene_ = prepared;
-            }
-
-            if (compiling.valid())
-            {
-                outdated.push_back(std::exchange(compiling, {}));
-            }
-
-            compiling = std::async(std::launch::async, createDevice, prepared, order.options);
-
-            if (compiling.wait_for(shortCompilation) != std::future_status::ready)
-            {
-                auto spare = order.options;
-                spare.kind = DeviceKind::Cpu;
-                deliver(createDevice(prepared, spare).value(), order, true);
-            }
+            prepared = std::make_shared<const PreparedScene>(PreparedScene::from(*order.scene));
+            const std::scoped_lock lock(mutex_);
+            newScene_ = prepared;
         }
 
         if (isReady(compiling))
         {
-            if (auto device = compiling.get())
+            auto device = compiling.get();
+
+            if (compiled == order.number)
             {
-                deliver(*std::move(device), order, false);
-            }
-            else
-            {
-                const std::scoped_lock lock(mutex_);
-                deviceState_.error = device.error().message;
-                deviceState_.isCompiling = false;
+                finish(std::move(device), order);
             }
         }
 
-        std::erase_if(outdated, isReady);
+        // ! a compilation cannot be stopped, and several at once can use all the memory.
+        if (usesGpu && !compiling.valid() && compiled != order.number)
+        {
+            compiled = order.number;
+            compiling = std::async(std::launch::async, makeDevice_, prepared, order.options);
+            compiling.wait_for(shortCompilation);
+        }
+
+        if (isNew && (compiled != order.number || !isReady(compiling)))
+        {
+            auto spare = order.options;
+            spare.kind = DeviceKind::Cpu;
+
+            if (usesGpu && spare.threads == 0)
+            {
+                spare.threads = std::max(1, hardwareThreads() / 2);
+            }
+
+            deliver(makeDevice_(prepared, spare).value(), order, usesGpu);
+        }
     }
+}
+
+auto LiveRenderer::finish(
+    NewDevice device, const Order& order
+) -> void
+{
+    if (device)
+    {
+        deliver(*std::move(device), order, false);
+        return;
+    }
+
+    const std::scoped_lock lock(mutex_);
+    deviceState_.error = device.error().message;
+    deviceState_.isCompiling = false;
 }
 
 auto LiveRenderer::deliver(

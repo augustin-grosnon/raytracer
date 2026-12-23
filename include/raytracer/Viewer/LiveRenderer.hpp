@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_VIEWER_LIVERENDERER_HPP
 #define RAYTRACER_VIEWER_LIVERENDERER_HPP
 
+#include "raytracer/Error.hpp"
 #include "raytracer/Image/Display.hpp"
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
@@ -52,7 +53,15 @@ class LiveRenderer
 {
 public:
 
-    LiveRenderer(const DeviceOptions& options, std::function<void()> onFrame);
+    using NewDevice = Result<std::unique_ptr<Device>>;
+    using DeviceMaker =
+        std::function<NewDevice(std::shared_ptr<const PreparedScene>, const DeviceOptions&)>;
+
+    LiveRenderer(
+        const DeviceOptions& options,
+        std::function<void()> onFrame,
+        DeviceMaker makeDevice = createDevice
+    );
 
     LiveRenderer(const LiveRenderer&) = delete;
 
@@ -120,6 +129,8 @@ private:
 
     auto prepare(const std::stop_token& stop) -> void;
 
+    auto finish(NewDevice device, const Order& order) -> void;
+
     auto deliver(std::unique_ptr<Device> device, const Order& order, bool isCompiling) -> void;
 
     auto render(const std::stop_token& stop) -> void;
@@ -139,6 +150,7 @@ private:
     [[nodiscard]] auto movingSize(Extent size) -> Extent;
 
     std::function<void()> onFrame_;
+    DeviceMaker makeDevice_;
 
     mutable std::mutex mutex_;
     std::condition_variable_any changed_;
