@@ -12,9 +12,10 @@ typedef struct
     int bounce;
     bool is_exact;
     bool is_first;
+    bool has_landed;
 
     // ! trace_caustics gives this share of the lamps seen through glass or mirrors.
-    float lamp_share;
+    float3 lamp_share;
 } Path;
 
 static void describe(Path* path, float3 albedo, float3 normal, float distance)
@@ -28,9 +29,9 @@ static void describe(Path* path, float3 albedo, float3 normal, float distance)
     }
 }
 
-static float exact_weight(const Path* path, bool is_sampled_light)
+static float3 exact_weight(const Path* path, bool is_sampled_light)
 {
-    return is_sampled_light ? 1 - path->lamp_share : 1;
+    return is_sampled_light ? 1 - path->lamp_share : (float3)(1);
 }
 
 static bool survives(float3* throughput, Sampler* sampler)
@@ -72,7 +73,15 @@ static void describe_behind(const Scene* scene, Path* path, const Hit* hit, floa
 }
 #endif
 
-static bool advance(const Scene* scene, Path* path, Sampler* sampler)
+#ifdef TARGET_COUNT
+#define GRID_PARAMETER const LightGrid* grid,
+#define GRID_ARGUMENT &grid,
+#else
+#define GRID_PARAMETER
+#define GRID_ARGUMENT
+#endif
+
+static bool advance(const Scene* scene, GRID_PARAMETER Path* path, Sampler* sampler)
 {
     const Hit hit = intersect(scene, &path->ray, INFINITY, false);
     const bool is_last = path->bounce + 1 == DEPTH;
@@ -96,12 +105,24 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         if (path->is_first)
         {
             describe_behind(scene, path, &hit, color);
-#ifdef TARGET_COUNT
-            path->lamp_share = 1;
-#endif
         }
 
         path->throughput *= color;
+
+#ifdef TARGET_COUNT
+        if (!path->has_landed && path->bounce == 0)
+        {
+            path->lamp_share = 1;
+        }
+        else if (!path->has_landed && !is_last && medium->forward == 0)
+        {
+            path->lamp_share = 1;
+            path->radiance +=
+                path->throughput * light_in_fog(grid, point, sampler) * scatter_density(0, 0);
+        }
+
+        path->has_landed = true;
+#endif
 
 #if LIGHT_COUNT > 0
         float3 to_light;
@@ -131,8 +152,9 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         {
             float density;
             const float3 color = environment_light(scene, path->ray.origin, direction, &density);
-            const float weight =
-                path->is_exact ? exact_weight(path, HAS_IMAGE_LIGHT) : balance(path->density, density);
+            const float3 weight =
+                path->is_exact ? exact_weight(path, HAS_IMAGE_LIGHT)
+                               : (float3)(balance(path->density, density));
             describe(path, min(color, 1.0f), (float3)(0), 0);
             path->radiance += path->throughput * color * weight;
             return false;
@@ -155,13 +177,13 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             const float3 emitted = surface.is_front
                                        ? surface_color(scene, &surface) * material->intensity
                                        : (float3)(0);
-            const float weight =
+            const float3 weight =
                 path->is_exact
                     ? exact_weight(path, surface.light != NONE)
-                    : balance(
+                    : (float3)(balance(
                           path->density,
                           light_density(scene, path->ray.origin, direction, &surface)
-                      );
+                      ));
             describe(path, min(emitted, 1.0f), surface.shading.normal, hit.distance);
             path->radiance += path->throughput * emitted * weight;
             return false;
@@ -170,14 +192,13 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         float wavelength = path->wavelength;
         const Bsdf bsdf = bsdf_at(scene, &surface, &wavelength, sampler);
         const float3 out = to_local(&surface.shading, -direction);
-        const bool is_start = path->is_first;
         describe(
             path,
             bsdf.kind == GLASS ? (float3)(1) : bsdf.color,
             surface.shading.normal,
             hit.distance
         );
-        const bool is_left_to_lamps = path->lamp_share > 0 && is_focusing(&bsdf);
+        const bool is_left_to_lamps = largest(path->lamp_share) > 0 && is_focusing(&bsdf);
 
 #if LIGHT_COUNT > 0
         float3 to_light;
@@ -212,6 +233,24 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         }
 #endif
 
+#ifdef TARGET_COUNT
+        const bool is_landing = !path->has_landed && !is_focusing(&bsdf);
+        const bool is_in_grid = is_landing && path->bounce > 0 && has_base(&bsdf);
+        path->has_landed |= is_landing;
+
+        if (is_in_grid && !is_last)
+        {
+            path->radiance +=
+                path->throughput * leaving_base(&bsdf, out) *
+                light_on_surface(
+                    grid,
+                    surface.point,
+                    surface.is_front ? surface.outward : -surface.outward,
+                    sampler
+                );
+        }
+#endif
+
         float3 in;
         float3 weight;
         float in_density;
@@ -222,9 +261,10 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         }
 
 #ifdef TARGET_COUNT
-        if (is_start && !is_focusing(&bsdf))
+        if (is_landing && (path->bounce == 0 || is_in_grid))
         {
-            path->lamp_share = 1 - coat_share_of(&bsdf, out, in);
+            path->lamp_share = 1 - (is_in_grid ? coat_share_of(&bsdf, bsdf.color, out, in)
+                                               : (float3)(sharp_coat_share_of(&bsdf, out, in)));
         }
 #endif
 
@@ -296,7 +336,8 @@ static Path start_path(
     path.bounce = 0;
     path.is_exact = true;
     path.is_first = true;
-    path.lamp_share = 0;
+    path.has_landed = false;
+    path.lamp_share = (float3)(0);
     return path;
 }
 
@@ -304,7 +345,11 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
     SCENE_ARGUMENTS,
     const __global Camera* camera, const __global uint* tiles, __global float4* film_color,
     __global float4* film_even, __global float4* film_albedo, __global float4* film_normal,
-    int width, int height, uint camera_media, uint first_sample, uint sample_count
+    int width, int height, uint camera_media,
+#ifdef TARGET_COUNT
+    __global uint* grid_cells, uint grid_mask, float pixel_angle, float grid_scale,
+#endif
+    uint first_sample, uint sample_count
 )
 {
 #ifdef STACK_SIZE
@@ -312,6 +357,12 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
 #endif
 
     const Scene scene = SCENE_FROM_ARGUMENTS;
+
+#ifdef TARGET_COUNT
+    const LightGrid grid = {
+        grid_cells, grid_mask, UNPACK(camera->origin), pixel_angle, grid_scale
+    };
+#endif
 
     const uint item = get_global_id(0);
     const uint tile = tiles[get_global_id(1)];
@@ -338,7 +389,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
 
     while (true)
     {
-        if (advance(&scene, &path, &sampler))
+        if (advance(&scene, GRID_ARGUMENT &path, &sampler))
         {
             continue;
         }

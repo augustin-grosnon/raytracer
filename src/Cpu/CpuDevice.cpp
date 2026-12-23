@@ -8,6 +8,7 @@
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
+#include "raytracer/Render/LightGrid.hpp"
 #include "raytracer/Render/Parallel.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
@@ -99,6 +100,7 @@ auto CpuDevice::start(
     if (!scene_->causticTargets.empty())
     {
         caustics_ = CausticFilm(size);
+        grid_ = LightGrid(camera_, size);
     }
 }
 
@@ -106,10 +108,6 @@ auto CpuDevice::render(
     std::span<const std::uint32_t> tiles, SampleRange samples
 ) -> void
 {
-    parallelFor(tiles.size(), threads_, [&](std::size_t index) -> void {
-        renderTile(tiles[index], samples);
-    });
-
     if (!scene_->causticTargets.empty())
     {
         const auto shots = CausticFilm::shotsFor(samples);
@@ -118,7 +116,13 @@ auto CpuDevice::render(
         parallelFor(tiles.size(), threads_, [&](std::size_t index) -> void {
             traceCaustics(tiles[index], shots);
         });
+
+        grid_.count(CausticFilm::pathsIn(shots, tiles.size()));
     }
+
+    parallelFor(tiles.size(), threads_, [&](std::size_t index) -> void {
+        renderTile(tiles[index], samples);
+    });
 }
 
 auto CpuDevice::film() -> const Film&
@@ -145,7 +149,7 @@ auto CpuDevice::traceCaustics(
         {
             Sampler sampler(~path, shot);
             auto& half = shot % 2 == 0 ? caustics_.even : caustics_.odd;
-            tracer_.traceCaustic(camera_, film_.size, sampler, half.color);
+            tracer_.traceCaustic(camera_, film_.size, sampler, half.color, {}, &grid_);
         }
     }
 }
@@ -175,7 +179,7 @@ auto CpuDevice::renderTile(
                     {.x = static_cast<float>(x) + jitter.x, .y = static_cast<float>(y) + jitter.y},
                     lens
                 );
-                const auto path = tracer_.trace(ray, media_, sampler);
+                const auto path = tracer_.trace(ray, media_, sampler, NoObserver{}, &grid_);
 
                 if (!isFinite(path.radiance))
                 {

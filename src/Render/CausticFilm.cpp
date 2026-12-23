@@ -52,6 +52,13 @@ auto CausticFilm::shotsFor(
     return {.first = first, .count = shotsBefore(samples.first + samples.count) - first};
 }
 
+auto CausticFilm::pathsIn(
+    SampleRange shots, std::size_t tiles
+) -> double
+{
+    return static_cast<double>(tiles * Film::tileSize * Film::tileSize) * shots.count;
+}
+
 auto CausticFilm::count(
     SampleRange shots, std::size_t tiles
 ) -> void

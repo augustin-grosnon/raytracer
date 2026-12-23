@@ -384,12 +384,11 @@ static float3 evaluate_bsdf(const Bsdf* bsdf, float3 out, float3 in, float* dens
 #endif
 }
 
-// * the share of the light that a glossy coat reflects, too sharp for lamp paths to find.
-static float coat_share_of(const Bsdf* bsdf, float3 out, float3 in)
+// * the share of each color that a glossy coat reflects over a base of this color.
+static float3 coat_share_of(const Bsdf* bsdf, float3 color, float3 out, float3 in)
 {
 #ifdef HAS_GLOSS
-    if (bsdf->kind == PLASTIC && bsdf->material->roughness <= ROUGHEST_FOCUS && out.z > 0 &&
-        in.z > 0)
+    if (bsdf->kind == PLASTIC && out.z > 0 && in.z > 0)
     {
         const float alpha_squared = square(max(bsdf->alpha, SMOOTHEST_ALPHA));
         const float3 halfway = normalize(out + in);
@@ -399,12 +398,43 @@ static float coat_share_of(const Bsdf* bsdf, float3 out, float3 in)
         const float coat = schlick(normal, dot(out, halfway)) *
                            facet_distribution(halfway.z, alpha_squared) / (4 * out.z * masking);
         const float base = (1 - schlick(normal, out.z)) * (1 - schlick(normal, in.z)) /
-                           (1 - (normal + (1 - normal) / 21)) * in.z / PI * luminance(bsdf->color);
-        return coat + base > 0 ? coat / (coat + base) : 0;
+                           (1 - (normal + (1 - normal) / 21)) * in.z / PI;
+        return max(coat, 1e-20f) / (max(coat, 1e-20f) + color * base);
     }
 #endif
-    return 0;
+    return (float3)(0);
 }
+
+// * the share of the light when the coat is too sharp for lamp paths to find.
+static float sharp_coat_share_of(const Bsdf* bsdf, float3 out, float3 in)
+{
+    return bsdf->material->roughness > ROUGHEST_FOCUS ? 0 : coat_share_of(bsdf, (float3)(luminance(bsdf->color)), out, in).x;
+}
+
+#ifdef TARGET_COUNT
+static bool has_base(const Bsdf* bsdf)
+{
+    return bsdf->kind == DIFFUSE || bsdf->kind == PLASTIC;
+}
+
+static float entering_base(const Bsdf* bsdf, float3 in)
+{
+    const float normal = square((1 - bsdf->ratio) / (1 + bsdf->ratio));
+    return bsdf->kind == PLASTIC ? 1 - schlick(normal, in.z) : 1;
+}
+
+static float3 leaving_base(const Bsdf* bsdf, float3 out)
+{
+    if (bsdf->kind != PLASTIC)
+    {
+        return bsdf->color / PI;
+    }
+
+    const float normal = square((1 - bsdf->ratio) / (1 + bsdf->ratio));
+    return bsdf->color *
+           ((1 - schlick(normal, out.z)) / (PI * (1 - (normal + (1 - normal) / 21))));
+}
+#endif
 
 static bool sample_bsdf(
     const Bsdf* bsdf, float3 out, Sampler* sampler, float3* in, float3* weight, float* density

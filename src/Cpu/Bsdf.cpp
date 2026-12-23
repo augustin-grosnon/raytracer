@@ -388,6 +388,20 @@ auto Bsdf::plasticParts(
 
 auto Bsdf::coatShareOf(
     const Vec3& out, const Vec3& in
+) const -> Vec3
+{
+    if (kind() != MaterialKind::Plastic || out.z <= 0 || in.z <= 0)
+    {
+        return {};
+    }
+
+    const auto parts = plasticParts(out, in);
+    const auto coat = std::max(parts.coat, 1e-20F);
+    return Vec3{coat} / (Vec3{coat} + (color * parts.base));
+}
+
+auto Bsdf::sharpCoatShareOf(
+    const Vec3& out, const Vec3& in
 ) const -> float
 {
     if (kind() != MaterialKind::Plastic || material->roughness > roughestFocus || out.z <= 0 ||
@@ -399,6 +413,33 @@ auto Bsdf::coatShareOf(
     const auto parts = plasticParts(out, in);
     const auto whole = parts.coat + (parts.base * luminance(color));
     return whole > 0 ? parts.coat / whole : 0;
+}
+
+auto Bsdf::hasBase() const -> bool
+{
+    return kind() == MaterialKind::Diffuse || kind() == MaterialKind::Plastic;
+}
+
+auto Bsdf::enteringBase(
+    const Vec3& in
+) const -> float
+{
+    return kind() == MaterialKind::Plastic ? 1 - schlick(normalReflectance(refractiveRatio), in.z)
+                                           : 1;
+}
+
+auto Bsdf::leavingBase(
+    const Vec3& out
+) const -> Vec3
+{
+    if (kind() != MaterialKind::Plastic)
+    {
+        return color / pi;
+    }
+
+    const auto normal = normalReflectance(refractiveRatio);
+    const auto mean = normal + ((1 - normal) / 21);
+    return color * ((1 - schlick(normal, out.z)) / (pi * (1 - mean)));
 }
 
 auto Bsdf::sampleSmoothGlass(

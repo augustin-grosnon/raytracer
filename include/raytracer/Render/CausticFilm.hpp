@@ -29,6 +29,8 @@ struct CausticFilm
 
     [[nodiscard]] static auto shotsFor(SampleRange samples) -> SampleRange;
 
+    [[nodiscard]] static auto pathsIn(SampleRange shots, std::size_t tiles) -> double;
+
     auto count(SampleRange shots, std::size_t tiles) -> void;
 
     auto addTo(Film& film) const -> void;

@@ -47,6 +47,8 @@ To add a page, write its `draw` function in `Viewer/Pages/`, declare it in `Page
 
 The GPU program is compiled with only the features that the scene uses, and kept for the next scenes that use the same ones. `GpuScene::buildOptions` decides which ones. Scene structures are copied to the GPU as they are, so a structure that changes in C++ must change in `Kernel/Types.cl` too. A different size stops the compilation.
 
+Lamps seen through glass or in a mirror are too hard to find from the camera, so devices also trace paths from the lamps. `CausticFilm` receives what the camera sees directly. `LightGrid` keeps the light that reaches surfaces and fog in small cells, and camera paths read it after they cross glass or water.
+
 When no device is requested, `FallbackDevice` replays the render on the CPU if the GPU stops responding.
 
 ## Add a shape

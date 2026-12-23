@@ -57,8 +57,18 @@ struct Bsdf
 
     [[nodiscard]] auto evaluate(const Vec3& out, const Vec3& in) const -> Value;
 
-    // * the share of the light that a glossy coat reflects, too sharp for lamp paths to find.
-    [[nodiscard]] auto coatShareOf(const Vec3& out, const Vec3& in) const -> float;
+    // * the share of each color that a glossy coat reflects.
+    [[nodiscard]] auto coatShareOf(const Vec3& out, const Vec3& in) const -> Vec3;
+
+    // * the share of the light when the coat is too sharp for lamp paths to find.
+    [[nodiscard]] auto sharpCoatShareOf(const Vec3& out, const Vec3& in) const -> float;
+
+    // * a matte base, whose light LightGrid keeps without its direction.
+    [[nodiscard]] auto hasBase() const -> bool;
+
+    [[nodiscard]] auto enteringBase(const Vec3& in) const -> float;
+
+    [[nodiscard]] auto leavingBase(const Vec3& out) const -> Vec3;
 
     [[nodiscard]] auto sample(const Vec3& out, Sampler& sampler) const -> std::optional<Sample>;
 

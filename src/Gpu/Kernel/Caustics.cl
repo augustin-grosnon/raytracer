@@ -156,34 +156,20 @@ static bool find_pixel(
     return true;
 }
 
-static void add_atomically(volatile __global uint* target, float value)
-{
-    uint expected = *target;
-
-    while (true)
-    {
-        const uint found =
-            atomic_cmpxchg(target, expected, as_uint(as_float(expected) + value));
-
-        if (found == expected)
-        {
-            return;
-        }
-
-        expected = found;
-    }
-}
-
 __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caustics(
     SCENE_ARGUMENTS, const __global CausticTarget* targets, const __global Camera* camera,
     const __global uint* tiles, __global uint* film_even, __global uint* film_odd, int width,
-    int height, uint first_shot, uint shot_count
+    int height, __global uint* grid_cells, uint grid_mask, float pixel_angle, uint first_shot,
+    uint shot_count
 )
 {
 #ifdef STACK_SIZE
     __local uint stacks[GROUP_SIZE * STACK_SIZE];
 #endif
     const Scene scene = SCENE_FROM_ARGUMENTS;
+    const LightGrid grid = {
+        grid_cells, grid_mask, UNPACK(camera->origin), pixel_angle, 1
+    };
     const uint seed =
         mix_bits(~(tiles[get_global_id(1)] * TILE_SIZE * TILE_SIZE + (uint)get_global_id(0)) + 1);
 
@@ -257,6 +243,14 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
             point = ray.origin + ray.direction * free_path;
             const __global Medium* medium = pick_medium(&scene, media, &sampler);
             forward = medium->forward;
+
+            if (is_focused)
+            {
+                add_to_fog(
+                    &grid, point, flux * throughput / total_density(&scene, media), &sampler
+                );
+            }
+
             throughput *= texture_color(&scene, medium->texture, (float2)(0), point);
         }
         else
@@ -298,6 +292,17 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
 
         is_focused = true;
 
+        if (is_rough && !is_fog && has_base(&bsdf) && toward.z > 0)
+        {
+            add_to_surface(
+                &grid,
+                point,
+                surface.is_front ? surface.outward : -surface.outward,
+                flux * throughput * (entering_base(&bsdf, toward) * toward.z / arrival),
+                &sampler
+            );
+        }
+
         if (is_rough)
         {
             float3 origin;
@@ -336,7 +341,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
                         }
 
                         reflected = evaluate_bsdf(&seen_bsdf, out, in, &density) *
-                                    ((1 - coat_share_of(&seen_bsdf, out, in)) *
+                                    ((1 - sharp_coat_share_of(&seen_bsdf, out, in)) *
                                      fabs(departure) / arrival);
                     }
                 }

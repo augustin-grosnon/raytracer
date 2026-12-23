@@ -16,7 +16,7 @@
 - **Keys**: a page lists the controls and changes them. Moving uses the same places on every keyboard layout.
 - **Paths of light**: a page follows light in 3D, one bounce at a time, and shows how boxes save a ray from checking every triangle.
 - **GPU**: renders on any OpenCL 1.2 GPU, and falls back to the CPU when it stops responding.
-- **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors.
+- **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors, also when seen through water or a mirror.
 - **Materials**: plastic, colored films, dispersion, thin glass and rough glass.
 - **Shapes**: Menger sponge, Sierpinski pyramid, tanglecube and Moebius strip, computed exactly instead of loaded from a 3D model.
 - **Scenes**: a gallery of larger scenes, such as a golden pyramid on a lake, a sunlit temple and cut jewels.

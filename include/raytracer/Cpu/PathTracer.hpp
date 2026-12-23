@@ -11,6 +11,7 @@
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Render/LightGrid.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Medium.hpp"
@@ -22,6 +23,7 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <utility>
 
 namespace raytracer
 {
@@ -87,7 +89,11 @@ public:
 
     template <typename Observer = NoObserver>
     [[nodiscard]] auto trace(
-        Ray ray, std::uint32_t media, Sampler& sampler, const Observer& observe = {}
+        Ray ray,
+        std::uint32_t media,
+        Sampler& sampler,
+        const Observer& observe = {},
+        const LightGrid* grid = nullptr
     ) const -> PathResult
     {
         PathResult result;
@@ -95,9 +101,10 @@ public:
         std::optional<float> density;
         std::optional<float> wavelength;
         auto isFirst = true;
+        auto hasLanded = false;
 
         // ! traceCaustic gives this share of the lamps seen through glass or mirrors.
-        auto lampShare = 0.0F;
+        Vec3 lampShare;
         auto traveled = 0.0F;
 
         const auto describe = [&](const Vec3& albedo, const Vec3& normal, float distance) -> void {
@@ -124,9 +131,21 @@ public:
                 const auto& medium = pickMedium(media, sampler);
                 const auto color = textureColor(scene_, medium.texture, {}, point);
 
+                const auto isLanding = !std::exchange(hasLanded, true) && hasCaustics_;
+
+                if (isLanding && bounce == 0)
+                {
+                    lampShare = Vec3{1};
+                }
+                else if (isLanding && grid != nullptr && !isLast && medium.forward == 0)
+                {
+                    lampShare = Vec3{1};
+                    result.radiance +=
+                        throughput * color * grid->inFog(point, sampler) * scatterDensity(0, 0);
+                }
+
                 if (isFirst)
                 {
-                    lampShare = hasCaustics_ ? 1 : 0;
                     isFirst = false;
                     describeBehind(result, ray, hit, color);
                     result.distance += result.distance > 0 ? traveled : 0;
@@ -154,9 +173,9 @@ public:
             {
                 const auto color = environmentColor(scene_.environment, ray.direction);
                 const auto weight =
-                    density ? balance(
+                    density ? Vec3{balance(
                                   *density, environmentDensity(prepared_, ray.origin, ray.direction)
-                              )
+                              )}
                             : exactWeight(lampShare, scene_.environment.image.has_value());
                 describe(minimum(color, Vec3{1}), {}, 0);
                 result.radiance += throughput * color * weight;
@@ -188,10 +207,10 @@ public:
                 {
                     const auto emitted = surface.isFront ? color * material.intensity : Vec3{};
                     const auto weight =
-                        density ? balance(
+                        density ? Vec3{balance(
                                       *density,
                                       lightDensity(prepared_, ray.origin, ray.direction, surface)
-                                  )
+                                  )}
                                 : exactWeight(lampShare, surface.light != none);
                     describe(minimum(emitted, Vec3{1}), surface.shading.normal, hit.distance);
                     result.radiance += throughput * emitted * weight;
@@ -208,14 +227,13 @@ public:
                 const auto split = splitColors(material, color, wavelength, sampler);
                 const auto bsdf = Bsdf::from(material, color, surface.isFront, split);
                 const auto out = surface.shading.toLocal(-ray.direction);
-                const auto isStart = isFirst;
                 describe(
                     material.kind == MaterialKind::Glass ? Vec3{1} : color,
                     surface.shading.normal,
                     hit.distance
                 );
 
-                const auto isLeftToLamps = lampShare > 0 && bsdf.isFocusing;
+                const auto isLeftToLamps = largest(lampShare) > 0 && bsdf.isFocusing;
 
                 if (!bsdf.isExact && !isLast && !isLeftToLamps)
                 {
@@ -242,6 +260,17 @@ public:
                     );
                 }
 
+                const auto isLanding =
+                    !bsdf.isFocusing && !std::exchange(hasLanded, true) && hasCaustics_;
+                const auto isInGrid = isLanding && bounce > 0 && grid != nullptr && bsdf.hasBase();
+
+                if (isInGrid && !isLast)
+                {
+                    const auto facing = surface.isFront ? surface.outward : -surface.outward;
+                    result.radiance += throughput * bsdf.leavingBase(out) *
+                                       grid->onSurface(surface.point, facing, sampler);
+                }
+
                 const auto sample = bsdf.sample(out, sampler);
 
                 if (!sample)
@@ -249,9 +278,10 @@ public:
                     break;
                 }
 
-                if (isStart && hasCaustics_ && !bsdf.isFocusing)
+                if (isLanding && (bounce == 0 || isInGrid))
                 {
-                    lampShare = 1 - bsdf.coatShareOf(out, sample->direction);
+                    lampShare = isInGrid ? Vec3{1} - bsdf.coatShareOf(out, sample->direction)
+                                         : Vec3{1 - bsdf.sharpCoatShareOf(out, sample->direction)};
                 }
 
                 const auto direction = normalize(surface.shading.toWorld(sample->direction));
@@ -289,7 +319,8 @@ public:
         Extent size,
         Sampler& sampler,
         std::span<Vec4> pixels,
-        const std::function<void(const PathVertex&)>& observe = {}
+        const std::function<void(const PathVertex&)>& observe = {},
+        LightGrid* grid = nullptr
     ) const -> void;
 
     struct Sight
@@ -360,10 +391,10 @@ private:
     static constexpr auto roulettePatience = 3;
 
     [[nodiscard]] static auto exactWeight(
-        float lampShare, bool isSampledLight
-    ) -> float
+        const Vec3& lampShare, bool isSampledLight
+    ) -> Vec3
     {
-        return isSampledLight ? 1 - lampShare : 1;
+        return isSampledLight ? Vec3{1} - lampShare : Vec3{1};
     }
 
     [[nodiscard]] static auto balance(

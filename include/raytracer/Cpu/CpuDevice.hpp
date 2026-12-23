@@ -8,6 +8,7 @@
 #include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Film.hpp"
+#include "raytracer/Render/LightGrid.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
 
@@ -50,6 +51,7 @@ private:
     Film film_;
     Film complete_;
     CausticFilm caustics_;
+    LightGrid grid_;
     CameraRays camera_;
     std::uint32_t media_ = 0;
     int threads_;

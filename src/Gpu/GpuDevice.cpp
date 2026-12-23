@@ -11,6 +11,7 @@
 #include "raytracer/Render/CausticFilm.hpp"
 #include "raytracer/Render/Device.hpp"
 #include "raytracer/Render/Film.hpp"
+#include "raytracer/Render/LightGrid.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/Noise.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
@@ -212,6 +213,8 @@ struct GpuDevice::State
     cl::Buffer causticTargets;
     std::array<cl::Buffer, filmBuffers> film;
     std::array<cl::Buffer, 2> causticFilm;
+    cl::Buffer grid;
+    std::uint32_t gridScaleArgument = 0;
     double longestKernel;
 
     State(
@@ -260,6 +263,14 @@ struct GpuDevice::State
     ) -> void
     {
         pass.rangeArgument = sceneBuffers;
+        append(pass, arguments...);
+    }
+
+    template <typename... Arguments>
+    static auto append(
+        Pass& pass, const Arguments&... arguments
+    ) -> void
+    {
         (pass.kernel.setArg(pass.rangeArgument++, arguments), ...);
     }
 
@@ -447,6 +458,12 @@ auto GpuDevice::start(
             {
                 buffer = cl::Buffer(state.context, CL_MEM_READ_WRITE, bytes);
             }
+
+            state.grid = cl::Buffer(
+                state.context,
+                CL_MEM_READ_WRITE,
+                LightGrid::cellsFor(size) * sizeof(LightGrid::Cell)
+            );
         }
     }
 
@@ -473,7 +490,13 @@ auto GpuDevice::start(
 
     if (hasCaustics())
     {
+        const auto cells = LightGrid::cellsFor(size);
+        const auto mask = static_cast<std::uint32_t>(LightGrid::fineCellsFor(size) - 1);
+        const auto pixelAngle = LightGrid::pixelAngle(rays);
         caustics_ = CausticFilm(size);
+        state.queue.enqueueFillBuffer(state.grid, 0U, 0, cells * sizeof(LightGrid::Cell));
+        State::append(state.paths, state.grid, mask, pixelAngle, 0.0F);
+        state.gridScaleArgument = state.paths.rangeArgument - 1;
 
         for (const auto& buffer : state.causticFilm)
         {
@@ -488,7 +511,10 @@ auto GpuDevice::start(
             state.causticFilm[0],
             state.causticFilm[1],
             size.width,
-            size.height
+            size.height,
+            state.grid,
+            mask,
+            pixelAngle
         );
     }
 
@@ -500,14 +526,19 @@ auto GpuDevice::render(
 ) -> void
 {
     state_->queue.enqueueWriteBuffer(state_->tiles, CL_TRUE, 0, tiles.size_bytes(), tiles.data());
-    state_->run(state_->paths, tiles.size(), samples);
 
     if (hasCaustics())
     {
         const auto shots = CausticFilm::shotsFor(samples);
         state_->run(state_->caustics, tiles.size(), shots);
         caustics_.count(shots, tiles.size());
+        state_->paths.kernel.setArg(
+            state_->gridScaleArgument,
+            static_cast<float>(1 / (caustics_.even.paths + caustics_.odd.paths))
+        );
     }
+
+    state_->run(state_->paths, tiles.size(), samples);
 
     isFilmStale_ = true;
 }

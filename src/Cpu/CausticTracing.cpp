@@ -10,6 +10,7 @@
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
+#include "raytracer/Render/LightGrid.hpp"
 #include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Light.hpp"
@@ -269,7 +270,8 @@ auto PathTracer::traceCaustic(
     Extent size,
     Sampler& sampler,
     std::span<Vec4> pixels,
-    const std::function<void(const PathVertex&)>& observe
+    const std::function<void(const PathVertex&)>& observe,
+    LightGrid* grid
 ) const -> void
 {
     const auto& targets = prepared_.causticTargets;
@@ -352,6 +354,12 @@ auto PathTracer::traceCaustic(
             const auto point = ray.at(distance);
             const auto& medium = pickMedium(media, sampler);
             report({.event = PathEvent::Volume, .point = point});
+
+            if (grid != nullptr)
+            {
+                grid->addToFog(point, flux * throughput / totalDensity(media), sampler);
+            }
+
             throughput *= textureColor(scene_, medium.texture, {}, point);
             connect(point, [&](const Vec3& direction) -> Reflection {
                 const auto density = scatterDensity(dot(ray.direction, direction), medium.forward);
@@ -404,6 +412,17 @@ auto PathTracer::traceCaustic(
                     return;
                 }
 
+                if (grid != nullptr && bsdf.hasBase() && in.z > 0)
+                {
+                    const auto facing = surface.isFront ? surface.outward : -surface.outward;
+                    grid->addToSurface(
+                        surface.point,
+                        facing,
+                        flux * throughput * (bsdf.enteringBase(in) * in.z / arrival),
+                        sampler
+                    );
+                }
+
                 connect(surface.point, [&](const Vec3& direction) -> Reflection {
                     const auto isTransmitted =
                         (dot(direction, surface.outward) < 0) == surface.isFront;
@@ -416,7 +435,7 @@ auto PathTracer::traceCaustic(
 
                     const auto value =
                         isTransmitted ? bsdf.turned().evaluate(-out, -in) : bsdf.evaluate(out, in);
-                    const auto share = 1 - bsdf.coatShareOf(out, in);
+                    const auto share = 1 - bsdf.sharpCoatShareOf(out, in);
 
                     return {
                         .value = value.reflected *

@@ -502,6 +502,44 @@ TEST_P(
 }
 
 TEST_P(
+    DeviceTest, LampsLightWhatGlassCovers
+)
+{
+    const auto scene = [](std::string_view floor, std::string_view cover) -> std::string {
+        return std::format(
+            R"(image = {{ width = 64; height = 64; samples = 256; depth = 40; }};
+               camera = {{ position = [0.0, 4.0, 3.0]; target = [0.0, 0.0, 0.0];
+                           fieldOfView = 14.0; }};
+               objects = ( {{ type = "sphere"; center = [1.5, 5.0, -1.0]; radius = 0.4;
+                              material = {{ type = "light"; intensity = 30.0; }}; }},
+                           {{ type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -18.0]; material = {{ {} }}; }},
+                           {{ type = "box"; from = [-1.0, 0.2, -1.0]; to = [1.0, 0.7, 1.0];
+                              {} }} );)",
+            floor,
+            cover
+        );
+    };
+    constexpr std::string_view clear = R"(material = { type = "glass"; refractiveIndex = 1.0; };)";
+    constexpr std::string_view air = R"(medium = { density = 0.00001; };)";
+    constexpr std::string_view fog = R"(medium = { density = 1.5; color = [0.9, 0.6, 0.3]; };)";
+
+    for (const auto* const floor :
+         {R"(type = "diffuse"; color = [0.8, 0.5, 0.2];)",
+          R"(type = "plastic"; roughness = 0.4; color = [0.8, 0.5, 0.2];)"})
+    {
+        const auto open = averageOf(renderScene(scene(floor, air)));
+        const auto covered = averageOf(renderScene(scene(floor, clear)));
+        expectNear(covered, open, 0.02F * luminance(open));
+    }
+
+    constexpr std::string_view black = R"(type = "diffuse"; color = [0.0, 0.0, 0.0];)";
+    const auto open = averageOf(renderScene(scene(black, fog)));
+    const auto covered = averageOf(renderScene(scene(black, std::format("{} {}", clear, fog))));
+    expectNear(covered, open, 0.06F * luminance(open));
+}
+
+TEST_P(
     DeviceTest, GlossyFloorReflectsTheSkyThroughGlass
 )
 {
