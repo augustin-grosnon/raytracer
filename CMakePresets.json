@@ -22,8 +22,10 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -D_GLIBCXX_ASSERTIONS",
+                "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
                 "RAYTRACER_BUILD_VIEWER": "OFF",
-                "RAYTRACER_BUILD_TESTS": "ON"
+                "RAYTRACER_BUILD_TESTS": "ON",
+                "RAYTRACER_BUILD_WALKTHROUGH": "ON"
             }
         },
         {

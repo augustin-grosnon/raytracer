@@ -67,6 +67,10 @@ auto nameOf(
         return "glass";
     case MaterialKind::Plastic:
         return "plastic";
+    case MaterialKind::Velvet:
+        return "velvet";
+    case MaterialKind::Paper:
+        return "paper";
     case MaterialKind::Light:
         return "light";
     case MaterialKind::Boundary:

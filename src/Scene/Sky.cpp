@@ -118,7 +118,8 @@ public:
     {
         for (auto level = 0; level < levels; ++level)
         {
-            echoes_[level] = echo(static_cast<float>(level) * levelHeight);
+            echoes_[static_cast<std::size_t>(level)] =
+                echo(static_cast<float>(level) * levelHeight);
         }
     }
 

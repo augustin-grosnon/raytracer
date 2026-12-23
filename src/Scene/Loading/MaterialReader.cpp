@@ -228,11 +228,11 @@ auto MaterialReader::readMaterial(
     const Setting& group, const std::string& name
 ) -> std::uint32_t
 {
-    static constexpr auto named = [](std::string_view name,
+    static constexpr auto named = [](std::string_view type,
                                      const Material& material,
                                      const Vec3& color =
                                          Vec3{1}) -> std::pair<std::string_view, Preset> {
-        return std::pair{name, Preset{.material = material, .color = color}};
+        return std::pair{type, Preset{.material = material, .color = color}};
     };
     static constexpr std::array presets{
         named("diffuse", {.kind = MaterialKind::Diffuse}),
