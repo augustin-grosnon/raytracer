@@ -339,7 +339,7 @@ auto PathTracer::lightOnSurface(
 
 auto PathTracer::look(
     Ray ray
-) const -> std::optional<Surface>
+) const -> std::optional<Sight>
 {
     while (true)
     {
@@ -354,7 +354,7 @@ auto PathTracer::look(
 
         if (scene_.materials[surface.material].kind != MaterialKind::Boundary)
         {
-            return surface;
+            return Sight{.surface = surface, .hit = hit};
         }
 
         ray.origin = surface.leave(ray.direction).origin;

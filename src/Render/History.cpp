@@ -19,6 +19,7 @@ namespace
 {
 
 constexpr auto mostSamples = 24.0F;
+constexpr auto samplesAfterChange = 3.0F;
 constexpr auto farAway = 1e6F;
 constexpr auto distanceTolerance = 0.05F;
 constexpr auto sameNormal = 0.8F;
@@ -244,6 +245,30 @@ auto History::reuse(
     addTo(next_.evenColor[target], even, share);
     addTo(next_.albedo[target], albedo, share);
     addTo(next_.normal[target], normal, share);
+}
+
+auto History::fade() -> void
+{
+    for (auto index = std::size_t{0}; index < film_.color.size(); ++index)
+    {
+        const auto count = film_.color[index].w;
+
+        if (count > samplesAfterChange)
+        {
+            const auto share = samplesAfterChange / count;
+
+            for (auto* const layer : {&film_.color, &film_.evenColor, &film_.albedo, &film_.normal})
+            {
+                auto& value = (*layer)[index];
+                value = {
+                    .x = value.x * share,
+                    .y = value.y * share,
+                    .z = value.z * share,
+                    .w = value.w * share,
+                };
+            }
+        }
+    }
 }
 
 auto History::forget() -> void

@@ -1,10 +1,10 @@
 #include "raytracer/Viewer/Viewer.hpp"
 
-#include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Error.hpp"
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
@@ -43,7 +43,7 @@ enum class Page : std::uint8_t
     Scenes,
     Camera,
     Light,
-    Materials,
+    Objects,
     Render,
     Paths
 };
@@ -58,7 +58,7 @@ constexpr std::array pages{
     PageButton{.icon = Icon::Scenes, .name = "Scenes, 1"},
     PageButton{.icon = Icon::Camera, .name = "Camera, 2"},
     PageButton{.icon = Icon::Light, .name = "Light, 3"},
-    PageButton{.icon = Icon::Material, .name = "Materials, 4"},
+    PageButton{.icon = Icon::Material, .name = "Objects, 4"},
     PageButton{.icon = Icon::Render, .name = "Render, 5"},
     PageButton{.icon = Icon::Paths, .name = "Paths of light, 6"},
 };
@@ -71,29 +71,37 @@ class Outline
 {
 public:
 
+    struct Target
+    {
+        std::uint32_t index = 0;
+        bool isObject = false;
+
+        friend auto operator==(const Target&, const Target&) -> bool = default;
+    };
+
     auto draw(
-        const Explorer& explorer,
-        const LiveFrame& frame,
-        std::uint32_t material,
-        const Canvas& canvas
+        const Explorer& explorer, const LiveFrame& frame, const Target& target, const Canvas& canvas
     ) -> void
     {
         if (isStale_)
         {
             constexpr auto width = 640;
             const auto size = frame.pixels.size;
-            map_ = explorer.materialMap(
+            map_ = explorer.map(
                 frame.camera,
                 {.width = width, .height = std::max(1, width * size.height / size.width)}
             );
-            material_.reset();
+            target_.reset();
             isStale_ = false;
         }
 
-        if (material_ != material)
+        if (target_ != target)
         {
-            material_ = material;
-            texture_.update(edgesOf(static_cast<std::int32_t>(material)));
+            target_ = target;
+            texture_.update(edgesOf(
+                target.isObject ? map_.objects : map_.materials,
+                static_cast<std::int32_t>(target.index)
+            ));
         }
 
         canvas.list->AddImage(
@@ -113,21 +121,21 @@ public:
 
 private:
 
-    [[nodiscard]] auto edgesOf(
-        std::int32_t material
-    ) const -> Image<Rgba8>
+    [[nodiscard]] static auto edgesOf(
+        const Image<std::int32_t>& map, std::int32_t chosen
+    ) -> Image<Rgba8>
     {
-        Image<Rgba8> edges(map_.size);
-        const auto [width, height] = map_.size;
+        Image<Rgba8> edges(map.size);
+        const auto [width, height] = map.size;
 
         for (auto y = 0; y < height; ++y)
         {
             for (auto x = 0; x < width; ++x)
             {
-                const auto isInside = map_[x, y] == material;
+                const auto isInside = map[x, y] == chosen;
                 const auto differs = [&](int column, int row) -> bool {
                     return column >= 0 && row >= 0 && column < width && row < height &&
-                           (map_[column, row] == material) != isInside;
+                           (map[column, row] == chosen) != isInside;
                 };
                 const auto isEdge = differs(x - 1, y) || differs(x + 1, y) || differs(x, y - 1) ||
                                     differs(x, y + 1);
@@ -138,8 +146,8 @@ private:
         return edges;
     }
 
-    Image<std::int32_t> map_;
-    std::optional<std::uint32_t> material_;
+    Explorer::Map map_;
+    std::optional<Target> target_;
     Texture2D texture_;
     bool isStale_ = true;
 };
@@ -201,6 +209,13 @@ public:
     }
 
 private:
+
+    struct Grab
+    {
+        std::uint32_t object = 0;
+        Vec3 point;
+        Vec3 move;
+    };
 
     auto takeFrame() -> void
     {
@@ -324,6 +339,7 @@ private:
         else if (selection_.material)
         {
             selection_.material.reset();
+            selection_.object.reset();
         }
         else if (page_ == Page::Paths)
         {
@@ -413,7 +429,7 @@ private:
 
     auto drawPage() -> void
     {
-        selection_.hovered.reset();
+        selection_.hoveredMaterial.reset();
 
         if (isPanelHidden_ || !isPageShown_)
         {
@@ -453,8 +469,8 @@ private:
         case Page::Light:
             drawLightPage(workspace_);
             break;
-        case Page::Materials:
-            drawMaterialsPage(workspace_, selection_);
+        case Page::Objects:
+            drawObjectsPage(workspace_, selection_);
             break;
         case Page::Render:
             drawRenderPage(workspace_);
@@ -591,6 +607,11 @@ private:
         const auto& io = ImGui::GetIO();
         const auto isHovered = ImGui::IsItemHovered();
 
+        if (ImGui::IsItemActivated())
+        {
+            grab(canvas, io.MousePos);
+        }
+
         if (ImGui::IsItemActive() && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0))
         {
             const auto isOrbiting = ImGui::IsMouseDown(ImGuiMouseButton_Right);
@@ -598,7 +619,14 @@ private:
 
             if (ImGui::IsMouseDragging(button, clickTolerance))
             {
-                drag(isOrbiting || paths_.isActive());
+                if (grabbed_ && !isOrbiting)
+                {
+                    dragObject(*grabbed_, canvas, io.MousePos);
+                }
+                else
+                {
+                    drag(isOrbiting || paths_.isActive());
+                }
             }
         }
 
@@ -617,7 +645,7 @@ private:
             click(canvas, io.MousePos);
         }
 
-        if (isHovered && (page_ == Page::Materials || selection_.isPickingFocus))
+        if (isHovered && (page_ == Page::Objects || selection_.isPickingFocus))
         {
             point(canvas, io.MousePos);
         }
@@ -643,12 +671,12 @@ private:
         applyCamera();
     }
 
-    [[nodiscard]] auto surfaceAt(
+    [[nodiscard]] auto sightAt(
         const Canvas& canvas, ImVec2 mouse
-    ) -> std::optional<Surface>
+    ) -> std::optional<Explorer::Sight>
     {
         const auto* const explorer = workspace_.explorer();
-        const Vec2 pixel{.x = mouse.x - canvas.corner.x, .y = mouse.y - canvas.corner.y};
+        const auto pixel = canvas.pixelAt(mouse);
         const auto isInside =
             pixel.x >= 0 && pixel.y >= 0 && pixel.x < canvas.size.x && pixel.y < canvas.size.y;
         return explorer != nullptr && isInside
@@ -660,13 +688,58 @@ private:
         const Canvas& canvas, ImVec2 mouse
     ) -> void
     {
-        const auto surface = surfaceAt(canvas, mouse);
-
-        if (surface)
+        if (const auto sight = sightAt(canvas, mouse))
         {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            pointed_ = surface->material;
+            const auto isSelected = sight->object && sight->object == selection_.object;
+            ImGui::SetMouseCursor(isSelected ? ImGuiMouseCursor_ResizeAll : ImGuiMouseCursor_Hand);
+            pointed_ = sight->object;
         }
+    }
+
+    auto grab(
+        const Canvas& canvas, ImVec2 mouse
+    ) -> void
+    {
+        grabbed_.reset();
+
+        if (page_ != Page::Objects || !selection_.object || selection_.isPickingFocus)
+        {
+            return;
+        }
+
+        if (const auto sight = sightAt(canvas, mouse); sight && sight->object == selection_.object)
+        {
+            grabbed_ = {
+                .object = *selection_.object,
+                .point = sight->surface.point,
+                .move = workspace_.source().objects[*selection_.object].placement.move,
+            };
+        }
+    }
+
+    auto dragObject(
+        const Grab& grab, const Canvas& canvas, ImVec2 mouse
+    ) -> void
+    {
+        const auto& camera = frame_.camera;
+        const auto ray =
+            CameraRays::from(camera, canvas.extent()).through(canvas.pixelAt(mouse), {});
+        const Vec3 up{0, 1, 0};
+        const auto forward = normalize(camera.target - camera.position);
+        const auto isLifting = ImGui::GetIO().KeyShift;
+        const auto normal = isLifting ? forward - (up * dot(forward, up)) : up;
+        const auto distance = dot(grab.point - ray.origin, normal) / dot(ray.direction, normal);
+
+        // * near the horizon a pixel is worth a very long way.
+        if (!(distance > 0) || distance > workspace_.reach() * 4)
+        {
+            return;
+        }
+
+        const auto shift = ray.at(distance) - grab.point;
+        workspace_.source().objects[grab.object].placement.move =
+            grab.move + (isLifting ? up * dot(shift, up) : shift);
+        workspace_.applyPlacement(grab.object);
     }
 
     auto click(
@@ -679,15 +752,15 @@ private:
             return;
         }
 
-        const auto surface = surfaceAt(canvas, mouse);
+        const auto sight = sightAt(canvas, mouse);
 
         if (selection_.isPickingFocus)
         {
-            if (surface)
+            if (sight)
             {
                 auto& lens = workspace_.camera().lens();
                 const auto forward = normalize(lens.target - lens.position);
-                lens.focusDistance = dot(surface->point - lens.position, forward);
+                lens.focusDistance = dot(sight->surface.point - lens.position, forward);
                 workspace_.applyCamera();
             }
 
@@ -695,18 +768,20 @@ private:
             return;
         }
 
-        if (!surface)
+        if (!sight)
         {
             selection_.material.reset();
+            selection_.object.reset();
             return;
         }
 
-        if (page_ != Page::Materials || !isPageShown_)
+        if (page_ != Page::Objects || !isPageShown_)
         {
-            show(Page::Materials);
+            show(Page::Objects);
         }
 
-        selection_.material = surface->material;
+        selection_.material = sight->surface.material;
+        selection_.object = sight->object;
     }
 
     auto drawOutline(
@@ -714,12 +789,21 @@ private:
     ) -> void
     {
         const auto pointed = std::exchange(pointed_, std::nullopt);
-        const auto shown = selection_.hovered ? selection_.hovered : pointed;
+        const auto object = pointed ? pointed : selection_.object;
         const auto* const explorer = workspace_.explorer();
 
-        if (page_ == Page::Materials && shown && explorer != nullptr && !frame_.isMoving)
+        if (page_ != Page::Objects || explorer == nullptr || frame_.isMoving)
         {
-            outline_.draw(*explorer, frame_, *shown, canvas);
+            return;
+        }
+
+        if (selection_.hoveredMaterial)
+        {
+            outline_.draw(*explorer, frame_, {.index = *selection_.hoveredMaterial}, canvas);
+        }
+        else if (object)
+        {
+            outline_.draw(*explorer, frame_, {.index = *object, .isObject = true}, canvas);
         }
     }
 
@@ -767,6 +851,7 @@ private:
     Image<Rgba8> picture_;
     Selection selection_;
     std::optional<std::uint32_t> pointed_;
+    std::optional<Grab> grabbed_;
     Vec3 velocity_;
     std::uint64_t knownFile_ = 0;
     Page page_ = Page::Scenes;

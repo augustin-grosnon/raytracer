@@ -14,7 +14,9 @@ namespace raytracer
 struct Selection
 {
     std::optional<std::uint32_t> material;
-    std::optional<std::uint32_t> hovered;
+    std::optional<std::uint32_t> object;
+    std::optional<std::uint32_t> hoveredMaterial;
+    std::optional<std::uint32_t> listedMaterial;
     bool isPickingFocus = false;
 };
 
@@ -37,7 +39,7 @@ auto drawCameraPage(Workspace& workspace, Selection& selection) -> void;
 
 auto drawLightPage(Workspace& workspace) -> void;
 
-auto drawMaterialsPage(Workspace& workspace, Selection& selection) -> void;
+auto drawObjectsPage(Workspace& workspace, Selection& selection) -> void;
 
 auto drawRenderPage(Workspace& workspace) -> void;
 

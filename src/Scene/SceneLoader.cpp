@@ -9,6 +9,7 @@
 #include "raytracer/Scene/Loading/ObjectReader.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Sky.hpp"
 
 #include <algorithm>
@@ -185,6 +186,7 @@ public:
             throw SceneError(std::format("{}: the scene has no objects", path.string()));
         }
 
+        readPlacements();
         return std::move(result_);
     }
 
@@ -227,7 +229,10 @@ private:
 
         const auto outer = files_.enter(path.parent_path());
         const auto& root = config.getRoot();
-        expectKeys(root, {"include", "image", "camera", "environment", "materials", "objects"});
+        expectKeys(
+            root,
+            {"include", "image", "camera", "environment", "materials", "objects", "placements"}
+        );
 
         if (root.exists("include"))
         {
@@ -252,6 +257,11 @@ private:
             objectLists_.push_back({.objects = &root["objects"], .folder = path.parent_path()});
         }
 
+        if (root.exists("placements"))
+        {
+            placements_.push_back(&root["placements"]);
+        }
+
         static_cast<void>(files_.enter(outer));
     }
 
@@ -268,12 +278,42 @@ private:
         }
     }
 
+    auto readPlacements() -> void
+    {
+        auto& [scene, source, _] = result_;
+        source.original = Geometry::of(scene);
+
+        for (const auto* const placements : placements_)
+        {
+            for (const auto& setting : *placements)
+            {
+                const auto object =
+                    std::ranges::find(source.objects, setting.getName(), &SceneObject::name);
+
+                if (object == source.objects.end())
+                {
+                    throw SceneError(
+                        setting, std::format("no object is named \"{}\"", setting.getName())
+                    );
+                }
+
+                expectKeys(setting, {"move", "turn", "size"});
+                readOptional(setting, "move", object->placement.move, toVector);
+                readOptional(setting, "turn", object->placement.turn, toFloat);
+                readOptional(setting, "size", object->placement.size, toPositive);
+                object->isPlaced = true;
+                placeObject(scene, source.original, *object);
+            }
+        }
+    }
+
     LoadedScene result_;
     std::vector<std::unique_ptr<libconfig::Config>> configs_;
     std::vector<ObjectList> objectLists_;
+    std::vector<const Setting*> placements_;
     FileResolver files_;
     MaterialReader materials_{result_.scene, result_.source, files_};
-    ObjectReader objects_{result_.scene, files_, materials_};
+    ObjectReader objects_{result_.scene, result_.source, files_, materials_};
 };
 
 } // namespace

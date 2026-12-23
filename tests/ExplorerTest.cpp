@@ -6,9 +6,11 @@
 #include "raytracer/Render/DeviceFactory.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 
 #include <algorithm>
+#include <array>
 #include <gtest/gtest.h>
 #include <memory>
 #include <string_view>
@@ -66,7 +68,12 @@ private:
         std::make_shared<const raytracer::PreparedScene>(
             raytracer::PreparedScene::from(sceneFrom(room))
         );
-    Explorer explorer_{scene_};
+    Explorer explorer_{
+        scene_,
+        std::array{
+            raytracer::SceneObject{.name = "walls", .count = 2},
+            raytracer::SceneObject{.name = "glass", .isShape = true},
+        }};
 };
 
 auto isConnected(
@@ -92,16 +99,21 @@ TEST_F(
 )
 {
     const auto surface = explorer().look(camera(), size, middle);
-    const auto [point, material] = surface
-                                       .transform([](const auto& seen) -> std::pair<Vec3, int> {
-                                           return {seen.point, static_cast<int>(seen.material)};
-                                       })
-                                       .value_or(std::pair{Vec3{}, -1});
+    const auto [point, material] =
+        surface
+            .transform([](const auto& seen) -> std::pair<Vec3, int> {
+                return {seen.surface.point, static_cast<int>(seen.surface.material)};
+            })
+            .value_or(std::pair{Vec3{}, -1});
     expectNear(point, {0, 1, 1}, 0.02F);
 
-    const auto map = explorer().materialMap(camera(), size);
+    const auto map = explorer().map(camera(), size).materials;
     EXPECT_EQ((map[16, 16]), material);
     EXPECT_NE((map[16, 30]), (map[16, 16]));
+
+    const auto objects = explorer().map(camera(), size).objects;
+    EXPECT_EQ((objects[16, 16]), 1);
+    EXPECT_EQ((objects[16, 30]), 0);
 }
 
 TEST_F(

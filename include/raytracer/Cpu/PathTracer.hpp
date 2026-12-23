@@ -294,8 +294,14 @@ public:
         const std::function<void(const PathVertex&)>& observe = {}
     ) const -> void;
 
+    struct Sight
+    {
+        Surface surface;
+        Hit hit;
+    };
+
     // * the first surface along a ray, past the limits of fog.
-    [[nodiscard]] auto look(Ray ray) const -> std::optional<Surface>;
+    [[nodiscard]] auto look(Ray ray) const -> std::optional<Sight>;
 
 private:
 

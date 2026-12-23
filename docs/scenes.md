@@ -16,8 +16,23 @@ An unknown setting is an error that names the file and the line.
 | `environment` | Light that comes from around the scene |
 | `materials` | Materials that objects can share by name |
 | `objects` | List of objects |
+| `placements` | Objects to move, turn or resize |
 
 A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. The included objects use the new materials, and the file adds its own objects to them. A material written inside an object is named after the type and the place of the object, so `sphere-3` replaces the material of the third object when it is a sphere.
+
+`placements` uses the same names to change objects, included ones too. The window writes them when it saves a scene.
+
+```cfg
+placements = {
+    sphere-3 = { move = [0.0, 1.0, 0.0]; turn = 45.0; size = 1.5; };
+};
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `move` | `[0, 0, 0]` | How far the object moves |
+| `turn` | 0 | Angle around the vertical axis that goes through its center |
+| `size` | 1 | Scale around its center |
 
 ## Image
 

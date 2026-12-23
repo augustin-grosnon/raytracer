@@ -97,6 +97,7 @@ add_library(
     src/Scene/Noise.cpp
     src/Scene/PreparedScene.cpp
     src/Scene/SceneLoader.cpp
+    src/Scene/SceneObject.cpp
     src/Scene/SceneWriter.cpp
     src/Scene/Shape.cpp
     src/Scene/ShapeIntersection.cpp
@@ -229,7 +230,7 @@ if (RAYTRACER_BUILD_VIEWER)
             src/Viewer/LiveRenderer.cpp
             src/Viewer/Pages/CameraPage.cpp
             src/Viewer/Pages/LightPage.cpp
-            src/Viewer/Pages/MaterialsPage.cpp
+            src/Viewer/Pages/ObjectsPage.cpp
             src/Viewer/Pages/PathsPage.cpp
             src/Viewer/Pages/RenderPage.cpp
             src/Viewer/Pages/ScenesPage.cpp

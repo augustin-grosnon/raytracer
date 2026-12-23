@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_SCENE_SCENESOURCE_HPP
 #define RAYTRACER_SCENE_SCENESOURCE_HPP
 
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Sky.hpp"
 
 #include <filesystem>
@@ -21,6 +22,8 @@ struct SceneSource
     std::vector<std::filesystem::path> imagePaths;
     std::filesystem::path environmentImage;
     std::optional<Sky> sky;
+    std::vector<SceneObject> objects;
+    Geometry original;
 };
 
 } // namespace raytracer

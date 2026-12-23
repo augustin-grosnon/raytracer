@@ -105,20 +105,27 @@ auto drawList(
 
             if (ImGui::InvisibleButton("material", {width, rowHeight}))
             {
+                selection.object.reset();
                 selection.material = index;
             }
 
             ImGui::PopID();
+
+            if (isSelected && std::exchange(selection.listedMaterial, index) != index)
+            {
+                ImGui::SetScrollHereY();
+            }
+
             const auto isPointed = ImGui::IsItemHovered();
             auto& canvas = *ImGui::GetWindowDrawList();
 
             if (isPointed)
             {
-                selection.hovered = index;
+                selection.hoveredMaterial = index;
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
 
-            if (isSelected || selection.hovered == index)
+            if (isSelected || selection.hoveredMaterial == index)
             {
                 canvas.AddRectFilled(
                     start,
@@ -214,8 +221,6 @@ auto drawEditor(
     auto kind = static_cast<int>(material.kind);
     auto isChanged = false;
 
-    groupTitle(workspace.source().materialNames[index]);
-
     if (choice("kind", kindNames, kind))
     {
         material.kind = static_cast<MaterialKind>(kind);
@@ -266,23 +271,62 @@ auto drawEditor(
     }
 }
 
+auto drawPlacement(
+    Workspace& workspace, std::uint32_t index
+) -> void
+{
+    auto& object = workspace.source().objects[index];
+    auto& [move, turn, size] = object.placement;
+    const auto far = workspace.reach() * 1.5F;
+    const SliderRange range{.low = -far, .high = far};
+
+    groupTitle(object.name);
+    mutedText("Drag it to move it, with Shift to lift it.");
+    ImGui::Dummy({0, scaled(2)});
+    auto isChanged = slider("Move on X", move.x, range);
+    isChanged |= slider("Move up", move.y, range);
+    isChanged |= slider("Move on Z", move.z, range);
+    isChanged |= slider("Turn", turn, {.low = -180, .high = 180, .format = "%.0f°"});
+    isChanged |= slider("Size", size, {.low = 0.1F, .high = 10, .isLogarithmic = true});
+
+    if (button("Back to its place", -1))
+    {
+        object.placement = {};
+        isChanged = true;
+    }
+
+    if (isChanged)
+    {
+        workspace.applyPlacement(index);
+    }
+}
+
 } // namespace
 
-auto drawMaterialsPage(
+auto drawObjectsPage(
     Workspace& workspace, Selection& selection
 ) -> void
 {
-    pageTitle("Materials");
+    pageTitle("Objects");
+
+    if (selection.object && selection.material)
+    {
+        drawPlacement(workspace, *selection.object);
+        const auto& object = workspace.source().objects[*selection.object].name;
+        const auto& material = workspace.source().materialNames[*selection.material];
+        groupTitle(object == material ? "Material" : "Material " + material);
+        drawEditor(workspace, *selection.material);
+        return;
+    }
+
+    mutedText("Click an object in the image to change it.");
+    groupTitle("Materials");
     drawList(workspace, selection);
 
-    if (selection.material && *selection.material < workspace.scene().materials.size())
+    if (selection.material)
     {
+        groupTitle(workspace.source().materialNames[*selection.material]);
         drawEditor(workspace, *selection.material);
-    }
-    else
-    {
-        ImGui::Dummy({0, scaled(6)});
-        mutedText("Click an object in the image, or a material here.");
     }
 }
 

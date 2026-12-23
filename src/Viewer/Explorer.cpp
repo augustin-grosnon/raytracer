@@ -1,7 +1,6 @@
 #include "raytracer/Viewer/Explorer.hpp"
 
 #include "raytracer/Cpu/PathTracer.hpp"
-#include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Cpu/Traversal.hpp"
 #include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
@@ -12,13 +11,16 @@
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -33,11 +35,28 @@ constexpr Vec2 middleOfLens{.x = 0, .y = 0};
 } // namespace
 
 Explorer::Explorer(
-    std::shared_ptr<const PreparedScene> scene
+    std::shared_ptr<const PreparedScene> scene, std::span<const SceneObject> objects
 )
     : scene_(std::move(scene))
     , tracer_(*scene_, supportedTraversals().front(), false)
+    , facetObjects_(scene_->scene.facets.size(), none)
+    , shapeObjects_(scene_->scene.shapes.size(), none)
 {
+    for (auto index = std::size_t{0}; index < objects.size(); ++index)
+    {
+        const auto& object = objects[index];
+        auto& owners = object.isShape ? shapeObjects_ : facetObjects_;
+        std::ranges::fill(
+            std::span(owners).subspan(object.first, object.count), static_cast<std::int32_t>(index)
+        );
+    }
+}
+
+auto Explorer::objectOf(
+    const Hit& hit
+) const -> std::int32_t
+{
+    return hit.isShape ? shapeObjects_[hit.primitive] : facetObjects_[hit.primitive];
 }
 
 auto Explorer::scene() const -> const PreparedScene&
@@ -47,16 +66,24 @@ auto Explorer::scene() const -> const PreparedScene&
 
 auto Explorer::look(
     const Camera& camera, Extent size, const Vec2& pixel
-) const -> std::optional<Surface>
+) const -> std::optional<Sight>
 {
-    return tracer_.look(CameraRays::from(camera, size).through(pixel, middleOfLens));
+    return tracer_.look(CameraRays::from(camera, size).through(pixel, middleOfLens))
+        .transform([&](const PathTracer::Sight& sight) -> Sight {
+            const auto object = objectOf(sight.hit);
+            return {
+                .surface = sight.surface,
+                .object = object == none ? std::nullopt
+                                         : std::optional(static_cast<std::uint32_t>(object)),
+            };
+        });
 }
 
-auto Explorer::materialMap(
+auto Explorer::map(
     const Camera& camera, Extent size
-) const -> Image<std::int32_t>
+) const -> Map
 {
-    Image<std::int32_t> map(size);
+    Map map{.materials = Image<std::int32_t>(size), .objects = Image<std::int32_t>(size)};
     const auto rays = CameraRays::from(camera, size);
 
     parallelFor(
@@ -65,11 +92,13 @@ auto Explorer::materialMap(
 
             for (auto x = 0; x < size.width; ++x)
             {
-                const auto surface = tracer_.look(rays.through(
+                const auto sight = tracer_.look(rays.through(
                     {.x = static_cast<float>(x) + 0.5F, .y = static_cast<float>(y) + 0.5F},
                     middleOfLens
                 ));
-                map[x, y] = surface ? static_cast<std::int32_t>(surface->material) : none;
+                map.materials[x, y] =
+                    sight ? static_cast<std::int32_t>(sight->surface.material) : none;
+                map.objects[x, y] = sight ? objectOf(sight->hit) : none;
             }
         }
     );
@@ -83,8 +112,8 @@ auto Explorer::isHidden(
 {
     const auto toPoint = point - from;
     const auto distance = length(toPoint);
-    const auto surface = tracer_.look({.origin = from, .direction = toPoint / distance});
-    return surface && length(surface->point - from) < distance * 0.995F;
+    const auto sight = tracer_.look({.origin = from, .direction = toPoint / distance});
+    return sight && length(sight->surface.point - from) < distance * 0.995F;
 }
 
 auto Explorer::cameraPath(

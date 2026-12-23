@@ -6,9 +6,11 @@
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -291,6 +293,28 @@ auto sceneText(
         for (const auto index : changedMaterials)
         {
             text += writer.material(index);
+        }
+
+        text += "};\n";
+    }
+
+    if (std::ranges::contains(source.objects, true, &SceneObject::isPlaced))
+    {
+        text += "\nplacements = {\n";
+
+        for (const auto& object : source.objects)
+        {
+            if (object.isPlaced)
+            {
+                const auto& [move, turn, size] = object.placement;
+                text += std::format(
+                    "    {} = {{ move = {}; turn = {}; size = {}; }};\n",
+                    object.name,
+                    toText(move),
+                    toText(turn),
+                    toText(size)
+                );
+            }
         }
 
         text += "};\n";

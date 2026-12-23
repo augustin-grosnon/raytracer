@@ -19,7 +19,7 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 
 - **Rendering**: path tracing with light sampling, adaptive sampling and a denoiser
 - **Devices**: every CPU core with AVX2 or AVX-512 when available, or any OpenCL 1.2 GPU
-- **Window**: browse the scenes, move the camera in real time, edit the light, the materials and the lens, then save the scene or the image
+- **Window**: browse the scenes, move the camera in real time, edit the objects, the light and the lens, then save the scene or the image
 - **Light paths**: follow in 3D how a pixel gets its color, one bounce at a time
 - **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori and OBJ meshes
 - **Materials**: diffuse, metal, glass, plastic, lights, colored films, fog and smoke
@@ -83,7 +83,7 @@ The icons on the left open its pages, and so do the keys 1 to 6.
 | Scenes | Opens a scene. A scene file dropped on the window opens too |
 | Camera | Field of view, blur, focus and speed, and the list of controls |
 | Light | Color, sky or photo around the scene, and the lamps |
-| Materials | Changes the material of the object you click |
+| Objects | Moves, turns and resizes the object you click, and changes its material |
 | Render | Quality, colors and device. Saves the image, or the edited scene in a new file |
 | Paths of light | Shows the camera inside the scene and the paths that light follows |
 

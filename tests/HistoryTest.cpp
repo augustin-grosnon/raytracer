@@ -159,3 +159,22 @@ TEST(
     const auto& result = history.add(wallSeenFrom(camera, 1), camera);
     EXPECT_FLOAT_EQ(result.color[result.indexOf(16, 8)].w, 1);
 }
+
+TEST(
+    HistoryTest, FollowsChangesFasterOnceFaded
+)
+{
+    History history;
+    const auto camera = cameraAt(0);
+
+    for (auto index = 0; index < 20; ++index)
+    {
+        static_cast<void>(history.add(wallSeenFrom(camera, 1), camera));
+    }
+
+    history.fade();
+    const auto& result = history.add(wallSeenFrom(camera, 5), camera);
+    const auto& pixel = result.color[result.indexOf(16, 8)];
+    EXPECT_NEAR(pixel.w, 4, 1e-3F);
+    EXPECT_NEAR(pixel.x / pixel.w, 2, 1e-3F);
+}

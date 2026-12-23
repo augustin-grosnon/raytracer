@@ -43,6 +43,13 @@ auto Canvas::extent() const -> Extent
     };
 }
 
+auto Canvas::pixelAt(
+    ImVec2 place
+) const -> Vec2
+{
+    return {.x = place.x - corner.x, .y = place.y - corner.y};
+}
+
 PathView::PathView()
     : observer_(Camera{})
 {
@@ -134,11 +141,11 @@ auto PathView::framed(
                 .y = height * static_cast<float>(row) / probes,
             };
 
-            const auto surface = explorer.look(camera_, picture_.size, pixel);
+            const auto sight = explorer.look(camera_, picture_.size, pixel);
 
-            if (surface && length(surface->point - film_.origin) < reach_ * 2)
+            if (sight && length(sight->surface.point - film_.origin) < reach_ * 2)
             {
-                points.push_back(surface->point);
+                points.push_back(sight->surface.point);
             }
         }
     }
@@ -395,9 +402,7 @@ auto PathView::click(
 
     const auto size = canvas.extent();
     const auto rays = CameraRays::from(seenFrom, size);
-    const auto ray = rays.through(
-        {.x = place.x - canvas.corner.x, .y = place.y - canvas.corner.y}, {.x = 0, .y = 0}
-    );
+    const auto ray = rays.through(canvas.pixelAt(place), {.x = 0, .y = 0});
     const auto choose = [&](const Vec2& pixel) -> bool {
         const auto isInside = pixel.x >= 0 && pixel.y >= 0 &&
                               pixel.x < static_cast<float>(picture_.size.width) &&
@@ -434,11 +439,9 @@ auto PathView::click(
         }
     }
 
-    const auto surface = explorer->look(
-        seenFrom, size, {.x = place.x - canvas.corner.x, .y = place.y - canvas.corner.y}
-    );
+    const auto sight = explorer->look(seenFrom, size, canvas.pixelAt(place));
 
-    if (const auto pixel = surface ? film_.project(surface->point) : std::nullopt)
+    if (const auto pixel = sight ? film_.project(sight->surface.point) : std::nullopt)
     {
         choose(*pixel);
     }

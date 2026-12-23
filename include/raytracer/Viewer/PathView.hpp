@@ -28,6 +28,8 @@ struct Canvas
     ImVec2 size;
 
     [[nodiscard]] auto extent() const -> Extent;
+
+    [[nodiscard]] auto pixelAt(ImVec2 place) const -> Vec2;
 };
 
 class PathView

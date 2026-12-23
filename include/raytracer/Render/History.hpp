@@ -20,6 +20,9 @@ public:
 
     [[nodiscard]] auto add(const Film& frame, const CameraRays& camera) -> const Film&;
 
+    // * lets new frames replace the old ones faster, after a change of the scene.
+    auto fade() -> void;
+
     auto forget() -> void;
 
     struct Sight

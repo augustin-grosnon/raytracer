@@ -3,6 +3,7 @@
 #include "Support.hpp"
 #include "raytracer/Image/Display.hpp"
 #include "raytracer/Image/Extent.hpp"
+#include "raytracer/Math/Bounds.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Material.hpp"
@@ -172,6 +173,12 @@ TEST(
 
     expectError("image = {};", "scene.cfg: the scene has no objects");
     expectError("image = { width 3 };", "scene.cfg:1: syntax error");
+    expectError(
+        R"(objects = ( { type = "sphere"; center = [0, 0, 0]; radius = 1;
+                         material = { type = "diffuse"; }; } );
+           placements = { box-1 = { turn = 3; }; };)",
+        "scene.cfg:3: no object is named \"box-1\""
+    );
     expectError("\nimage = { size = 3; };", "scene.cfg:2: unknown setting \"size\"");
     expectError("image = { width = 0; };", "scene.cfg:1: expected a whole number above 0");
     expectError(
@@ -248,6 +255,35 @@ TEST(
 }
 
 TEST(
+    SceneLoaderTest, PlacesObjectsByName
+)
+{
+    const auto file = writeFile(
+        "scene.cfg",
+        R"(materials = { white = { type = "diffuse"; }; };
+           objects = (
+               { type = "sphere"; center = [1.0, 0.0, 0.0]; radius = 1.0; material = "white"; },
+               { type = "box"; from = [0.0, 0.0, 0.0]; to = [2.0, 2.0, 2.0]; material = "white"; }
+           );
+           placements = { box-2 = { move = [0.0, 1.0, 0.0]; size = 0.5; }; };)"
+    );
+    const auto loaded = raytracer::loadScene(file);
+    ASSERT_TRUE(loaded) << loaded.error().message;
+    const auto& [scene, source, _] = *loaded;
+
+    raytracer::Bounds bounds;
+
+    for (const auto& facet : scene.facets)
+    {
+        bounds.grow(facet.bounds());
+    }
+
+    expectNear(bounds.lower, {0.5F, 1.5F, 0.5F}, 1e-5F);
+    expectNear(bounds.upper, {1.5F, 2.5F, 1.5F}, 1e-5F);
+    expectNear(scene.shapes.at(0).toWorld.point({}), {1, 0, 0}, 1e-5F);
+}
+
+TEST(
     SceneWriterTest, WritesWhatTheLoaderReads
 )
 {
@@ -275,6 +311,9 @@ TEST(
     scene.textures.push_back({.kind = TextureKind::Checker, .frequency = 2, .even = 0, .odd = 1});
     scene.materials[1].texture = static_cast<std::uint32_t>(scene.textures.size() - 1);
 
+    source.objects[1].isPlaced = true;
+    source.objects[1].placement = {.move = {0, 2, 0}, .turn = 90, .size = 2};
+
     const auto folder = base.parent_path() / "saved";
     const auto text = raytracer::sceneText(base, folder, scene, source, std::array{1U});
     const auto file = writeFile("saved/edited.cfg", text);
@@ -287,6 +326,9 @@ TEST(
     expectNear(read.camera.position, scene.camera.position, 1e-5F);
     EXPECT_EQ(read.camera.blades, 6);
     EXPECT_FLOAT_EQ(result->source.sky.value_or(raytracer::Sky{}).sunHeight, 12);
+
+    expectNear(read.shapes[1].toWorld.point({}), {3, 2, 0}, 1e-5F);
+    expectNear(read.shapes[1].toWorld.vector({1, 0, 0}), {0, 0, -2}, 1e-5F);
 
     const auto& glass = read.materials[read.shapes[1].material];
     EXPECT_EQ(read.materials[read.shapes[0].material].kind, MaterialKind::Diffuse);

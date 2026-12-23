@@ -346,9 +346,13 @@ auto LiveRenderer::adopt(
         filtered_.wait();
     }
 
-    if (stage.number != stage_.number)
+    if (stage.file != stage_.file)
     {
         history_.forget();
+    }
+    else if (stage.number != stage_.number)
+    {
+        history_.fade();
     }
 
     renderer_.reset();

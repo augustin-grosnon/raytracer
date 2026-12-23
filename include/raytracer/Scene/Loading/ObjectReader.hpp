@@ -7,6 +7,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Shape.hpp"
 
 #include <optional>
@@ -19,7 +20,9 @@ class ObjectReader
 {
 public:
 
-    ObjectReader(Scene& scene, const FileResolver& files, MaterialReader& materials);
+    ObjectReader(
+        Scene& scene, SceneSource& source, const FileResolver& files, MaterialReader& materials
+    );
 
     auto read(const Setting& object) -> void;
 
@@ -32,6 +35,7 @@ private:
         -> void;
 
     Scene& scene_;
+    SceneSource& source_;
     const FileResolver& files_;
     MaterialReader& materials_;
     std::string name_;

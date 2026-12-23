@@ -56,6 +56,8 @@ public:
 
     auto applyMaterial(std::uint32_t index) -> void;
 
+    auto applyPlacement(std::uint32_t object) -> void;
+
     auto applyScene() -> void;
 
     auto applySky() -> void;

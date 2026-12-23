@@ -8,6 +8,7 @@
 #include "raytracer/Scene/Environment.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneLoader.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/SceneWriter.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
@@ -203,6 +204,16 @@ auto Workspace::applyMaterial(
     applyScene();
 }
 
+auto Workspace::applyPlacement(
+    std::uint32_t object
+) -> void
+{
+    auto& placed = loaded_.source.objects[object];
+    placed.isPlaced = true;
+    placeObject(loaded_.scene, loaded_.source.original, placed);
+    applyScene();
+}
+
 auto Workspace::applyScene() -> void
 {
     live_.edit(std::make_shared<const Scene>(loaded_.scene));
@@ -344,7 +355,7 @@ auto Workspace::explorer() -> const Explorer*
 
     if (!explorer_ && prepared_)
     {
-        explorer_ = std::make_unique<Explorer>(prepared_);
+        explorer_ = std::make_unique<Explorer>(prepared_, loaded_.source.objects);
     }
 
     return explorer_.get();

@@ -9,11 +9,13 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Shape.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <initializer_list>
 #include <optional>
@@ -129,9 +131,10 @@ auto boxMesh(
 } // namespace
 
 ObjectReader::ObjectReader(
-    Scene& scene, const FileResolver& files, MaterialReader& materials
+    Scene& scene, SceneSource& source, const FileResolver& files, MaterialReader& materials
 )
     : scene_(scene)
+    , source_(source)
     , files_(files)
     , materials_(materials)
 {
@@ -260,6 +263,13 @@ auto ObjectReader::addFacets(
     const auto toObject = transform.inverse();
     const auto isMirrored = transform.determinant() < 0;
 
+    source_.objects.push_back({
+        .name = name_,
+        .center = transform.point(*center),
+        .first = static_cast<std::uint32_t>(scene_.facets.size()),
+        .count = static_cast<std::uint32_t>(mesh.facets.size()),
+    });
+
     for (auto index = std::size_t{0}; index < mesh.facets.size(); ++index)
     {
         auto facet = mesh.facets[index];
@@ -296,6 +306,12 @@ auto ObjectReader::addShape(
     const auto toWorld =
         readTransforms(object, center) * Transform::translate(center) * Transform::scale(scale);
 
+    source_.objects.push_back({
+        .name = name_,
+        .center = toWorld.point({}),
+        .first = static_cast<std::uint32_t>(scene_.shapes.size()),
+        .isShape = true,
+    });
     scene_.shapes.push_back({
         .toWorld = toWorld,
         .toObject = toWorld.inverse(),
