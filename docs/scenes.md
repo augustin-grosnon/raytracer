@@ -132,6 +132,10 @@ materials = {
 | `triangle` | `a`, `b`, `c` |
 | `cylinder`, `cone` | `center` of the base, `radius`, `height` |
 | `torus` | `center`, `radius`, `tubeRadius` |
+| `menger` | `center`, `size`, `levels` from 1 to 5, 4 by default |
+| `sierpinski` | `center` of the base, `size` of an edge, `levels` from 1 to 8, 6 by default |
+| `tanglecube` | `center`, `size` |
+| `moebius` | `center`, `radius`, `width` of the strip, less than twice the radius |
 | `infiniteCylinder` | `center`, `radius` |
 | `infiniteCone` | `center`, the tip |
 | `mesh` | `path` of an OBJ or glTF file, `smooth` to round the shading of an OBJ file |
@@ -143,7 +147,7 @@ Cylinders and cones stand along the Y axis, and a torus faces the Z axis. The fr
 
 A `.gltf` or `.glb` mesh brings its own materials when the object has no `material` and no `medium`. They are named after the object, so `mesh-3-1` replaces the first material of `mesh-3`.
 
-Images are only read when they are separate files. In Blender, export with the format "glTF Separate". A texture that tells which parts are metal is ignored, and the whole material becomes plastic. Compressed meshes, animations, cameras and lights are not read.
+An image inside the file has a path too. `model.glb#0` is the first one. A texture that tells which parts are metal is ignored, and the whole material becomes plastic. Compressed meshes, animations, cameras and lights are not read.
 
 ### Transforms
 

@@ -36,6 +36,7 @@ The command line and the window both use this sequence.
 - `LiveRenderer` renders on two threads of its own. One prepares scenes and devices, the other renders. The window only takes the last frame, so it never waits.
 - While the camera or the scene changes, each frame has one sample per pixel. `History` adds what earlier frames saw at the same place, then the denoiser smooths the result. The size of the frames follows the speed of the device.
 - `Explorer` answers questions about the scene, such as which material is under the mouse.
+- `KeyMap` links each action to a key, and `Keyboard` finds where that key is on the current layout.
 - `PathView` draws paths. They come from the same `PathTracer` as the image, which reports each bounce to an observer.
 
 To add a page, write its `draw` function in `Viewer/Pages/`, declare it in `Pages.hpp` and add its icon in `Viewer.cpp`.
@@ -51,8 +52,8 @@ When no device is requested, `FallbackDevice` replays the render on the CPU if t
 ## Add a shape
 
 1. Add it to `ShapeKind` in `Scene/Shape.hpp`, and give its bounds in `Shape.cpp`.
-2. Add its intersection, normal and inside test in `Scene/ShapeIntersection.cpp`. A shape is defined at unit size around the origin, and transforms place it.
-3. Do the same in `Gpu/Kernel/Shapes.cl`, and add it in `Gpu/Kernel/Types.cl`, in the same order in the `enum`.
+2. Add its intersection, normal and inside test in `Scene/ShapeIntersection.cpp`, or in a file of its own like `Scene/Fractal.cpp`. A shape is defined at unit size around the origin, and transforms place it.
+3. Do the same in `Gpu/Kernel/`, and add it in `Gpu/Kernel/Types.cl`, in the same order in the `enum`.
 4. Read its settings in `ObjectReader::read`.
 5. Add it to the cases of `tests/ShapeTest.cpp` and `tests/BvhTest.cpp`.
 

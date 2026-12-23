@@ -21,7 +21,8 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 - **Devices**: every CPU core with AVX2 or AVX-512 when available, or any OpenCL 1.2 GPU
 - **Window**: browse the scenes, move the camera in real time, edit the objects, the light and the lens, then save the scene or the image
 - **Light paths**: follow in 3D how a pixel gets its color, one bounce at a time
-- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori, OBJ and glTF meshes
+- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori, Menger sponges, Sierpinski pyramids, tanglecubes and Moebius strips
+- **Meshes**: OBJ and glTF files
 - **Materials**: diffuse, metal, glass, plastic, lights, colored films, fog and smoke
 - **Textures**: images, normal maps, checkers, noise and marble
 - **Lighting**: any object can be a light, and HDR images or a sky with a sun can light the scene
@@ -49,7 +50,7 @@ Paths traced per second, at 512x512 pixels:
 | `environment/image` | 6.9 million | 39 million |
 | `gallery/cornell-box` | 4.2 million | 14 million |
 | `gallery/teapots` | 3.9 million | 11 million |
-| `gallery/fractal` | 3.7 million | 7.9 million |
+| `gallery/fractal` | 2.9 million | 9.8 million |
 | `gallery/evening` | 3.1 million | 6.6 million |
 
 Scenes with glass or mirrors also trace light from the lamps, which these figures do not count.
@@ -83,16 +84,19 @@ cmake --build --preset release
   <img src="docs/renders/window/paths.jpg" width="49%" alt="A path of light that leaves the camera, bounces three times in a Cornell box and looks at the lamp">
 </p>
 
-The icons on the left open its pages, and so do the keys 1 to 6.
+The icons on the left open its pages, and so do the keys 1 to 7.
 
 | Page | What it does |
 | --- | --- |
 | Scenes | Opens a scene. A scene file dropped on the window opens too, and an OBJ or glTF file is added to the scene |
-| Camera | Field of view, blur, focus and speed, and the list of controls |
-| Light | Color, sky or photo around the scene, and the lamps |
+| Camera | Field of view, blur, focus and speed |
+| Light | Color, sky or photo around the scene, and the lamps. Click a lamp in the image to find and move it |
 | Objects | Adds objects. Moves, turns, resizes, duplicates or deletes the one you click, and changes its material |
 | Render | Quality, colors and device. Saves the image, or the edited scene in a new file |
 | Paths of light | Shows the camera inside the scene, the paths that light follows and the boxes that a ray opens to find what it hits |
+| Controls | Every key. Click one, then press the key you want |
+
+You move with the keys at the place of W A S D, whatever the layout of the keyboard, and Shift makes it 4 times faster. Your keys are kept in `~/.config/raytracer/keys`.
 
 Ctrl+Z undoes an edit and Ctrl+Shift+Z brings it back. Moving the camera is not an edit.
 

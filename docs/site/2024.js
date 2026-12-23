@@ -4,7 +4,8 @@ const GROUPS = [
   ["Materials and textures", ["refraction", "transparency", "reflection", "image-texture", "checker", "perlin-noise", "perlin-waves", "no-normal-map", "normal-map"]],
   ["Lights", ["phong", "phong-raw", "ambient-light", "drop-shadow", "directional-lights", "colored-light"]],
   ["Shapes", ["sphere", "plane", "cylinder", "cone", "infinite-cylinder", "infinite-cone", "torus", "triangles"]],
-  ["Meshes", ["teapot", "menger", "tanglecube", "moebius", "mask"]],
+  ["Fractals and curves", ["menger", "tanglecube", "moebius"]],
+  ["Meshes", ["teapot", "mask"]],
   ["Transforms", ["translation", "rotation", "scale", "shear"]],
   ["Bonus", ["cylinder-cone"]],
 ];

@@ -13,10 +13,13 @@
 - **Window**: opens a folder of scenes and edits objects, materials, lights, lens and quality. The result is saved as an image or a new scene file.
 - **Objects**: can be added, duplicated and deleted in the window. Handles move, turn and resize the selected one.
 - **Undo**: every edit can be undone and brought back.
+- **Keys**: a page lists the controls and changes them. Moving uses the same places on every keyboard layout.
 - **Paths of light**: a page follows light in 3D, one bounce at a time, and shows how boxes save a ray from checking every triangle.
 - **GPU**: renders on any OpenCL 1.2 GPU, and falls back to the CPU when it stops responding.
 - **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors.
 - **Materials**: plastic, colored films, dispersion, thin glass and rough glass.
+- **Shapes**: Menger sponge, Sierpinski pyramid, tanglecube and Moebius strip, computed exactly instead of loaded from a 3D model.
+- **Scenes**: a gallery of larger scenes, such as a golden pyramid on a lake, a sunlit temple and cut jewels.
 - **Fog**: can absorb light and scatter it in a preferred direction.
 - **Meshes**: smooth shading, and glTF files with their materials.
 - **Camera**: lenses with straight sides, and a cut to look through walls.
@@ -31,6 +34,10 @@
 
 - **Filters**: the median and low-resolution filters, and the plugins that loaded them.
 - **Upscaling**: the denoiser that used OpenCV.
+
+### Fixed
+
+- **Torus**: has its real shape. It was a sphere cut to a flat ring.
 
 ### Internal
 
