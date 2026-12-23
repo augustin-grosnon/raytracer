@@ -10,6 +10,7 @@
 #include "raytracer/Scene/Shape.hpp"
 
 #include <optional>
+#include <string>
 
 namespace raytracer
 {
@@ -33,6 +34,8 @@ private:
     Scene& scene_;
     const FileResolver& files_;
     MaterialReader& materials_;
+    std::string name_;
+    int count_ = 0;
 };
 
 } // namespace raytracer

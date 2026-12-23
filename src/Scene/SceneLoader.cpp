@@ -59,9 +59,10 @@ auto readSky(
 }
 
 auto readSettings(
-    Scene& scene, const FileResolver& files, const Setting& root
+    LoadedScene& loaded, const FileResolver& files, const Setting& root
 ) -> void
 {
+    auto& [scene, source, _] = loaded;
     auto& settings = scene.settings;
     auto& camera = scene.camera;
     auto& environment = scene.environment;
@@ -107,7 +108,14 @@ auto readSettings(
         const auto& group = root["camera"];
         expectKeys(
             group,
-            {"position", "target", "up", "fieldOfView", "aperture", "blades", "focusDistance"}
+            {"position",
+             "target",
+             "up",
+             "fieldOfView",
+             "aperture",
+             "blades",
+             "focusDistance",
+             "cut"}
         );
         readOptional(group, "position", camera.position, toVector);
         readOptional(group, "target", camera.target, toVector);
@@ -115,6 +123,7 @@ auto readSettings(
         readOptional(group, "fieldOfView", camera.fieldOfView, toPositive);
         readOptional(group, "aperture", camera.aperture, toFloat);
         readOptional(group, "blades", camera.blades, toCount);
+        readOptional(group, "cut", camera.cut, toFloat);
         readOptional(group, "focusDistance", camera.focusDistance, toPositive);
 
         if (camera.blades == 1 || camera.blades == 2)
@@ -143,13 +152,17 @@ auto readSettings(
         if (group.exists("image"))
         {
             environment.color = Vec3{1};
-            environment.image = unwrap(group["image"], loadHdrImage(files.resolve(group["image"])));
+            source.environmentImage = files.resolve(group["image"]);
+            source.sky.reset();
+            environment.image = unwrap(group["image"], loadHdrImage(source.environmentImage));
             environment.sun = {};
         }
 
         if (group.exists("sky"))
         {
-            environment = readSky(group["sky"]).paint(environment.rotation);
+            source.environmentImage.clear();
+            source.sky = readSky(group["sky"]);
+            environment = source.sky->paint(environment.rotation);
         }
 
         readOptional(group, "color", environment.color, toVector);
@@ -226,7 +239,7 @@ private:
             }
         }
 
-        readSettings(result_.scene, files_, root);
+        readSettings(result_, files_, root);
 
         if (root.exists("materials"))
         {
@@ -259,7 +272,7 @@ private:
     std::vector<std::unique_ptr<libconfig::Config>> configs_;
     std::vector<ObjectList> objectLists_;
     FileResolver files_;
-    MaterialReader materials_{result_.scene, files_};
+    MaterialReader materials_{result_.scene, result_.source, files_};
     ObjectReader objects_{result_.scene, files_, materials_};
 };
 

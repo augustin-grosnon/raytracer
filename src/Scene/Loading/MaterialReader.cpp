@@ -6,12 +6,14 @@
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -19,9 +21,10 @@ namespace raytracer
 {
 
 MaterialReader::MaterialReader(
-    Scene& scene, const FileResolver& files
+    Scene& scene, SceneSource& source, const FileResolver& files
 )
     : scene_(scene)
+    , source_(source)
     , files_(files)
 {
 }
@@ -37,12 +40,12 @@ auto MaterialReader::addNamed(
 
     for (const auto& material : materials)
     {
-        materials_.insert_or_assign(material.getName(), readMaterial(material));
+        materials_.insert_or_assign(material.getName(), readMaterial(material, material.getName()));
     }
 }
 
 auto MaterialReader::readAppearance(
-    const Setting& object
+    const Setting& object, const std::string& objectName
 ) -> Appearance
 {
     Appearance result;
@@ -80,7 +83,7 @@ auto MaterialReader::readAppearance(
 
     if (!object.exists("material") && object.exists("medium"))
     {
-        result.material = addMaterial({.kind = MaterialKind::Boundary});
+        result.material = addMaterial({.kind = MaterialKind::Boundary}, objectName);
         return result;
     }
 
@@ -88,7 +91,9 @@ auto MaterialReader::readAppearance(
 
     if (setting.isGroup())
     {
-        result.material = readMaterial(setting);
+        const auto replaced = materials_.find(objectName);
+        result.material =
+            replaced != materials_.end() ? replaced->second : readMaterial(setting, objectName);
         return result;
     }
 
@@ -117,6 +122,7 @@ auto MaterialReader::addImage(
 
     auto& images = scene_.images;
     images.push_back(unwrap(setting, loadImage(path)));
+    source_.imagePaths.push_back(path);
 
     const auto index = static_cast<std::uint32_t>(images.size() - 1);
     imagesByPath_.emplace(path, index);
@@ -178,7 +184,7 @@ auto MaterialReader::readColor(
 }
 
 auto MaterialReader::readMaterial(
-    const Setting& group
+    const Setting& group, const std::string& name
 ) -> std::uint32_t
 {
     static constexpr std::array kinds{
@@ -228,7 +234,7 @@ auto MaterialReader::readMaterial(
         material.normalMap = static_cast<std::int32_t>(addImage(group["normalMap"]));
     }
 
-    return addMaterial(material);
+    return addMaterial(material, name);
 }
 
 auto MaterialReader::addTexture(
@@ -240,9 +246,10 @@ auto MaterialReader::addTexture(
 }
 
 auto MaterialReader::addMaterial(
-    const Material& material
+    const Material& material, const std::string& name
 ) -> std::uint32_t
 {
+    source_.materialNames.push_back(name);
     scene_.materials.push_back(material);
     return static_cast<std::uint32_t>(scene_.materials.size() - 1);
 }

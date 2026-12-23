@@ -4,7 +4,7 @@ Scenes are [libconfig](https://hyperrealm.github.io/libconfig/libconfig_manual.h
 
 An unknown setting is an error that names the file and the line.
 
-`scenes/` has an example of every setting in this page, in the folder of the same name. `scripts/run.sh scenes --view` opens them one after the other.
+`scenes/` has an example of every setting in this page, in the folder of the same name. `scripts/run.sh scenes` opens a window to browse them.
 
 ## Sections
 
@@ -17,7 +17,7 @@ An unknown setting is an error that names the file and the line.
 | `materials` | Materials that objects can share by name |
 | `objects` | List of objects |
 
-A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. The included objects use the new materials, and the file adds its own objects to them.
+A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. The included objects use the new materials, and the file adds its own objects to them. A material written inside an object is named after the type and the place of the object, so `sphere-3` replaces the material of the third object when it is a sphere.
 
 ## Image
 
@@ -42,6 +42,7 @@ A file can override the `image`, `camera`, `environment` and `materials` of the 
 | `aperture` | 0 | Diameter of the lens. Larger values blur what is out of focus |
 | `blades` | Round lens | Number of sides of the lens. Blurred lamps take its shape |
 | `focusDistance` | Distance to the target | Distance that stays sharp |
+| `cut` | 0 | Distance from the camera where the view starts, to look through a wall |
 
 ## Environment
 

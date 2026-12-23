@@ -3,6 +3,7 @@
 
 #include "raytracer/Error.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 
 #include <filesystem>
 #include <vector>
@@ -13,6 +14,7 @@ namespace raytracer
 struct LoadedScene
 {
     Scene scene;
+    SceneSource source;
     std::vector<std::filesystem::path> files;
 };
 

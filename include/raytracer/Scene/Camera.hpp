@@ -17,7 +17,15 @@ struct Camera
     // * straight sides of the opening, or 0 for a round one.
     int blades = 0;
 
+    // * the view starts at this distance, to look through a wall.
+    float cut = 0;
+
     float focusDistance = 0;
+
+    [[nodiscard]] auto start() const -> Vec3
+    {
+        return position + (normalize(target - position) * cut);
+    }
 };
 
 } // namespace raytracer

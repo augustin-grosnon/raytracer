@@ -96,6 +96,7 @@ add_library(
     src/Scene/Noise.cpp
     src/Scene/PreparedScene.cpp
     src/Scene/SceneLoader.cpp
+    src/Scene/SceneWriter.cpp
     src/Scene/Shape.cpp
     src/Scene/ShapeIntersection.cpp
     src/Scene/Sky.cpp

@@ -57,9 +57,8 @@ auto writeFile(
     std::ranges::replace(suite, '/', '.');
 
     const auto folder = std::filesystem::path(testing::TempDir()) / "raytracer" / suite;
-    std::filesystem::create_directories(folder);
-
     auto path = folder / name;
+    std::filesystem::create_directories(path.parent_path());
     std::ofstream(path, std::ios::binary) << text;
     return path;
 }

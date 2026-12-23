@@ -143,6 +143,7 @@ auto ObjectReader::read(
 {
     const auto& typeSetting = required(object, "type");
     const auto type = toText(typeSetting);
+    name_ = std::format("{}-{}", type, ++count_);
     const auto vector = [&](const char* key) -> Vec3 { return toVector(required(object, key)); };
     const auto positive = [&](const char* key) -> float {
         return toPositive(required(object, key));
@@ -241,7 +242,7 @@ auto ObjectReader::addFacets(
     const Setting& object, const Mesh& mesh, std::optional<Vec3> center
 ) -> void
 {
-    const auto appearance = materials_.readAppearance(object);
+    const auto appearance = materials_.readAppearance(object, name_);
 
     if (!center)
     {
@@ -290,7 +291,7 @@ auto ObjectReader::addShape(
     const Setting& object, ShapeKind kind, const Vec3& scale, float tubeRadius
 ) -> void
 {
-    const auto appearance = materials_.readAppearance(object);
+    const auto appearance = materials_.readAppearance(object, name_);
     const auto center = toVector(required(object, "center"));
     const auto toWorld =
         readTransforms(object, center) * Transform::translate(center) * Transform::scale(scale);

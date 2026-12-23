@@ -6,6 +6,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
 #include <cstdint>
@@ -27,11 +28,12 @@ class MaterialReader
 {
 public:
 
-    MaterialReader(Scene& scene, const FileResolver& files);
+    MaterialReader(Scene& scene, SceneSource& source, const FileResolver& files);
 
     auto addNamed(const Setting& materials) -> void;
 
-    [[nodiscard]] auto readAppearance(const Setting& object) -> Appearance;
+    [[nodiscard]] auto readAppearance(const Setting& object, const std::string& objectName)
+        -> Appearance;
 
 private:
 
@@ -41,13 +43,15 @@ private:
 
     [[nodiscard]] auto readColor(const Setting& group) -> std::uint32_t;
 
-    [[nodiscard]] auto readMaterial(const Setting& group) -> std::uint32_t;
+    [[nodiscard]] auto readMaterial(const Setting& group, const std::string& name) -> std::uint32_t;
 
     [[nodiscard]] auto addTexture(const Texture& texture) -> std::uint32_t;
 
-    [[nodiscard]] auto addMaterial(const Material& material) -> std::uint32_t;
+    [[nodiscard]] auto addMaterial(const Material& material, const std::string& name)
+        -> std::uint32_t;
 
     Scene& scene_;
+    SceneSource& source_;
     const FileResolver& files_;
     std::map<std::string, std::uint32_t, std::less<>> materials_;
     std::map<std::filesystem::path, std::uint32_t> imagesByPath_;

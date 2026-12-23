@@ -7,15 +7,20 @@
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/SceneWriter.hpp"
 #include "raytracer/Scene/Shape.hpp"
+#include "raytracer/Scene/Sky.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <gtest/gtest.h>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using raytracer::MaterialKind;
 using raytracer::ShapeKind;
@@ -240,4 +245,54 @@ TEST(
     }
 
     EXPECT_GT(count, 40);
+}
+
+TEST(
+    SceneWriterTest, WritesWhatTheLoaderReads
+)
+{
+    const auto base = writeFile(
+        "base.cfg",
+        R"(materials = { red = { type = "diffuse"; color = [1.0, 0.0, 0.0]; }; };
+           objects = (
+               { type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0; material = "red"; },
+               { type = "sphere"; center = [3.0, 0.0, 0.0]; radius = 1.0;
+                 material = { type = "diffuse"; }; }
+           );)"
+    );
+    auto edited = raytracer::loadScene(base).value();
+    auto& [scene, source, files] = edited;
+    ASSERT_EQ(source.materialNames, (std::vector<std::string>{"red", "sphere-2"}));
+
+    scene.settings.samples = 9;
+    scene.settings.display.exposure = 1;
+    scene.camera.position = {1, 0.5F, 7};
+    scene.camera.blades = 6;
+    source.sky = raytracer::Sky{.sunHeight = 12};
+    scene.materials[1].kind = MaterialKind::Glass;
+    scene.materials[1].dispersion = 0.1F;
+    scene.materials[1].filmThickness = 300;
+    scene.textures.push_back({.kind = TextureKind::Checker, .frequency = 2, .even = 0, .odd = 1});
+    scene.materials[1].texture = static_cast<std::uint32_t>(scene.textures.size() - 1);
+
+    const auto folder = base.parent_path() / "saved";
+    const auto text = raytracer::sceneText(base, folder, scene, source, std::array{1U});
+    const auto file = writeFile("saved/edited.cfg", text);
+    const auto result = raytracer::loadScene(file);
+    ASSERT_TRUE(result) << result.error().message;
+    const auto& read = result->scene;
+
+    EXPECT_EQ(read.settings.samples, 9);
+    EXPECT_FLOAT_EQ(read.settings.display.exposure, 1);
+    expectNear(read.camera.position, scene.camera.position, 1e-5F);
+    EXPECT_EQ(read.camera.blades, 6);
+    EXPECT_FLOAT_EQ(result->source.sky.value_or(raytracer::Sky{}).sunHeight, 12);
+
+    const auto& glass = read.materials[read.shapes[1].material];
+    EXPECT_EQ(read.materials[read.shapes[0].material].kind, MaterialKind::Diffuse);
+    EXPECT_EQ(glass.kind, MaterialKind::Glass);
+    EXPECT_FLOAT_EQ(glass.dispersion, 0.1F);
+    EXPECT_FLOAT_EQ(glass.filmThickness, 300);
+    EXPECT_EQ(read.textures[glass.texture].kind, TextureKind::Checker);
+    EXPECT_FLOAT_EQ(read.textures[glass.texture].frequency, 2);
 }
