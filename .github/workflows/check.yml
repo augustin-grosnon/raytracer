@@ -1,0 +1,27 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        script: ["format.sh --check", lint.sh, test.sh]
+    steps:
+      - name: Install the tools
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          clang clang-tools-extra cmake cppcheck gcc-c++ git glfw-devel gtest-devel
+          libasan libconfig-devel libglvnd-devel libubsan ninja-build
+          ocl-icd-devel opencl-headers
+      - uses: actions/checkout@v5
+      - run: scripts/${{ matrix.script }}
