@@ -15,7 +15,6 @@ namespace
 
 using raytracer::Handle;
 using raytracer::Handles;
-using raytracer::Placement;
 using raytracer::Vec2;
 using raytracer::Vec3;
 
@@ -26,14 +25,14 @@ constexpr auto tolerance = 9.0F;
 
 auto handles() -> Handles
 {
-    return Handles::around(center, camera, size, 80).value();
+    return Handles::around(center, camera, size, 80).value_or(Handles{});
 }
 
 auto pixelOf(
     const Vec3& point
 ) -> Vec2
 {
-    return raytracer::CameraRays::from(camera, size).project(point).value();
+    return raytracer::CameraRays::from(camera, size).project(point).value_or(Vec2{});
 }
 
 } // namespace
@@ -43,9 +42,9 @@ TEST(
 )
 {
     const auto shown = handles();
-    EXPECT_EQ(shown.at(shown.tip(Handle::MoveX).value(), tolerance), Handle::MoveX);
-    EXPECT_EQ(shown.at(shown.tip(Handle::MoveY).value(), tolerance), Handle::MoveY);
-    EXPECT_EQ(shown.at(shown.tip(Handle::MoveZ).value(), tolerance), Handle::MoveZ);
+    EXPECT_EQ(shown.at(shown.tip(Handle::MoveX).value_or(Vec2{}), tolerance), Handle::MoveX);
+    EXPECT_EQ(shown.at(shown.tip(Handle::MoveY).value_or(Vec2{}), tolerance), Handle::MoveY);
+    EXPECT_EQ(shown.at(shown.tip(Handle::MoveZ).value_or(Vec2{}), tolerance), Handle::MoveZ);
     EXPECT_EQ(shown.at(shown.corner(), tolerance), Handle::Size);
     EXPECT_EQ(shown.at(shown.center(), tolerance), std::nullopt);
     EXPECT_EQ(shown.at({.x = 0, .y = 0}, tolerance), std::nullopt);
@@ -98,4 +97,33 @@ TEST(
         Handle::Size, {.size = 1.5F}, {.x = x + 30, .y = y - 30}, {.x = x + 60, .y = y - 60}
     );
     EXPECT_NEAR(resized.size, 3, 1e-3F);
+}
+
+TEST(
+    HandlesTest, KeepsTheGrabbedPointUnderTheMouse
+)
+{
+    const auto from = pixelOf(center);
+    const Vec2 to{.x = from.x + 30, .y = from.y - 20};
+    const auto shift = raytracer::slideOnGround(camera, size, center, from, to).value_or(Vec3{});
+    const auto seen = pixelOf(center + shift);
+
+    EXPECT_NEAR(seen.x, to.x, 1e-2F);
+    EXPECT_NEAR(seen.y, to.y, 1e-2F);
+}
+
+TEST(
+    HandlesTest, SlidesTheSameWayFromEveryHeight
+)
+{
+    for (const auto height : {-6.0F, -0.5F, 0.0F, 0.5F, 2.0F, 9.0F})
+    {
+        const raytracer::Camera view{.position = {0, height, 8}, .target = {0, 0, 0}};
+        const Vec2 from{.x = 200, .y = 150};
+        const auto up = raytracer::slideOnGround(view, size, {}, from, {.x = 200, .y = 140});
+        const auto left = raytracer::slideOnGround(view, size, {}, from, {.x = 190, .y = 150});
+
+        EXPECT_LT(up.value_or(Vec3{}).z, 0) << height;
+        EXPECT_LT(left.value_or(Vec3{}).x, 0) << height;
+    }
 }

@@ -6,10 +6,13 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
+#include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
 #include "raytracer/Viewer/Handles.hpp"
+#include "raytracer/Viewer/KeyMap.hpp"
+#include "raytracer/Viewer/Keyboard.hpp"
 #include "raytracer/Viewer/LiveRenderer.hpp"
 #include "raytracer/Viewer/Pages.hpp"
 #include "raytracer/Viewer/PathView.hpp"
@@ -42,6 +45,7 @@ constexpr auto clickTolerance = 4.0F;
 constexpr auto degreesPerPixel = 0.25F;
 constexpr auto handleLength = 96.0F;
 constexpr auto handleTolerance = 9.0F;
+constexpr auto fasterFactor = 4.0F;
 
 enum class Page : std::uint8_t
 {
@@ -50,7 +54,8 @@ enum class Page : std::uint8_t
     Light,
     Objects,
     Render,
-    Paths
+    Paths,
+    Controls
 };
 
 struct PageButton
@@ -66,6 +71,7 @@ constexpr std::array pages{
     PageButton{.icon = Icon::Material, .name = "Objects, 4"},
     PageButton{.icon = Icon::Render, .name = "Render, 5"},
     PageButton{.icon = Icon::Paths, .name = "Paths of light, 6"},
+    PageButton{.icon = Icon::Keys, .name = "Controls, 7"},
 };
 
 constexpr auto panelFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -165,6 +171,7 @@ public:
         const ViewRequest& request
     )
         : window_("Raytracer")
+        , keys_(savedKeys())
         , live_(request.device, Window::wake)
         , workspace_(request, live_)
     {
@@ -226,15 +233,13 @@ private:
         struct Hold
         {
             Handles handles;
-            Handle handle;
+            Handle handle = Handle::MoveX;
         };
 
         std::uint32_t object = 0;
         Placement start;
         Vec2 from;
         Vec3 point;
-
-        // * without one, the object itself follows the mouse.
         std::optional<Hold> hold;
     };
 
@@ -300,6 +305,19 @@ private:
         selection_.material = workspace_.materialOf(object);
     }
 
+    [[nodiscard]] auto movesObjects() const -> bool
+    {
+        return page_ == Page::Objects || page_ == Page::Light;
+    }
+
+    [[nodiscard]] auto canSelect(
+        const Explorer::Sight& sight
+    ) -> bool
+    {
+        const auto& material = workspace_.scene().materials[sight.surface.material];
+        return !isPageShown_ || page_ != Page::Light || material.kind == MaterialKind::Light;
+    }
+
     auto forgetOldSelection() -> void
     {
         const auto isObjectGone = selection_.object && !workspace_.hasObject(*selection_.object);
@@ -341,6 +359,12 @@ private:
     {
         isFlying_ = false;
 
+        if (controls_.isWaiting())
+        {
+            takeKey();
+            return;
+        }
+
         if (ImGui::GetIO().WantTextInput)
         {
             return;
@@ -356,29 +380,29 @@ private:
             }
         }
 
-        const auto arrows = static_cast<int>(ImGui::IsKeyPressed(ImGuiKey_RightArrow)) -
-                            static_cast<int>(ImGui::IsKeyPressed(ImGuiKey_LeftArrow));
+        const auto step = static_cast<int>(isPressed(Action::Next, true)) -
+                          static_cast<int>(isPressed(Action::Previous, true));
 
-        if (arrows != 0 && paths_.isActive())
+        if (step != 0 && paths_.isActive())
         {
-            paths_.step(arrows);
+            paths_.step(step);
         }
-        else if (arrows != 0)
+        else if (step != 0)
         {
-            workspace_.openNext(arrows);
+            workspace_.openNext(step);
         }
 
-        if (ImGui::IsKeyPressed(ImGuiKey_Tab, false))
+        if (isPressed(Action::HidePanel))
         {
             isPanelHidden_ = !isPanelHidden_;
         }
 
-        if (ImGui::IsKeyPressed(ImGuiKey_R, false))
+        if (isPressed(Action::ResetCamera))
         {
             workspace_.resetCamera();
         }
 
-        if (ImGui::IsKeyPressed(ImGuiKey_P, false))
+        if (isPressed(Action::SaveImage))
         {
             workspace_.saveImage();
         }
@@ -396,30 +420,53 @@ private:
         fly();
     }
 
+    auto takeKey() -> void
+    {
+        if (page_ != Page::Controls || !isPageShown_ || isPanelHidden_ ||
+            ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        {
+            controls_.stopWaiting();
+            return;
+        }
+
+        for (const auto& press : window_.keyPresses())
+        {
+            const auto isCtrl =
+                ImGui::IsKeyPressed(ImGuiKey_LeftCtrl) || ImGui::IsKeyPressed(ImGuiKey_RightCtrl);
+
+            if (!press.isRepeat && !isCtrl)
+            {
+                controls_.take(keys_, press.key);
+                window_.release(press.key);
+                return;
+            }
+        }
+    }
+
+    [[nodiscard]] auto isPressed(
+        Action action, bool canRepeat = false
+    ) const -> bool
+    {
+        return std::ranges::any_of(window_.keyPresses(), [&](const KeyPress& press) -> bool {
+            return press.key == keys_.keyOf(action) && press.hasCtrl == needsCtrl(action) &&
+                   (canRepeat || !press.isRepeat);
+        });
+    }
+
     auto useEditKeys() -> void
     {
-        const auto isPressed = [](ImGuiKeyChord keys) -> bool {
-            return ImGui::IsKeyChordPressed(keys);
-        };
-
-        if (isPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
+        if (isPressed(Action::Undo, true))
         {
-            workspace_.undo();
-        }
-        else if (
-            isPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z) ||
-            isPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
-        {
-            workspace_.redo();
+            ImGui::GetIO().KeyShift ? workspace_.redo() : workspace_.undo();
         }
         else if (
             page_ == Page::Objects && selection_.object && workspace_.hasObject(*selection_.object))
         {
-            if (isPressed(ImGuiKey_Delete))
+            if (isPressed(Action::Delete))
             {
                 workspace_.removeObject(*selection_.object);
             }
-            else if (isPressed(ImGuiMod_Ctrl | ImGuiKey_D))
+            else if (isPressed(Action::Duplicate))
             {
                 if (const auto copy = workspace_.duplicateObject(*selection_.object))
                 {
@@ -452,15 +499,17 @@ private:
 
     auto fly() -> void
     {
-        const auto axis = [](ImGuiKey forward, ImGuiKey backward) -> float {
-            return static_cast<float>(ImGui::IsKeyDown(forward)) -
-                   static_cast<float>(ImGui::IsKeyDown(backward));
+        const auto isDown = [this](Action action) -> bool {
+            return window_.isDown(keys_.keyOf(action));
+        };
+        const auto axis = [&](Action forward, Action backward) -> float {
+            return static_cast<float>(isDown(forward)) - static_cast<float>(isDown(backward));
         };
         const auto wanted = ImGui::GetIO().KeyCtrl ? Vec3{}
                                                    : Vec3{
-                                                         axis(ImGuiKey_D, ImGuiKey_A),
-                                                         axis(ImGuiKey_Space, ImGuiKey_C),
-                                                         axis(ImGuiKey_W, ImGuiKey_S),
+                                                         axis(Action::Right, Action::Left),
+                                                         axis(Action::Up, Action::Down),
+                                                         axis(Action::Forward, Action::Backward),
                                                      };
 
         const auto elapsed = std::min(ImGui::GetIO().DeltaTime, 0.1F);
@@ -474,7 +523,8 @@ private:
         }
 
         isFlying_ = true;
-        activeCamera().move(velocity_ * (workspace_.speed() * elapsed));
+        const auto speed = workspace_.speed() * (isDown(Action::Faster) ? fasterFactor : 1);
+        activeCamera().move(velocity_ * (speed * elapsed));
         applyCamera();
     }
 
@@ -537,7 +587,7 @@ private:
 
         ImGui::BeginDisabled(!workspace_.canUndo());
 
-        if (iconButton("undo", Icon::Undo, "Undo, Ctrl Z"))
+        if (iconButton("undo", Icon::Undo, ("Undo, " + keysOf(keys_, Action::Undo)).c_str()))
         {
             workspace_.undo();
         }
@@ -545,7 +595,7 @@ private:
         ImGui::EndDisabled();
         ImGui::BeginDisabled(!workspace_.canRedo());
 
-        if (iconButton("redo", Icon::Redo, "Redo, Ctrl Shift Z"))
+        if (iconButton("redo", Icon::Redo, ("Redo, Shift " + keysOf(keys_, Action::Undo)).c_str()))
         {
             workspace_.redo();
         }
@@ -593,7 +643,7 @@ private:
             drawCameraPage(workspace_, selection_);
             break;
         case Page::Light:
-            drawLightPage(workspace_);
+            drawLightPage(workspace_, selection_);
             break;
         case Page::Objects:
             drawObjectsPage(workspace_, selection_);
@@ -606,6 +656,9 @@ private:
             {
                 paths_.drawPage(workspace_);
             }
+            break;
+        case Page::Controls:
+            controls_.draw(keys_);
             break;
         }
     }
@@ -779,7 +832,7 @@ private:
             grabbed_.reset();
         }
 
-        if (isHovered && (page_ == Page::Objects || selection_.isPickingFocus))
+        if (isHovered && (movesObjects() || selection_.isPickingFocus))
         {
             point(canvas, io.MousePos);
         }
@@ -834,8 +887,8 @@ private:
         const Canvas& canvas
     ) -> std::optional<Handles>
     {
-        const auto isShown = page_ == Page::Objects && !selection_.isPickingFocus &&
-                             selection_.object && workspace_.hasObject(*selection_.object);
+        const auto isShown = movesObjects() && !selection_.isPickingFocus && selection_.object &&
+                             workspace_.hasObject(*selection_.object);
 
         if (!isShown)
         {
@@ -866,7 +919,7 @@ private:
             }
         }
 
-        if (const auto sight = sightAt(canvas, mouse))
+        if (const auto sight = sightAt(canvas, mouse); sight && canSelect(*sight))
         {
             const auto isSelected = sight->object && sight->object == selection_.object;
             ImGui::SetMouseCursor(isSelected ? ImGuiMouseCursor_ResizeAll : ImGuiMouseCursor_Hand);
@@ -882,7 +935,7 @@ private:
 
         const auto handles = shownHandles(canvas);
 
-        if (page_ != Page::Objects || !selection_.object || selection_.isPickingFocus)
+        if (!movesObjects() || !selection_.object || selection_.isPickingFocus)
         {
             return;
         }
@@ -930,22 +983,33 @@ private:
         }
 
         const auto& camera = frame_.camera;
-        const auto ray =
-            CameraRays::from(camera, canvas.extent()).through(canvas.pixelAt(mouse), {});
+        const auto place = canvas.pixelAt(mouse);
+
+        if (!ImGui::GetIO().KeyShift)
+        {
+            if (const auto shift =
+                    slideOnGround(camera, canvas.extent(), grab.point, grab.from, place))
+            {
+                placement.move = grab.start.move + *shift;
+                workspace_.applyPlacement(grab.object);
+            }
+
+            return;
+        }
+
+        const auto ray = CameraRays::from(camera, canvas.extent()).through(place, {});
         const Vec3 up{0, 1, 0};
         const auto forward = normalize(camera.target - camera.position);
-        const auto isLifting = ImGui::GetIO().KeyShift;
-        const auto normal = isLifting ? forward - (up * dot(forward, up)) : up;
+        const auto normal = forward - (up * dot(forward, up));
         const auto distance = dot(grab.point - ray.origin, normal) / dot(ray.direction, normal);
 
-        // * near the horizon a pixel is worth a very long way.
         if (!(distance > 0) || distance > workspace_.reach() * 4)
         {
             return;
         }
 
         const auto shift = ray.at(distance) - grab.point;
-        placement.move = grab.start.move + (isLifting ? up * dot(shift, up) : shift);
+        placement.move = grab.start.move + (up * dot(shift, up));
         workspace_.applyPlacement(grab.object);
     }
 
@@ -975,14 +1039,14 @@ private:
             return;
         }
 
-        if (!sight)
+        if (!sight || !canSelect(*sight))
         {
             selection_.material.reset();
             selection_.object.reset();
             return;
         }
 
-        if (page_ != Page::Objects || !isPageShown_)
+        if (!isPageShown_ || !movesObjects())
         {
             show(Page::Objects);
         }
@@ -999,7 +1063,7 @@ private:
         const auto object = pointed ? pointed : selection_.object;
         const auto* const explorer = workspace_.explorer();
 
-        if (page_ != Page::Objects || explorer == nullptr || frame_.isMoving)
+        if (!movesObjects() || explorer == nullptr || frame_.isMoving)
         {
             return;
         }
@@ -1116,9 +1180,11 @@ private:
     }
 
     Window window_;
+    KeyMap keys_;
     LiveRenderer live_;
     Workspace workspace_;
     ScenesPage pages_;
+    ControlsPage controls_;
     PathView paths_;
     Outline outline_;
     Texture2D texture_;

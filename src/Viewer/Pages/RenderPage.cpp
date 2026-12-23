@@ -43,7 +43,6 @@ auto drawBounces(
     auto& depth = workspace.scene().settings.depth;
     slider("Most bounces", depth, {.low = 1, .high = 100, .format = "%d", .isLogarithmic = true});
 
-    // * the GPU program depends on it, so it waits for the final value.
     if (ImGui::IsItemDeactivatedAfterEdit())
     {
         workspace.applyScene();

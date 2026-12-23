@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace raytracer
 {
@@ -78,6 +79,31 @@ Window::Window(
         }
     });
 
+    glfwSetKeyCallback(
+        handle_,
+        [](GLFWwindow* window, int /*key*/, int scancode, int action, int modifiers) -> void {
+            auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+
+            if (action == GLFW_RELEASE)
+            {
+                self.heldKeys_.erase(scancode);
+                return;
+            }
+
+            if (action == GLFW_PRESS)
+            {
+                self.heldKeys_.insert(scancode);
+            }
+
+            self.presses_.push_back({
+                .key = scancode,
+                .isRepeat = action == GLFW_REPEAT,
+                .hasCtrl = (modifiers & GLFW_MOD_CONTROL) != 0,
+                .hasShift = (modifiers & GLFW_MOD_SHIFT) != 0,
+            });
+        }
+    );
+
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     auto& io = ImGui::GetIO();
@@ -99,6 +125,8 @@ Window::~Window()
 
 auto Window::beginFrame() -> void
 {
+    presses_.clear();
+
     if (awakeFrames_ > 0)
     {
         --awakeFrames_;
@@ -167,6 +195,25 @@ auto Window::hide() -> void
 auto Window::isOpen() const -> bool
 {
     return glfwWindowShouldClose(handle_) == GLFW_FALSE;
+}
+
+auto Window::keyPresses() const -> const std::vector<KeyPress>&
+{
+    return presses_;
+}
+
+auto Window::isDown(
+    int key
+) const -> bool
+{
+    return heldKeys_.contains(key);
+}
+
+auto Window::release(
+    int key
+) -> void
+{
+    heldKeys_.erase(key);
 }
 
 auto Window::takeDroppedFile() -> std::optional<std::filesystem::path>

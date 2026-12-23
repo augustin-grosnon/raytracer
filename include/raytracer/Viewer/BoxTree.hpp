@@ -14,19 +14,15 @@
 namespace raytracer
 {
 
-// * what happens when a ray opens the boxes it entered one level above.
 struct BoxLevel
 {
     std::vector<Bounds> crossed;
     std::vector<Bounds> skipped;
     std::size_t tested = 0;
     std::size_t entered = 0;
-
-    // * triangles and shapes in the boxes that the ray crossed so far.
     std::size_t left = 0;
 };
 
-// * the same boxes as the CPU renderer, kept in a form that can be shown.
 class BoxTree
 {
 public:

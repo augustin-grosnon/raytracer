@@ -229,6 +229,17 @@ auto drawIcon(
         canvas.AddCircleFilled(at(4, -3), 2.2F * unit, color);
         break;
 
+    case Icon::Keys:
+        canvas.AddRect(at(-9, -6), at(9, 6), color, 1.5F * unit, 0, line);
+
+        for (const auto x : {-5.5F, -1.8F, 1.8F, 5.5F})
+        {
+            canvas.AddRectFilled(at(x - 0.9F, -3), at(x + 0.9F, -1.2F), color);
+        }
+
+        canvas.AddRectFilled(at(-5, 1.6F), at(5, 3.4F), color);
+        break;
+
     case Icon::Back:
         canvas.AddTriangleFilled(at(5, -7), at(5, 7), at(-5, 0), color);
         canvas.AddRectFilled(at(-7, -7), at(-5, 7), color);
@@ -307,6 +318,49 @@ auto drawIcon(
     case Icon::Torus:
         canvas.AddEllipse(at(0, 0), {9 * unit, 6 * unit}, color, 0, 0, line);
         canvas.AddEllipse(at(0, -0.5F), {4 * unit, 1.8F * unit}, color, 0, 0, line);
+        break;
+
+    case Icon::Menger:
+        canvas.AddRect(at(-8, -8), at(8, 8), color, 0, 0, line);
+        canvas.AddRectFilled(at(-2.5F, -2.5F), at(2.5F, 2.5F), color);
+
+        for (const auto x : {-5.3F, 0.0F, 5.3F})
+        {
+            for (const auto y : {-5.3F, 0.0F, 5.3F})
+            {
+                canvas.AddRectFilled(at(x - 0.9F, y - 0.9F), at(x + 0.9F, y + 0.9F), color);
+            }
+        }
+
+        break;
+
+    case Icon::Sierpinski:
+        canvas.AddTriangleFilled(at(0, -8), at(4.5F, 0), at(-4.5F, 0), color);
+        canvas.AddTriangleFilled(at(-4.5F, 0), at(0, 8), at(-9, 8), color);
+        canvas.AddTriangleFilled(at(4.5F, 0), at(9, 8), at(0, 8), color);
+        break;
+
+    case Icon::Tanglecube:
+        canvas.PathLineTo(at(-6, -8));
+        canvas.PathBezierQuadraticCurveTo(at(0, -3), at(6, -8));
+        canvas.PathBezierQuadraticCurveTo(at(10, -10), at(8, -6));
+        canvas.PathBezierQuadraticCurveTo(at(3, 0), at(8, 6));
+        canvas.PathBezierQuadraticCurveTo(at(10, 10), at(6, 8));
+        canvas.PathBezierQuadraticCurveTo(at(0, 3), at(-6, 8));
+        canvas.PathBezierQuadraticCurveTo(at(-10, 10), at(-8, 6));
+        canvas.PathBezierQuadraticCurveTo(at(-3, 0), at(-8, -6));
+        canvas.PathBezierQuadraticCurveTo(at(-10, -10), at(-6, -8));
+        canvas.PathStroke(color, ImDrawFlags_Closed, line);
+        canvas.AddCircle(at(0, 0), 2 * unit, color, 0, line);
+        break;
+
+    case Icon::Moebius:
+        canvas.AddBezierCubic(at(-9, -3), at(-6, -9), at(6, -9), at(9, -3), color, line);
+        canvas.AddBezierCubic(at(-9, 3), at(-5, -3), at(5, -3), at(9, 3), color, line);
+        canvas.AddLine(at(-9, -3), at(-9, 3), color, line);
+        canvas.AddLine(at(9, -3), at(9, 3), color, line);
+        canvas.AddBezierCubic(at(-9, 3), at(-5, 9), at(3, 8), at(9, -3), color, line);
+        canvas.AddBezierCubic(at(-9, -3), at(-4, 3), at(4, 9), at(9, 3), color, line);
         break;
 
     case Icon::Lamp:

@@ -101,7 +101,8 @@ auto Workspace::openFile(
     const std::filesystem::path& file
 ) -> void
 {
-    open(request_.scenes.add(file));
+    const auto known = request_.scenes.find(file);
+    open(known ? *known : request_.scenes.add(file));
 }
 
 auto Workspace::openNext(
@@ -142,7 +143,7 @@ auto Workspace::load(
     if (!keepsCamera || !hasMoved_)
     {
         camera_ = FlyCamera(firstCamera_);
-        speed_ = reach_ / 3;
+        speed_ = reach_;
         hasMoved_ = false;
     }
 

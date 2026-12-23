@@ -49,10 +49,10 @@ constexpr std::string_view usage = R"(Usage: raytracer <scene.cfg> [options]
       --denoise         Smooth the remaining noise
 
 Window controls
-  1 to 6                Open or close a page of the panel
+  1 to 7                Open or close a page of the panel
   Tab                   Hide the panel
   Left, Right           Previous, next scene, or step of a path
-  W A S D               Move
+  W A S D               Move, with Shift 4 times faster
   Space, C              Up, down
   Mouse drag            Look around
   Right drag            Turn around the target
@@ -62,6 +62,9 @@ Window controls
   Ctrl Z, Ctrl Shift Z  Undo, redo
   Ctrl D, Delete        Duplicate, delete the selected object
   Escape                Close
+
+The Controls page of the window shows and changes the keys. W A S D is a place
+on the keyboard, so other layouts have other letters there.
 )";
 
 auto applyOverrides(

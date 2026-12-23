@@ -19,6 +19,7 @@ enum class Icon : std::uint8_t
     Material,
     Render,
     Paths,
+    Keys,
     Back,
     Next,
     Play,
@@ -32,6 +33,10 @@ enum class Icon : std::uint8_t
     Cylinder,
     Cone,
     Torus,
+    Menger,
+    Sierpinski,
+    Tanglecube,
+    Moebius,
     Lamp
 };
 

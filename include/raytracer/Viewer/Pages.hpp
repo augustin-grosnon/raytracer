@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_VIEWER_PAGES_HPP
 #define RAYTRACER_VIEWER_PAGES_HPP
 
+#include "raytracer/Viewer/KeyMap.hpp"
 #include "raytracer/Viewer/Thumbnails.hpp"
 #include "raytracer/Viewer/Workspace.hpp"
 
@@ -35,9 +36,27 @@ private:
     std::uint64_t shownFile_ = 0;
 };
 
+class ControlsPage
+{
+public:
+
+    auto draw(KeyMap& keys) -> void;
+
+    [[nodiscard]] auto isWaiting() const -> bool;
+
+    auto stopWaiting() -> void;
+
+    auto take(KeyMap& keys, int key) -> void;
+
+private:
+
+    std::optional<Action> waiting_;
+    bool hasFailed_ = false;
+};
+
 auto drawCameraPage(Workspace& workspace, Selection& selection) -> void;
 
-auto drawLightPage(Workspace& workspace) -> void;
+auto drawLightPage(Workspace& workspace, Selection& selection) -> void;
 
 auto drawObjectsPage(Workspace& workspace, Selection& selection) -> void;
 

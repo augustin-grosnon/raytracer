@@ -2,7 +2,6 @@
 
 #include "Support.hpp"
 #include "raytracer/Math/Ray.hpp"
-#include "raytracer/Math/Vec3.hpp"
 
 #include <algorithm>
 #include <cstddef>

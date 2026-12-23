@@ -34,8 +34,6 @@ struct LiveFrame
 {
     Image<Rgba8> pixels;
     Camera camera;
-
-    // * how many scenes were opened before this one.
     std::uint64_t file = 0;
     std::uint32_t samples = 0;
     float progress = 0;

@@ -6,12 +6,22 @@
 
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
+#include <vector>
 
 struct GLFWwindow;
 
 namespace raytracer
 {
+
+struct KeyPress
+{
+    int key = 0;
+    bool isRepeat = false;
+    bool hasCtrl = false;
+    bool hasShift = false;
+};
 
 class Window
 {
@@ -46,6 +56,12 @@ public:
 
     [[nodiscard]] auto isOpen() const -> bool;
 
+    [[nodiscard]] auto keyPresses() const -> const std::vector<KeyPress>&;
+
+    [[nodiscard]] auto isDown(int key) const -> bool;
+
+    auto release(int key) -> void;
+
     [[nodiscard]] auto takeDroppedFile() -> std::optional<std::filesystem::path>;
 
 private:
@@ -53,6 +69,8 @@ private:
     GLFWwindow* handle_ = nullptr;
     std::string title_;
     std::optional<std::filesystem::path> dropped_;
+    std::vector<KeyPress> presses_;
+    std::set<int> heldKeys_;
     int awakeFrames_ = 3;
 };
 

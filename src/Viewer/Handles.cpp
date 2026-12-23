@@ -140,7 +140,6 @@ auto Handles::at(
     {
         if (const auto& end = tip(handle))
         {
-            // * the middle belongs to the object, which moves on the ground.
             const auto isFar = distanceBetween(mouse, center_) > tolerance * 1.5F;
             consider(
                 handle,
@@ -164,7 +163,6 @@ auto Handles::alongAxis(
     const auto cosine = dot(axis, ray.direction);
     const auto spread = 1 - (cosine * cosine);
 
-    // * an axis that points at the camera has no length on the screen.
     if (spread < 1e-3F)
     {
         return std::nullopt;
@@ -232,6 +230,41 @@ auto Handles::drag(
     }
 
     return result;
+}
+
+auto slideOnGround(
+    const Camera& camera, Extent size, const Vec3& point, const Vec2& from, const Vec2& to
+) -> std::optional<Vec3>
+{
+    constexpr auto flattestView = -0.25F;
+    constexpr auto longestWay = 8.0F;
+    const auto rays = CameraRays::from(camera, size);
+    const auto offset = point - rays.origin;
+
+    if (offset.y < flattestView * length(offset))
+    {
+        const auto ray = rays.through(to, middleOfLens);
+        const auto distance = offset.y / ray.direction.y;
+
+        if (!(distance > 0) || distance * length(ray.direction) > longestWay * length(offset))
+        {
+            return std::nullopt;
+        }
+
+        const auto shift = ray.at(distance) - point;
+        return Vec3{shift.x, 0, shift.z};
+    }
+
+    // ! seen from below or from the side, the ground under the mouse runs the wrong way.
+    const auto flat = [](const Vec3& value) -> Vec3 { return {value.x, 0, value.z}; };
+    const auto forward = normalize(camera.target - camera.position);
+    const auto ahead = flat(forward);
+    const auto away = normalize(dot(ahead, ahead) > 0.04F ? ahead : flat(-rays.stepY));
+    const auto depth = dot(offset, forward) / dot(rays.corner, forward);
+    const auto perPixel = length(rays.stepX) * depth;
+
+    return (normalize(flat(rays.stepX)) * ((to.x - from.x) * perPixel)) +
+           (away * ((from.y - to.y) * perPixel * 2));
 }
 
 } // namespace raytracer

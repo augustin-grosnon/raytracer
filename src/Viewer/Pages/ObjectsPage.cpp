@@ -314,6 +314,31 @@ constexpr std::array newObjects{
             R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
     },
     NewObject{
+        .icon = Icon::Menger,
+        .name = "Menger sponge",
+        .definition = R"({ type = "menger"; center = [0.0, 1.0, 0.0]; size = 2.0; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Sierpinski,
+        .name = "Sierpinski pyramid",
+        .definition = R"({ type = "sierpinski"; center = [0.0, 0.0, 0.0]; size = 2.0; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Tanglecube,
+        .name = "Tanglecube",
+        .definition = R"({ type = "tanglecube"; center = [0.0, 1.0, 0.0]; size = 2.0; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Moebius,
+        .name = "Moebius strip",
+        .definition = R"({ type = "moebius"; center = [0.0, 1.0, 0.0]; radius = 0.8; width = 0.5; )"
+                      R"(transforms = ({ rotate = 60.0; axis = "x"; }); )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
         .icon = Icon::Lamp,
         .name = "Lamp",
         .definition = R"({ type = "sphere"; center = [0.0, 1.0, 0.0]; radius = 1.0; )"
@@ -338,25 +363,30 @@ auto drawNewObjects(
 {
     groupTitle("Add");
 
-    for (const auto& [icon, name, definition] : newObjects)
+    constexpr auto perRow = 5U;
+
+    for (auto index = 0U; index < newObjects.size(); ++index)
     {
+        const auto& [icon, name, definition] = newObjects.at(index);
+
+        if (index % perRow != 0)
+        {
+            ImGui::SameLine();
+        }
+
         if (iconButton(name, icon, name))
         {
             select(workspace, selection, workspace.addObject(definition));
         }
-
-        ImGui::SameLine();
     }
 
-    ImGui::NewLine();
     mutedText("Drop an OBJ or glTF file on the window to add a mesh.");
 }
 
 auto drawOperations(
-    Workspace& workspace, Selection& selection
+    Workspace& workspace, Selection& selection, std::uint32_t object
 ) -> void
 {
-    const auto object = *selection.object;
     const auto width = (ImGui::GetContentRegionAvail().x - scaled(8)) / 2;
 
     if (button("Duplicate", width))
@@ -416,7 +446,7 @@ auto drawObjectsPage(
     if (selection.object && selection.material)
     {
         drawPlacement(workspace, *selection.object);
-        drawOperations(workspace, selection);
+        drawOperations(workspace, selection, *selection.object);
 
         if (!selection.object || !selection.material)
         {

@@ -24,7 +24,6 @@ public:
 
     Thumbnails();
 
-    // * the picture of a scene. Nothing at first, asking for it puts it in the queue.
     [[nodiscard]] auto find(const std::filesystem::path& scene) -> const Texture2D*;
 
     auto forget(const std::filesystem::path& scene) -> void;

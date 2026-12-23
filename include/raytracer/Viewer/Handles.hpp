@@ -24,14 +24,12 @@ enum class Handle : std::uint8_t
     Size
 };
 
-// * the arrows, the ring and the corner around an object. Places on the screen are in pixels.
 class Handles
 {
 public:
 
     static constexpr auto turnPoints = 48;
 
-    // * empty when the object is behind the camera.
     [[nodiscard]] static auto
     around(const Vec3& center, const Camera& camera, Extent size, float pixels)
         -> std::optional<Handles>;
@@ -46,7 +44,6 @@ public:
 
     [[nodiscard]] auto at(const Vec2& mouse, float tolerance) const -> std::optional<Handle>;
 
-    // * the placement after a drag from one place on the screen to another.
     [[nodiscard]] auto
     drag(Handle handle, const Placement& start, const Vec2& from, const Vec2& to) const
         -> Placement;
@@ -64,6 +61,10 @@ private:
     std::vector<Vec2> ring_;
     Vec2 corner_{};
 };
+
+[[nodiscard]] auto slideOnGround(
+    const Camera& camera, Extent size, const Vec3& point, const Vec2& from, const Vec2& to
+) -> std::optional<Vec3>;
 
 } // namespace raytracer
 

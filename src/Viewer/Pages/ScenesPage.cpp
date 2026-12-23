@@ -51,11 +51,9 @@ auto sceneCard(
     const auto height = width * Thumbnails::size.height / Thumbnails::size.width;
     const auto start = ImGui::GetCursorScreenPos();
     const auto textHeight = ImGui::GetTextLineHeight();
-    ImGui::PushID(name.c_str());
     const auto isPressed =
         ImGui::InvisibleButton("scene", {width, height + textHeight + scaled(8)});
     const auto isHovered = ImGui::IsItemHovered();
-    ImGui::PopID();
 
     if (!ImGui::IsItemVisible())
     {
@@ -191,10 +189,14 @@ auto ScenesPage::draw(
                             top > ImGui::GetWindowPos().y - (ImGui::GetWindowHeight() * 0.5F);
         const auto* const picture = isNear ? thumbnails_.find(file) : nullptr;
 
+        ImGui::PushID(static_cast<int>(index));
+
         if (sceneCard(name, picture, isOpen, width))
         {
             opened = index;
         }
+
+        ImGui::PopID();
 
         if (isOpen && shownFile_ != workspace.fileNumber())
         {

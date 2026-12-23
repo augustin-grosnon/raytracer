@@ -17,6 +17,7 @@ add_executable(
     ${PROJECT_SOURCE_DIR}/src/Viewer/Explorer.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/Handles.cpp
+    ${PROJECT_SOURCE_DIR}/src/Viewer/KeyMap.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/PathStory.cpp
     BoxTreeTest.cpp
     BsdfTest.cpp
@@ -31,6 +32,7 @@ add_executable(
     HandlesTest.cpp
     HistoryTest.cpp
     ImageTest.cpp
+    KeyMapTest.cpp
     LightTreeTest.cpp
     MathTest.cpp
     MeshTest.cpp

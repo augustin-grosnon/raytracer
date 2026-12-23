@@ -249,8 +249,11 @@ if (RAYTRACER_BUILD_VIEWER)
             src/Viewer/Explorer.cpp
             src/Viewer/FlyCamera.cpp
             src/Viewer/Handles.cpp
+            src/Viewer/Keyboard.cpp
+            src/Viewer/KeyMap.cpp
             src/Viewer/LiveRenderer.cpp
             src/Viewer/Pages/CameraPage.cpp
+            src/Viewer/Pages/ControlsPage.cpp
             src/Viewer/Pages/LightPage.cpp
             src/Viewer/Pages/ObjectsPage.cpp
             src/Viewer/Pages/PathsPage.cpp

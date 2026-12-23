@@ -8,7 +8,11 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <ios>
 #include <iterator>
+#include <optional>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -18,7 +22,6 @@ namespace raytracer
 namespace
 {
 
-// * folders named after a year come last.
 auto isNumbered(
     const std::filesystem::path& folder
 ) -> bool
@@ -71,6 +74,41 @@ auto SceneList::add(
     files.insert(place, file);
     current += !last.empty() && index <= current ? 1 : 0;
     return index;
+}
+
+auto SceneList::find(
+    const std::filesystem::path& file
+) const -> std::optional<std::size_t>
+{
+    const auto textOf = [](const std::filesystem::path& path) -> std::string {
+        std::ifstream input(path, std::ios::binary);
+        return {std::istreambuf_iterator(input), {}};
+    };
+    const auto indexOf = [&](const auto& isSame) -> std::optional<std::size_t> {
+        const auto known = std::ranges::find_if(files, isSame);
+        return known != files.end() ? std::optional(static_cast<std::size_t>(known - files.begin()))
+                                    : std::nullopt;
+    };
+
+    if (const auto known = indexOf([&](const std::filesystem::path& other) -> bool {
+            std::error_code error;
+            return std::filesystem::equivalent(file, other, error);
+        }))
+    {
+        return known;
+    }
+
+    const auto text = textOf(file);
+
+    if (text.empty())
+    {
+        return std::nullopt;
+    }
+
+    return indexOf([&](const std::filesystem::path& other) -> bool {
+        std::error_code error;
+        return std::filesystem::file_size(other, error) == text.size() && textOf(other) == text;
+    });
 }
 
 auto SceneList::around(

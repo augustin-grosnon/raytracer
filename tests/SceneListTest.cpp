@@ -1,8 +1,11 @@
 #include "raytracer/App/SceneList.hpp"
 
+#include "Support.hpp"
+
 #include <algorithm>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <optional>
 
 namespace
 {
@@ -50,6 +53,16 @@ TEST(
     EXPECT_EQ(list.current, 3);
     EXPECT_EQ(list.add("c/1.cfg"), 4);
     EXPECT_EQ(list.current, 3);
+}
+
+TEST(
+    SceneListTest, FindsASceneWithTheSameContent
+)
+{
+    const SceneList list{.files = {writeFile("a.cfg", "one"), writeFile("b.cfg", "two")}};
+
+    EXPECT_EQ(list.find(writeFile("copy.cfg", "two")), 1);
+    EXPECT_EQ(list.find(writeFile("other.cfg", "six")), std::nullopt);
 }
 
 TEST(

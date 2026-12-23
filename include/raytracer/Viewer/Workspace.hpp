@@ -54,7 +54,6 @@ public:
 
     [[nodiscard]] auto name() const -> std::string;
 
-    // * the scene to edit. The functions below apply the edits.
     [[nodiscard]] auto scene() -> Scene&;
 
     [[nodiscard]] auto source() -> SceneSource&;
@@ -78,7 +77,6 @@ public:
 
     [[nodiscard]] auto canRemoveObject() const -> bool;
 
-    // * stands on what the middle of the image shows. The definition is written like in a file.
     auto addObject(const std::string& definition) -> std::optional<std::uint32_t>;
 
     auto addMesh(const std::filesystem::path& file) -> std::optional<std::uint32_t>;

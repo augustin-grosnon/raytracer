@@ -8,50 +8,9 @@
 #include <array>
 #include <cstddef>
 #include <imgui.h>
-#include <utility>
 
 namespace raytracer
 {
-
-namespace
-{
-
-auto drawControls() -> void
-{
-    static constexpr std::array controls{
-        std::pair{"Look around", "Drag"},
-        std::pair{"Turn around the target", "Right drag"},
-        std::pair{"Closer, farther", "Wheel"},
-        std::pair{"Move", "W A S D"},
-        std::pair{"Up, down", "Space, C"},
-        std::pair{"Next scene", "Left, Right"},
-        std::pair{"Hide the panel", "Tab"},
-        std::pair{"Save the image", "P"},
-        std::pair{"Undo", "Ctrl Z"},
-        std::pair{"Redo", "Ctrl Shift Z"},
-    };
-
-    groupTitle("Controls");
-
-    if (!ImGui::BeginTable("controls", 2))
-    {
-        return;
-    }
-
-    for (const auto& [action, input] : controls)
-    {
-        ImGui::TableNextColumn();
-        mutedText(action);
-        ImGui::TableNextColumn();
-        const auto width = ImGui::CalcTextSize(input).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - width);
-        ImGui::TextUnformatted(input);
-    }
-
-    ImGui::EndTable();
-}
-
-} // namespace
 
 auto drawCameraPage(
     Workspace& workspace, Selection& selection
@@ -109,7 +68,9 @@ auto drawCameraPage(
 
     groupTitle("Position");
     slider(
-        "Speed", workspace.speed(), {.low = reach * 0.02F, .high = reach * 5, .isLogarithmic = true}
+        "Speed",
+        workspace.speed(),
+        {.low = reach * 0.02F, .high = reach * 20, .isLogarithmic = true}
     );
     isChanged |= slider("Hide what is closer than", lens.cut, {.low = 0, .high = reach});
 
@@ -122,8 +83,6 @@ auto drawCameraPage(
     {
         workspace.applyCamera();
     }
-
-    drawControls();
 }
 
 } // namespace raytracer

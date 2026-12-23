@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <imgui.h>
 #include <span>
+#include <utility>
 
 namespace raytracer
 {
@@ -116,7 +117,7 @@ auto drawSurroundings(
 }
 
 auto drawLamps(
-    Workspace& workspace
+    Workspace& workspace, Selection& selection
 ) -> void
 {
     auto& scene = workspace.scene();
@@ -134,10 +135,20 @@ auto drawLamps(
         if (isFirst)
         {
             groupTitle("Lamps");
+            mutedText("Click a lamp in the image to find it here.");
             isFirst = false;
         }
 
         ImGui::PushID(static_cast<int>(index));
+
+        const auto isSelected = selection.material == index;
+
+        if (isSelected && std::exchange(selection.listedMaterial, index) != index)
+        {
+            ImGui::SetScrollHereY(0.3F);
+        }
+
+        ImGui::BeginGroup();
         auto& texture = scene.textures[material.texture];
         const auto& name = workspace.source().materialNames[index];
         auto isChanged = false;
@@ -156,6 +167,33 @@ auto drawLamps(
             material.intensity,
             {.low = 0, .high = 1000, .format = "%.1f", .isLogarithmic = true}
         );
+        ImGui::EndGroup();
+
+        if (isSelected)
+        {
+            const auto margin = scaled(8);
+            const auto corner = ImGui::GetItemRectMin();
+            const auto end = ImGui::GetItemRectMax();
+            auto& canvas = *ImGui::GetWindowDrawList();
+            const auto top = canvas.GetClipRectMin();
+            const auto bottom = canvas.GetClipRectMax();
+            canvas.PushClipRect({top.x - margin, top.y}, {bottom.x + margin, bottom.y});
+            canvas.AddRect(
+                {corner.x - margin + 1, corner.y - scaled(3)},
+                {end.x + margin - 1, end.y + scaled(3)},
+                ImGui::GetColorU32(palette::lit),
+                scaled(3),
+                0,
+                scaled(2)
+            );
+            canvas.PopClipRect();
+        }
+
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            selection.hoveredMaterial = index;
+        }
+
         ImGui::Dummy({0, scaled(6)});
         ImGui::PopID();
 
@@ -169,12 +207,12 @@ auto drawLamps(
 } // namespace
 
 auto drawLightPage(
-    Workspace& workspace
+    Workspace& workspace, Selection& selection
 ) -> void
 {
     pageTitle("Light");
     drawSurroundings(workspace);
-    drawLamps(workspace);
+    drawLamps(workspace, selection);
 }
 
 } // namespace raytracer
