@@ -6,7 +6,6 @@
 namespace raytracer
 {
 
-// * the grey of a photo studio, and the color of a tungsten lamp for what is lit.
 namespace palette
 {
 
@@ -27,7 +26,6 @@ inline constexpr ImVec4 danger{0.900F, 0.380F, 0.330F, 1};
 
 auto applyTheme(float scale) -> void;
 
-// * a length of the design in pixels of this screen.
 [[nodiscard]] auto scaled(float length) -> float;
 
 [[nodiscard]] auto headingFont() -> ImFont*;

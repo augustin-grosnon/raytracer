@@ -25,7 +25,6 @@ auto cameraAt(
     return CameraRays::from({.position = {x, 0, 5}, .target = {x, 0, 0}}, extent);
 }
 
-// * a wall at z = 0 with a color that depends on x, one sample per pixel.
 auto wallSeenFrom(
     const CameraRays& camera, float brightness, Extent extent = size
 ) -> Film
@@ -74,7 +73,6 @@ TEST(
     static_cast<void>(history.add(wallSeenFrom(cameraAt(0), 1), cameraAt(0)));
     const auto& moved = history.add(wallSeenFrom(cameraAt(1), 1), cameraAt(1));
 
-    // * the right of the image was out of sight before.
     EXPECT_NEAR(moved.color[moved.indexOf(2, 8)].w, 2, 1e-3F);
     EXPECT_NEAR(moved.color[moved.indexOf(31, 8)].w, 1, 1e-3F);
 }
@@ -117,7 +115,6 @@ TEST(
 {
     const auto camera = cameraAt(0);
 
-    // * a bright object covers the columns before the edge.
     const auto frame = [&](int edge) -> Film {
         auto film = wallSeenFrom(camera, 0);
 

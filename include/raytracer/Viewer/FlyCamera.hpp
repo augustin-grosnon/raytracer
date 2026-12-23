@@ -17,15 +17,12 @@ public:
 
     auto move(const Vec3& rightUpForward) -> void;
 
-    // * turns around the target instead of around itself.
     auto orbit(float rightDegrees, float upDegrees) -> void;
 
-    // * multiplies the distance to the target.
     auto approach(float factor) -> void;
 
     auto setTarget(const Vec3& target) -> void;
 
-    // * for the settings that do not move the camera.
     [[nodiscard]] auto lens() -> Camera&;
 
     [[nodiscard]] auto camera() const -> const Camera&;

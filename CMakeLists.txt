@@ -230,8 +230,10 @@ if (RAYTRACER_BUILD_VIEWER)
             src/Viewer/Pages/CameraPage.cpp
             src/Viewer/Pages/LightPage.cpp
             src/Viewer/Pages/MaterialsPage.cpp
+            src/Viewer/Pages/PathsPage.cpp
             src/Viewer/Pages/RenderPage.cpp
             src/Viewer/Pages/ScenesPage.cpp
+            src/Viewer/PathDrawing.cpp
             src/Viewer/PathStory.cpp
             src/Viewer/PathView.cpp
             src/Viewer/Theme.cpp

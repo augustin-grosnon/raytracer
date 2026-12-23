@@ -48,7 +48,6 @@ constexpr auto shortCompilation = milliseconds(150);
 constexpr auto smallestScale = 0.12;
 constexpr auto longestPause = 0.5;
 
-// * below the first count the image is smoothed, and above the second it shows its real noise.
 constexpr auto smoothedSamples = 32.0F;
 constexpr auto plainSamples = 128.0F;
 constexpr auto samplesWithHistory = 16U;
@@ -368,7 +367,6 @@ auto LiveRenderer::movingSize(
         const auto wanted =
             std::clamp(std::sqrt(movingFrame / (secondsPerPixel_ * pixels)), smallestScale, 1.0);
 
-        // * a small change is not worth the blur of another size.
         if (wanted < scale_ * 0.85 || wanted > scale_ * 1.2)
         {
             scale_ = wanted;
@@ -395,7 +393,6 @@ auto LiveRenderer::renderMoving(
 
     showFiltered(view);
 
-    // * the next frame renders while this one gets smoothed.
     const auto& blended = history_.add(film, CameraRays::from(view.camera, size));
     filtered_ = std::async(std::launch::async, [&blended, camera = view.camera] -> Filtered {
         return {.image = denoise(blended), .camera = camera};

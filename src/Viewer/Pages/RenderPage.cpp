@@ -50,7 +50,6 @@ auto drawBounces(
     }
 }
 
-// * without the trademarks and the clock speed.
 auto shortName(
     std::string name
 ) -> std::string

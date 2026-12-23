@@ -44,7 +44,6 @@ auto addText(
     ImGui::TextUnformatted(text.data(), text.data() + text.size());
 }
 
-// * a lens seen from the side.
 auto drawLens(
     ImDrawList& canvas, ImVec2 center, float height, ImU32 color
 ) -> void

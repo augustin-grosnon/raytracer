@@ -21,7 +21,6 @@
 namespace raytracer
 {
 
-// * the picture on screen, to draw over it.
 struct Canvas
 {
     ImDrawList* list = nullptr;
@@ -31,14 +30,12 @@ struct Canvas
     [[nodiscard]] auto extent() const -> Extent;
 };
 
-// * shows the camera and its film inside the scene, and follows paths of light step by step.
 class PathView
 {
 public:
 
     PathView();
 
-    // * the room that the view can fill.
     auto setArea(Workspace& workspace, Extent area) -> void;
 
     auto enter(Workspace& workspace, const Image<Rgba8>& picture) -> void;
@@ -53,10 +50,8 @@ public:
 
     auto drawPage(Workspace& workspace) -> void;
 
-    // * draws the paths over the picture, seen from the camera that made it.
     auto drawPaths(Workspace& workspace, const Camera& seenFrom, const Canvas& canvas) -> void;
 
-    // * chooses the pixel at a place of the picture.
     auto click(Workspace& workspace, const Camera& seenFrom, const Canvas& canvas, ImVec2 place)
         -> void;
 
@@ -83,19 +78,16 @@ private:
         const Canvas& canvas;
     };
 
-    // * a view from the side that holds the camera and what it sees.
     [[nodiscard]] auto framed(const Explorer& explorer) const -> Camera;
 
     [[nodiscard]] auto observerAlong(
         const Explorer& explorer, std::span<const Vec3> points, float slant, float rise
     ) const -> Camera;
 
-    // * the share of the points that nothing hides from the observer.
     [[nodiscard]] static auto
     clearShare(const Explorer& explorer, std::span<const Vec3> points, const Camera& observer)
         -> float;
 
-    // * a first path that shows a few bounces and finds light.
     [[nodiscard]] auto tellingSample(const Explorer& explorer) const -> std::uint32_t;
 
     auto refresh(Workspace& workspace) -> void;
@@ -122,11 +114,12 @@ private:
         bool isDashed
     ) -> void;
 
+    [[nodiscard]] static auto visibleColor(const Vec3& carried) -> Vec3;
+
     [[nodiscard]] static auto place(const Sight& sight, const Vec3& point) -> std::optional<ImVec2>;
 
     [[nodiscard]] auto filmPoint(float column, float row) const -> Vec3;
 
-    // * where a line that leaves the scene stops on screen.
     [[nodiscard]] auto shortened(const Vec3& from, const Vec3& to) const -> Vec3;
 
     FlyCamera observer_;

@@ -67,7 +67,6 @@ constexpr auto panelFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoM
                             ImGuiWindowFlags_NoSavedSettings |
                             ImGuiWindowFlags_NoBringToFrontOnFocus;
 
-// * draws the edges of the parts of the image that have a material.
 class Outline
 {
 public:
@@ -160,7 +159,6 @@ public:
 
     ~Viewer()
     {
-        // * the threads may need a moment to stop.
         window_.hide();
     }
 
@@ -232,7 +230,6 @@ private:
             isWaitingForPaths_ = page_ == Page::Paths;
         }
 
-        // * the film shows the picture of the new scene, so the paths wait for it.
         if (isWaitingForPaths_ && frame_.file == knownFile_ && !picture_.pixels.empty())
         {
             isWaitingForPaths_ = false;
@@ -350,7 +347,6 @@ private:
             axis(ImGuiKey_W, ImGuiKey_S),
         };
 
-        // * starts and stops smoothly.
         const auto elapsed = std::min(ImGui::GetIO().DeltaTime, 0.1F);
         const auto blend = 1 - std::exp(-elapsed * 14);
         velocity_ += (wanted - velocity_) * blend;

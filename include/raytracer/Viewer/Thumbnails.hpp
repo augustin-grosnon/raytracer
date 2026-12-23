@@ -16,7 +16,6 @@
 namespace raytracer
 {
 
-// * small renders of the scenes, made one at a time while the main image leaves some time.
 class Thumbnails
 {
 public:

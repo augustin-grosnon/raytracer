@@ -29,12 +29,10 @@ public:
 
     ~Window();
 
-    // * waits for something to happen, unless the last frames had some activity.
     auto beginFrame() -> void;
 
     auto endFrame() -> void;
 
-    // * keeps drawing without waiting, for animations.
     auto stayAwake() -> void;
 
     // * can be called from any thread.

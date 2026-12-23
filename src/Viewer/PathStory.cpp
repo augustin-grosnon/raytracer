@@ -19,7 +19,6 @@ auto isSurface(
     return vertex.event == PathEvent::Scatter || vertex.event == PathEvent::Specular;
 }
 
-// * how a path leaves a surface, once the next place it reaches is known.
 auto turnAt(
     const Vec3& previous, std::span<const PathVertex> vertices, std::size_t index
 ) -> StoryTurn

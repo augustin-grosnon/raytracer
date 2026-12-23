@@ -22,7 +22,6 @@ namespace raytracer
 namespace
 {
 
-// * the interface needs a few frames to settle after the last event.
 constexpr auto settlingFrames = 3;
 constexpr auto longestWait = 0.5;
 

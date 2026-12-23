@@ -120,7 +120,6 @@ auto Workspace::load(
 
     if (!loaded)
     {
-        // * the files of a scene that did not load are unknown, and fixing it reloads it.
         loaded_.files = {file};
         lastChange_ = latestChange(loaded_.files);
         notify(loaded.error().message, true);

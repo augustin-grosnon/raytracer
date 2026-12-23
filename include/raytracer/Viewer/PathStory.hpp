@@ -34,14 +34,12 @@ enum class StoryTurn : std::uint8_t
     Through
 };
 
-// * one thing that happens to a path, and the line to draw for it.
 struct StoryStep
 {
     StoryEvent event = StoryEvent::Pixel;
     Vec3 from;
     Vec3 to;
 
-    // * the share of each color that the path keeps on this line.
     Vec3 carried{1};
     Vec3 added;
     Vec3 total;
@@ -54,12 +52,10 @@ struct PathStory
     std::vector<StoryStep> steps;
     Vec3 color;
 
-    // * a path that starts from the eye and goes through a pixel of the film.
     [[nodiscard]] static auto
     fromCamera(const Vec3& eye, const Vec3& film, std::span<const PathVertex> vertices)
         -> PathStory;
 
-    // * a path that starts from a lamp and looks for the camera.
     [[nodiscard]] static auto fromLamp(std::span<const PathVertex> vertices) -> PathStory;
 };
 

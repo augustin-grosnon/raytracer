@@ -142,7 +142,6 @@ auto History::reuse(
     const auto* front = &seen;
     Vec2 toFront{.x = 0, .y = 0};
 
-    // * the outline of an object mixes the surfaces around the pixel, and moves with the closest.
     for (auto row = std::max(0, y - 1); row <= std::min(next_.size.height - 1, y + 1); ++row)
     {
         for (auto column = std::max(0, x - 1); column <= std::min(next_.size.width - 1, x + 1);

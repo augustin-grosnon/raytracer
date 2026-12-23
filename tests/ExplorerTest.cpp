@@ -127,7 +127,6 @@ TEST_F(
         EXPECT_TRUE(isConnected(steps));
         expectNear(steps.back().total, story.color, 1e-4F);
 
-        // * a path that enters the glass goes through its first surface.
         EXPECT_EQ(steps[1].turn == StoryTurn::Through, steps[2].to.z < steps[1].to.z);
     }
 }
@@ -136,7 +135,6 @@ TEST_F(
     ExplorerTest, AveragesToTheColorOfThePixel
 )
 {
-    // * the ground next to the sphere, lit by the lamp.
     constexpr Vec2 ground{.x = 28, .y = 26};
     constexpr auto count = 4096U;
     Vec3 total;

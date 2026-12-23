@@ -45,14 +45,12 @@ auto mutedText(std::string_view text) -> void;
 
 auto tooltip(std::string_view text) -> void;
 
-// * a lens that slides on a rail. A double click lets the user type the value.
 auto slider(const char* label, float& value, const SliderRange& range) -> bool;
 
 auto slider(const char* label, int& value, const SliderRange& range) -> bool;
 
 auto toggle(const char* label, bool& value) -> bool;
 
-// * equal buttons on one line, or on several lines of the same number of columns.
 auto choice(const char* id, std::span<const char* const> names, int& index, int columns = 0)
     -> bool;
 
@@ -62,7 +60,6 @@ auto button(const char* label, float width = 0) -> bool;
 
 auto iconButton(const char* id, Icon icon, const char* hint, bool isOn = false) -> bool;
 
-// * a linear color as the screen shows it.
 [[nodiscard]] auto screenColor(const Vec3& color, float opacity = 1) -> ImU32;
 
 } // namespace raytracer

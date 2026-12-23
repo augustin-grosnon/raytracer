@@ -11,7 +11,6 @@
 namespace raytracer
 {
 
-// * what a scene was read from, to show it and to write it back.
 struct SceneSource
 {
     // * in the order of Scene::materials. A material written in an object is named after the

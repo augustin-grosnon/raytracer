@@ -19,7 +19,6 @@
 namespace raytracer
 {
 
-// * answers questions about a scene, to select its materials and to draw its paths.
 class Explorer
 {
 public:
@@ -41,7 +40,6 @@ public:
         const Camera& camera, Extent size, const Vec2& pixel, float filmShare, std::uint32_t sample
     ) const -> PathStory;
 
-    // * paths from lamps that go through glass or off mirrors, and land on something rough.
     [[nodiscard]] auto
     lampPaths(const Camera& camera, Extent size, std::uint32_t first, std::size_t count) const
         -> std::vector<PathStory>;

@@ -13,8 +13,6 @@
 namespace raytracer
 {
 
-// * writes a scene that includes another one, and replaces its image, its camera, its environment
-// * and some of its materials.
 [[nodiscard]] auto sceneText(
     const std::filesystem::path& base,
     const std::filesystem::path& folder,

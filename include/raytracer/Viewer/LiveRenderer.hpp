@@ -50,8 +50,6 @@ struct DeviceState
     bool isCompiling = false;
 };
 
-// * renders on its own threads, so the window always answers. While something changes it shows
-// * small frames that reuse the previous ones, then it renders the whole image.
 class LiveRenderer
 {
 public:
@@ -84,7 +82,6 @@ public:
 
     [[nodiscard]] auto device() const -> DeviceState;
 
-    // * the whole image, as it goes to a file.
     [[nodiscard]] auto image() const -> Image<Vec3>;
 
 private:

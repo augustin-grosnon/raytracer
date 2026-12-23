@@ -25,7 +25,6 @@
 namespace raytracer
 {
 
-// * the open scene with its edits, and what the interface can do with it.
 class Workspace
 {
 public:
@@ -53,7 +52,6 @@ public:
 
     [[nodiscard]] auto source() -> SceneSource&;
 
-    // * the environment as the file describes it.
     [[nodiscard]] auto firstEnvironment() const -> const Environment&;
 
     auto applyMaterial(std::uint32_t index) -> void;
@@ -70,15 +68,12 @@ public:
 
     auto resetCamera() -> void;
 
-    // * shows the scene from somewhere else, without moving its camera.
     auto observe(const Camera& observer, Extent size) -> void;
 
     auto stopObserving() -> void;
 
-    // * how far the camera moves in a second.
     [[nodiscard]] auto speed() -> float&;
 
-    // * the usual distance between the camera and what it looks at.
     [[nodiscard]] auto reach() const -> float;
 
     auto saveImage() -> void;
