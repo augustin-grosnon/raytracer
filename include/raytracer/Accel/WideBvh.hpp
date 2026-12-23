@@ -82,7 +82,12 @@ template <std::size_t Width> struct WideBvh
     {
         WideBvh result{.nodes = {}, .primitives = std::move(binary.primitives)};
         result.nodes.reserve((binary.nodes.size() / 2) + 1);
-        result.append(binary.nodes, 0);
+
+        if (!binary.nodes.empty())
+        {
+            result.append(binary.nodes, 0);
+        }
+
         return result;
     }
 
