@@ -16,7 +16,7 @@ An unknown setting is an error that names the file and the line.
 | `environment` | Light that comes from around the scene |
 | `materials` | Materials that objects can share by name |
 | `objects` | List of objects |
-| `placements` | Objects to move, turn or resize |
+| `placements` | Objects to move, turn, resize or remove |
 
 A file can override the `image`, `camera`, `environment` and `materials` of the files it includes. The included objects use the new materials, and the file adds its own objects to them. A material written inside an object is named after the type and the place of the object, so `sphere-3` replaces the material of the third object when it is a sphere.
 
@@ -33,6 +33,7 @@ placements = {
 | `move` | `[0, 0, 0]` | How far the object moves |
 | `turn` | 0 | Angle around the vertical axis that goes through its center |
 | `size` | 1 | Scale around its center |
+| `removed` | false | Leaves the object out. The other objects keep their names |
 
 ## Image
 
@@ -134,6 +135,7 @@ materials = {
 | `infiniteCylinder` | `center`, `radius` |
 | `infiniteCone` | `center`, the tip |
 | `mesh` | `path` of an OBJ file, `smooth` to round its shading |
+| `copy` | `of`, the name of an earlier object like `sphere-3`. It has the same material and takes no other setting |
 
 Cylinders and cones stand along the Y axis, and a torus faces the Z axis. The front of a quad or a triangle is the side from which `u` turns to `v`, or `a`, `b`, `c` turn, counterclockwise.
 

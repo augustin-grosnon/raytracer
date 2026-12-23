@@ -23,10 +23,12 @@ auto drawControls() -> void
         std::pair{"Turn around the target", "Right drag"},
         std::pair{"Closer, farther", "Wheel"},
         std::pair{"Move", "W A S D"},
-        std::pair{"Up, down", "Space, Ctrl"},
+        std::pair{"Up, down", "Space, C"},
         std::pair{"Next scene", "Left, Right"},
         std::pair{"Hide the panel", "Tab"},
         std::pair{"Save the image", "P"},
+        std::pair{"Undo", "Ctrl Z"},
+        std::pair{"Redo", "Ctrl Shift Z"},
     };
 
     groupTitle("Controls");

@@ -18,7 +18,7 @@
 
 ## From a file to an image
 
-1. `loadScene` reads the file into a `Scene`, which holds only data.
+1. `loadScene` reads the file into a `Scene`, which holds only data. `Geometry` keeps the primitives as the file describes them, and `arrangeObjects` places the objects that are not removed.
 2. `PreparedScene` lists the lights and measures their power. Each point then prefers those that are close and face it. A `LightTree` finds them quickly when there are many.
 3. `createDevice` picks a `Device`, which traces paths and adds them to a `Film`.
 4. `Renderer` asks the device for more samples until the image is done. It skips the tiles whose noise is already below the threshold.
@@ -31,6 +31,8 @@ The command line and the window both use this sequence.
 `Viewer` draws the window and sends the input to the parts below.
 
 - `Workspace` holds the open scene and its edits. Pages change the scene through it.
+- `EditHistory` keeps the states to undo. A state holds materials, objects and settings, and never the triangles, which come back from `Geometry`.
+- `Handles` places the arrows around the selected object and turns a drag into a `Placement`.
 - `LiveRenderer` renders on two threads of its own. One prepares scenes and devices, the other renders. The window only takes the last frame, so it never waits.
 - While the camera or the scene changes, each frame has one sample per pixel. `History` adds what earlier frames saw at the same place, then the denoiser smooths the result. The size of the frames follows the speed of the device.
 - `Explorer` answers questions about the scene, such as which material is under the mouse.

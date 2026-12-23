@@ -284,6 +284,71 @@ TEST(
 }
 
 TEST(
+    SceneLoaderTest, CopiesAndRemovesObjects
+)
+{
+    const auto scene = sceneFrom(
+        R"(objects = (
+               { type = "sphere"; center = [1.0, 0.0, 0.0]; radius = 1.0; material = { type = "metal"; }; },
+               { type = "box"; from = [0.0, 0.0, 0.0]; to = [2.0, 2.0, 2.0]; material = { type = "glass"; }; },
+               { type = "copy"; of = "sphere-1"; },
+               { type = "copy"; of = "box-2"; }
+           );
+           placements = { sphere-1 = { removed = true; }; copy-3 = { move = [0.0, 5.0, 0.0]; }; };)"
+    );
+
+    ASSERT_EQ(scene.shapes.size(), 1);
+    expectNear(scene.shapes[0].toWorld.point({}), {1, 5, 0}, 1e-5F);
+    EXPECT_EQ(scene.materials[scene.shapes[0].material].kind, MaterialKind::Metal);
+    EXPECT_EQ(scene.facets.size(), 12);
+    EXPECT_EQ(scene.objects[3].first, 6);
+    EXPECT_EQ(scene.objects[3].name, "copy-4");
+
+    expectError(
+        withObject(R"({ type = "copy"; of = "box-1"; })"),
+        "scene.cfg:1: no object is named \"box-1\""
+    );
+}
+
+TEST(
+    SceneWriterTest, KeepsAddedCopiedAndRemovedObjects
+)
+{
+    const auto base = writeFile("base.cfg", withObject(sphere));
+    auto edited = raytracer::loadScene(base).value();
+    auto& [scene, source, files] = edited;
+
+    const auto added = raytracer::addObject(
+        scene,
+        source,
+        R"({ type = "box"; from = [0.0, 0.0, 0.0]; to = [1.0, 1.0, 1.0]; material = { type = "diffuse"; }; })"
+    );
+    ASSERT_TRUE(added) << added.error().message;
+    ASSERT_TRUE(raytracer::addObject(scene, source, R"({ type = "copy"; of = "box-2"; })"));
+    EXPECT_EQ(scene.facets.size(), 12);
+    EXPECT_FALSE(raytracer::addObject(scene, source, R"({ type = "copy"; of = "box-9"; })"));
+    EXPECT_EQ(scene.objects.size(), 3);
+
+    const auto box = source.original.materialOf(scene.objects[1]);
+    scene.materials[box].kind = MaterialKind::Metal;
+    scene.objects[0].isRemoved = true;
+    scene.objects[2].isPlaced = true;
+    scene.objects[2].placement.move = {4, 0, 0};
+
+    const auto text =
+        raytracer::sceneText(base, base.parent_path(), scene, source, std::array{box});
+    const auto result = raytracer::loadScene(writeFile("edited.cfg", text));
+    ASSERT_TRUE(result) << result.error().message;
+    const auto& read = result->scene;
+
+    EXPECT_TRUE(read.shapes.empty());
+    ASSERT_EQ(read.facets.size(), 12);
+    EXPECT_EQ(read.materials[read.facetAttributes[0].material].kind, MaterialKind::Metal);
+    EXPECT_EQ(read.facetAttributes[6].material, read.facetAttributes[0].material);
+    expectNear(read.facets[6].origin, read.facets[0].origin + raytracer::Vec3{4, 0, 0}, 1e-5F);
+}
+
+TEST(
     SceneWriterTest, WritesWhatTheLoaderReads
 )
 {
@@ -311,8 +376,8 @@ TEST(
     scene.textures.push_back({.kind = TextureKind::Checker, .frequency = 2, .even = 0, .odd = 1});
     scene.materials[1].texture = static_cast<std::uint32_t>(scene.textures.size() - 1);
 
-    source.objects[1].isPlaced = true;
-    source.objects[1].placement = {.move = {0, 2, 0}, .turn = 90, .size = 2};
+    scene.objects[1].isPlaced = true;
+    scene.objects[1].placement = {.move = {0, 2, 0}, .turn = 90, .size = 2};
 
     const auto folder = base.parent_path() / "saved";
     const auto text = raytracer::sceneText(base, folder, scene, source, std::array{1U});

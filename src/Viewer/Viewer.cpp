@@ -6,8 +6,10 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Camera.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
+#include "raytracer/Viewer/Handles.hpp"
 #include "raytracer/Viewer/LiveRenderer.hpp"
 #include "raytracer/Viewer/Pages.hpp"
 #include "raytracer/Viewer/PathView.hpp"
@@ -21,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <imgui.h>
 #include <optional>
@@ -37,6 +40,8 @@ constexpr auto railWidth = 56.0F;
 constexpr auto pageWidth = 316.0F;
 constexpr auto clickTolerance = 4.0F;
 constexpr auto degreesPerPixel = 0.25F;
+constexpr auto handleLength = 96.0F;
+constexpr auto handleTolerance = 9.0F;
 
 enum class Page : std::uint8_t
 {
@@ -187,17 +192,23 @@ public:
 
             if (const auto file = window_.takeDroppedFile())
             {
-                workspace_.openFile(*file);
+                openDropped(*file);
             }
 
             takeFrame();
             followScene();
             useKeys();
             drawRail();
+            forgetOldSelection();
             drawPage();
             drawPicture();
             drawNotice();
             window_.setTitle(workspace_.name() + " | Raytracer");
+
+            if (!ImGui::IsAnyItemActive())
+            {
+                workspace_.recordEdits();
+            }
 
             if (paths_.isAnimated() || isFlying_)
             {
@@ -212,9 +223,19 @@ private:
 
     struct Grab
     {
+        struct Hold
+        {
+            Handles handles;
+            Handle handle;
+        };
+
         std::uint32_t object = 0;
+        Placement start;
+        Vec2 from;
         Vec3 point;
-        Vec3 move;
+
+        // * without one, the object itself follows the mouse.
+        std::optional<Hold> hold;
     };
 
     auto takeFrame() -> void
@@ -249,6 +270,46 @@ private:
         {
             isWaitingForPaths_ = false;
             paths_.enter(workspace_, picture_);
+        }
+    }
+
+    auto openDropped(
+        const std::filesystem::path& file
+    ) -> void
+    {
+        if (file.extension() != ".obj")
+        {
+            workspace_.openFile(file);
+        }
+        else if (const auto object = workspace_.addMesh(file))
+        {
+            select(*object);
+        }
+    }
+
+    auto select(
+        std::uint32_t object
+    ) -> void
+    {
+        if (page_ != Page::Objects || !isPageShown_)
+        {
+            show(Page::Objects);
+        }
+
+        selection_.object = object;
+        selection_.material = workspace_.materialOf(object);
+    }
+
+    auto forgetOldSelection() -> void
+    {
+        const auto isObjectGone = selection_.object && !workspace_.hasObject(*selection_.object);
+        const auto isMaterialGone =
+            selection_.material && *selection_.material >= workspace_.scene().materials.size();
+
+        if (isObjectGone || isMaterialGone)
+        {
+            selection_.object.reset();
+            selection_.material.reset();
         }
     }
 
@@ -327,7 +388,45 @@ private:
             dismiss();
         }
 
+        if (!ImGui::IsAnyItemActive())
+        {
+            useEditKeys();
+        }
+
         fly();
+    }
+
+    auto useEditKeys() -> void
+    {
+        const auto isPressed = [](ImGuiKeyChord keys) -> bool {
+            return ImGui::IsKeyChordPressed(keys);
+        };
+
+        if (isPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
+        {
+            workspace_.undo();
+        }
+        else if (
+            isPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z) ||
+            isPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
+        {
+            workspace_.redo();
+        }
+        else if (
+            page_ == Page::Objects && selection_.object && workspace_.hasObject(*selection_.object))
+        {
+            if (isPressed(ImGuiKey_Delete))
+            {
+                workspace_.removeObject(*selection_.object);
+            }
+            else if (isPressed(ImGuiMod_Ctrl | ImGuiKey_D))
+            {
+                if (const auto copy = workspace_.duplicateObject(*selection_.object))
+                {
+                    select(*copy);
+                }
+            }
+        }
     }
 
     auto dismiss() -> void
@@ -357,11 +456,12 @@ private:
             return static_cast<float>(ImGui::IsKeyDown(forward)) -
                    static_cast<float>(ImGui::IsKeyDown(backward));
         };
-        const Vec3 wanted{
-            axis(ImGuiKey_D, ImGuiKey_A),
-            axis(ImGuiKey_Space, ImGuiKey_LeftCtrl),
-            axis(ImGuiKey_W, ImGuiKey_S),
-        };
+        const auto wanted = ImGui::GetIO().KeyCtrl ? Vec3{}
+                                                   : Vec3{
+                                                         axis(ImGuiKey_D, ImGuiKey_A),
+                                                         axis(ImGuiKey_Space, ImGuiKey_C),
+                                                         axis(ImGuiKey_W, ImGuiKey_S),
+                                                     };
 
         const auto elapsed = std::min(ImGui::GetIO().DeltaTime, 0.1F);
         const auto blend = 1 - std::exp(-elapsed * 14);
@@ -420,11 +520,37 @@ private:
                     show(page);
                 }
             }
+
+            drawHistory();
         }
 
         ImGui::End();
         ImGui::PopStyleColor();
         ImGui::PopStyleVar();
+    }
+
+    auto drawHistory() -> void
+    {
+        const auto spacing = ImGui::GetStyle().ItemSpacing.y;
+        const auto height = (2 * scaled(36)) + spacing + scaled(12);
+        ImGui::SetCursorPosY(ImGui::GetWindowHeight() - height);
+
+        ImGui::BeginDisabled(!workspace_.canUndo());
+
+        if (iconButton("undo", Icon::Undo, "Undo, Ctrl Z"))
+        {
+            workspace_.undo();
+        }
+
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(!workspace_.canRedo());
+
+        if (iconButton("redo", Icon::Redo, "Redo, Ctrl Shift Z"))
+        {
+            workspace_.redo();
+        }
+
+        ImGui::EndDisabled();
     }
 
     auto drawPage() -> void
@@ -570,6 +696,7 @@ private:
 
                 navigate(canvas, area);
                 drawOutline(canvas);
+                drawHandles(canvas);
             }
 
             drawProgress(canvas);
@@ -636,13 +763,20 @@ private:
             applyCamera();
         }
 
+        const auto isHolding = grabbed_ && grabbed_->hold;
         const auto isClick =
-            ImGui::IsItemDeactivated() && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
+            !isHolding && ImGui::IsItemDeactivated() &&
+            ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
             io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Left] < clickTolerance * clickTolerance;
 
         if (isClick)
         {
             click(canvas, io.MousePos);
+        }
+
+        if (ImGui::IsItemDeactivated())
+        {
+            grabbed_.reset();
         }
 
         if (isHovered && (page_ == Page::Objects || selection_.isPickingFocus))
@@ -679,15 +813,59 @@ private:
         const auto pixel = canvas.pixelAt(mouse);
         const auto isInside =
             pixel.x >= 0 && pixel.y >= 0 && pixel.x < canvas.size.x && pixel.y < canvas.size.y;
-        return explorer != nullptr && isInside
-                   ? explorer->look(frame_.camera, canvas.extent(), pixel)
-                   : std::nullopt;
+
+        if (explorer == nullptr || !isInside)
+        {
+            return std::nullopt;
+        }
+
+        auto sight = explorer->look(frame_.camera, canvas.extent(), pixel);
+
+        // * the explorer can be a few edits late.
+        if (sight && sight->object && !workspace_.hasObject(*sight->object))
+        {
+            sight->object.reset();
+        }
+
+        return sight;
+    }
+
+    [[nodiscard]] auto shownHandles(
+        const Canvas& canvas
+    ) -> std::optional<Handles>
+    {
+        const auto isShown = page_ == Page::Objects && !selection_.isPickingFocus &&
+                             selection_.object && workspace_.hasObject(*selection_.object);
+
+        if (!isShown)
+        {
+            return std::nullopt;
+        }
+
+        const auto& object = workspace_.scene().objects[*selection_.object];
+        return Handles::around(
+            object.center + object.placement.move,
+            frame_.camera,
+            canvas.extent(),
+            scaled(handleLength)
+        );
     }
 
     auto point(
         const Canvas& canvas, ImVec2 mouse
     ) -> void
     {
+        if (const auto handles = shownHandles(canvas))
+        {
+            pointedHandle_ = handles->at(canvas.pixelAt(mouse), scaled(handleTolerance));
+
+            if (pointedHandle_)
+            {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                return;
+            }
+        }
+
         if (const auto sight = sightAt(canvas, mouse))
         {
             const auto isSelected = sight->object && sight->object == selection_.object;
@@ -702,18 +880,33 @@ private:
     {
         grabbed_.reset();
 
+        const auto handles = shownHandles(canvas);
+
         if (page_ != Page::Objects || !selection_.object || selection_.isPickingFocus)
         {
             return;
         }
 
+        Grab grab{
+            .object = *selection_.object,
+            .start = workspace_.scene().objects[*selection_.object].placement,
+            .from = canvas.pixelAt(mouse),
+        };
+
+        if (handles)
+        {
+            if (const auto handle = handles->at(grab.from, scaled(handleTolerance)))
+            {
+                grab.hold = {.handles = *handles, .handle = *handle};
+                grabbed_ = std::move(grab);
+                return;
+            }
+        }
+
         if (const auto sight = sightAt(canvas, mouse); sight && sight->object == selection_.object)
         {
-            grabbed_ = {
-                .object = *selection_.object,
-                .point = sight->surface.point,
-                .move = workspace_.source().objects[*selection_.object].placement.move,
-            };
+            grab.point = sight->surface.point;
+            grabbed_ = std::move(grab);
         }
     }
 
@@ -721,6 +914,21 @@ private:
         const Grab& grab, const Canvas& canvas, ImVec2 mouse
     ) -> void
     {
+        if (!workspace_.hasObject(grab.object))
+        {
+            return;
+        }
+
+        auto& placement = workspace_.scene().objects[grab.object].placement;
+
+        if (grab.hold)
+        {
+            const auto& [handles, handle] = *grab.hold;
+            placement = handles.drag(handle, grab.start, grab.from, canvas.pixelAt(mouse));
+            workspace_.applyPlacement(grab.object);
+            return;
+        }
+
         const auto& camera = frame_.camera;
         const auto ray =
             CameraRays::from(camera, canvas.extent()).through(canvas.pixelAt(mouse), {});
@@ -737,8 +945,7 @@ private:
         }
 
         const auto shift = ray.at(distance) - grab.point;
-        workspace_.source().objects[grab.object].placement.move =
-            grab.move + (isLifting ? up * dot(shift, up) : shift);
+        placement.move = grab.start.move + (isLifting ? up * dot(shift, up) : shift);
         workspace_.applyPlacement(grab.object);
     }
 
@@ -807,6 +1014,74 @@ private:
         }
     }
 
+    auto drawHandles(
+        const Canvas& canvas
+    ) -> void
+    {
+        const auto pointed = std::exchange(pointedHandle_, std::nullopt);
+        const auto handles = shownHandles(canvas);
+
+        if (!handles)
+        {
+            return;
+        }
+
+        const auto held =
+            grabbed_ && grabbed_->hold ? std::optional(grabbed_->hold->handle) : std::nullopt;
+        const auto chosen = held ? held : pointed;
+        const auto onScreen = [&](const Vec2& place) -> ImVec2 {
+            return {canvas.corner.x + place.x, canvas.corner.y + place.y};
+        };
+        const auto stroke = [&](Handle handle, const auto& draw) -> void {
+            draw(colorOf(palette::ground, 0.55F), scaled(4));
+            draw(colorOf(chosen == handle ? palette::lit : palette::text), scaled(2));
+        };
+        auto& list = *canvas.list;
+        const auto center = onScreen(handles->center());
+
+        stroke(Handle::Turn, [&](ImU32 color, float width) -> void {
+            for (const auto& place : handles->ring())
+            {
+                list.PathLineTo(onScreen(place));
+            }
+
+            list.PathStroke(color, ImDrawFlags_None, width);
+        });
+
+        for (const auto& [handle, name] :
+             {std::pair{Handle::MoveX, "X"},
+              std::pair{Handle::MoveY, "Y"},
+              std::pair{Handle::MoveZ, "Z"}})
+        {
+            if (const auto& tip = handles->tip(handle))
+            {
+                const auto end = onScreen(*tip);
+                stroke(handle, [&](ImU32 color, float width) -> void {
+                    list.AddLine(center, end, color, width);
+                    list.AddCircleFilled(end, scaled(3) + width, color);
+                });
+                list.AddText(
+                    {end.x + scaled(8), end.y - (ImGui::GetTextLineHeight() / 2)},
+                    colorOf(chosen == handle ? palette::lit : palette::text),
+                    name
+                );
+            }
+        }
+
+        const auto corner = onScreen(handles->corner());
+        stroke(Handle::Size, [&](ImU32 color, float width) -> void {
+            const auto half = scaled(4) + width;
+            list.AddRect(
+                {corner.x - half, corner.y - half},
+                {corner.x + half, corner.y + half},
+                color,
+                0,
+                0,
+                width
+            );
+        });
+    }
+
     auto drawNotice() const -> void
     {
         const auto& notice = workspace_.notice();
@@ -851,6 +1126,7 @@ private:
     Image<Rgba8> picture_;
     Selection selection_;
     std::optional<std::uint32_t> pointed_;
+    std::optional<Handle> pointedHandle_;
     std::optional<Grab> grabbed_;
     Vec3 velocity_;
     std::uint64_t knownFile_ = 0;

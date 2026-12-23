@@ -11,7 +11,6 @@
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
-#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 
 #include <algorithm>
@@ -35,16 +34,24 @@ constexpr Vec2 middleOfLens{.x = 0, .y = 0};
 } // namespace
 
 Explorer::Explorer(
-    std::shared_ptr<const PreparedScene> scene, std::span<const SceneObject> objects
+    std::shared_ptr<const PreparedScene> scene
 )
     : scene_(std::move(scene))
     , tracer_(*scene_, supportedTraversals().front(), false)
     , facetObjects_(scene_->scene.facets.size(), none)
     , shapeObjects_(scene_->scene.shapes.size(), none)
 {
+    const auto& objects = scene_->scene.objects;
+
     for (auto index = std::size_t{0}; index < objects.size(); ++index)
     {
         const auto& object = objects[index];
+
+        if (object.isRemoved)
+        {
+            continue;
+        }
+
         auto& owners = object.isShape ? shapeObjects_ : facetObjects_;
         std::ranges::fill(
             std::span(owners).subspan(object.first, object.count), static_cast<std::int32_t>(index)

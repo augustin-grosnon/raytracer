@@ -2,11 +2,18 @@
 #define RAYTRACER_VIEWER_WORKSPACE_HPP
 
 #include "raytracer/Image/Extent.hpp"
+#include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/Environment.hpp"
+#include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/RenderSettings.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneLoader.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/SceneSource.hpp"
+#include "raytracer/Scene/Sky.hpp"
+#include "raytracer/Scene/Texture.hpp"
+#include "raytracer/Viewer/EditHistory.hpp"
 #include "raytracer/Viewer/Explorer.hpp"
 #include "raytracer/Viewer/FlyCamera.hpp"
 #include "raytracer/Viewer/LiveRenderer.hpp"
@@ -53,6 +60,32 @@ public:
     [[nodiscard]] auto source() -> SceneSource&;
 
     [[nodiscard]] auto firstEnvironment() const -> const Environment&;
+
+    // * the edits since the last call become one step to undo.
+    auto recordEdits() -> void;
+
+    [[nodiscard]] auto canUndo() const -> bool;
+
+    [[nodiscard]] auto canRedo() const -> bool;
+
+    auto undo() -> void;
+
+    auto redo() -> void;
+
+    [[nodiscard]] auto hasObject(std::uint32_t object) const -> bool;
+
+    [[nodiscard]] auto materialOf(std::uint32_t object) const -> std::uint32_t;
+
+    [[nodiscard]] auto canRemoveObject() const -> bool;
+
+    // * stands on what the middle of the image shows. The definition is written like in a file.
+    auto addObject(const std::string& definition) -> std::optional<std::uint32_t>;
+
+    auto addMesh(const std::filesystem::path& file) -> std::optional<std::uint32_t>;
+
+    auto duplicateObject(std::uint32_t object) -> std::optional<std::uint32_t>;
+
+    auto removeObject(std::uint32_t object) -> void;
 
     auto applyMaterial(std::uint32_t index) -> void;
 
@@ -111,7 +144,31 @@ private:
         Extent size;
     };
 
+    struct Edits
+    {
+        RenderSettings settings;
+        std::vector<Texture> textures;
+        std::vector<Material> materials;
+        std::vector<SceneObject> objects;
+        std::vector<std::string> materialNames;
+        std::set<std::uint32_t> changedMaterials;
+        std::optional<Sky> sky;
+        Vec3 surroundings;
+        float rotation = 0;
+        bool hasPhoto = false;
+    };
+
     auto load(bool keepsCamera) -> void;
+
+    [[nodiscard]] auto edits() const -> Edits;
+
+    auto restore(const Edits& edits) -> void;
+
+    auto sendQuality() -> void;
+
+    [[nodiscard]] auto freePlace() -> Vec3;
+
+    auto standOn(std::uint32_t object, const Vec3& place, float largestSide) -> void;
 
     [[nodiscard]] auto shownCamera() const -> Camera;
 
@@ -123,6 +180,7 @@ private:
     FlyCamera camera_{Camera{}};
     std::optional<Observer> observer_;
     std::set<std::uint32_t> changedMaterials_;
+    EditHistory<Edits> history_;
     std::shared_ptr<const PreparedScene> prepared_;
     std::unique_ptr<Explorer> explorer_;
     std::filesystem::file_time_type lastChange_;
@@ -132,6 +190,7 @@ private:
     float speed_ = 1;
     float reach_ = 1;
     bool hasMoved_ = false;
+    bool isEdited_ = false;
 };
 
 } // namespace raytracer

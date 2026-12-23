@@ -262,6 +262,61 @@ auto drawIcon(
         canvas.AddLine(at(-8, 8), at(8, 8), color, line);
         canvas.AddLine(at(8, 8), at(8, 3), color, line);
         break;
+
+    case Icon::Undo:
+        canvas.PathArcTo(at(0, 2), 6 * unit, -pi * 0.85F, pi * 0.35F);
+        canvas.PathStroke(color, 0, line);
+        canvas.AddTriangleFilled(at(-9, -5), at(-2, -4), at(-7, 2), color);
+        break;
+
+    case Icon::Redo:
+        canvas.PathArcTo(at(0, 2), 6 * unit, pi * 0.65F, pi * 1.85F);
+        canvas.PathStroke(color, 0, line);
+        canvas.AddTriangleFilled(at(9, -5), at(2, -4), at(7, 2), color);
+        break;
+
+    case Icon::Sphere:
+        canvas.AddCircle(at(0, 0), 8 * unit, color, 0, line);
+        canvas.AddEllipse(at(0, 0), {8 * unit, 2.6F * unit}, color, 0, 0, line);
+        break;
+
+    case Icon::Box:
+        canvas.AddQuad(at(0, -9), at(8, -5), at(0, -1), at(-8, -5), color, line);
+        canvas.AddLine(at(-8, -5), at(-8, 5), color, line);
+        canvas.AddLine(at(8, -5), at(8, 5), color, line);
+        canvas.AddLine(at(0, -1), at(0, 9), color, line);
+        canvas.AddLine(at(-8, 5), at(0, 9), color, line);
+        canvas.AddLine(at(8, 5), at(0, 9), color, line);
+        break;
+
+    case Icon::Cylinder:
+        canvas.AddEllipse(at(0, -6), {6 * unit, 2.4F * unit}, color, 0, 0, line);
+        canvas.AddLine(at(-6, -6), at(-6, 6), color, line);
+        canvas.AddLine(at(6, -6), at(6, 6), color, line);
+        canvas.PathEllipticalArcTo(at(0, 6), {6 * unit, 2.4F * unit}, 0, 0, pi);
+        canvas.PathStroke(color, 0, line);
+        break;
+
+    case Icon::Cone:
+        canvas.AddLine(at(0, -9), at(-7, 6), color, line);
+        canvas.AddLine(at(0, -9), at(7, 6), color, line);
+        canvas.PathEllipticalArcTo(at(0, 6), {7 * unit, 2.6F * unit}, 0, 0, pi);
+        canvas.PathStroke(color, 0, line);
+        break;
+
+    case Icon::Torus:
+        canvas.AddEllipse(at(0, 0), {9 * unit, 6 * unit}, color, 0, 0, line);
+        canvas.AddEllipse(at(0, -0.5F), {4 * unit, 1.8F * unit}, color, 0, 0, line);
+        break;
+
+    case Icon::Lamp:
+        canvas.PathArcTo(at(0, -2), 6 * unit, pi * 0.7F, pi * 2.3F);
+        canvas.PathStroke(color, 0, line);
+        canvas.AddLine(at(-3.5F, 3), at(-3, 6), color, line);
+        canvas.AddLine(at(3.5F, 3), at(3, 6), color, line);
+        canvas.AddLine(at(-3, 6), at(3, 6), color, line);
+        canvas.AddLine(at(-2, 9), at(2, 9), color, line);
+        break;
     }
 }
 

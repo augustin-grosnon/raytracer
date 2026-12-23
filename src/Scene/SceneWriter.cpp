@@ -10,7 +10,6 @@
 #include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -267,6 +266,51 @@ private:
     const SceneSource& source_;
 };
 
+auto objectsText(
+    std::span<const SceneObject> objects
+) -> std::string
+{
+    std::string text;
+
+    for (const auto& object : objects)
+    {
+        if (!object.definition.empty())
+        {
+            text += std::format("{}    {}", text.empty() ? "" : ",\n", object.definition);
+        }
+    }
+
+    return text.empty() ? text : std::format("\nobjects = (\n{}\n);\n", text);
+}
+
+auto placementsText(
+    std::span<const SceneObject> objects
+) -> std::string
+{
+    std::string text;
+
+    for (const auto& object : objects)
+    {
+        if (object.isRemoved)
+        {
+            text += std::format("    {} = {{ removed = true; }};\n", object.name);
+        }
+        else if (object.isPlaced)
+        {
+            const auto& [move, turn, size] = object.placement;
+            text += std::format(
+                "    {} = {{ move = {}; turn = {}; size = {}; }};\n",
+                object.name,
+                toText(move),
+                toText(turn),
+                toText(size)
+            );
+        }
+    }
+
+    return text.empty() ? text : std::format("\nplacements = {{\n{}}};\n", text);
+}
+
 } // namespace
 
 auto sceneText(
@@ -298,29 +342,7 @@ auto sceneText(
         text += "};\n";
     }
 
-    if (std::ranges::contains(source.objects, true, &SceneObject::isPlaced))
-    {
-        text += "\nplacements = {\n";
-
-        for (const auto& object : source.objects)
-        {
-            if (object.isPlaced)
-            {
-                const auto& [move, turn, size] = object.placement;
-                text += std::format(
-                    "    {} = {{ move = {}; turn = {}; size = {}; }};\n",
-                    object.name,
-                    toText(move),
-                    toText(turn),
-                    toText(size)
-                );
-            }
-        }
-
-        text += "};\n";
-    }
-
-    return text;
+    return text + objectsText(scene.objects) + placementsText(scene.objects);
 }
 
 auto saveText(

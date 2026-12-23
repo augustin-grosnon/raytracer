@@ -8,6 +8,7 @@
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/RenderSettings.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Shape.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
@@ -31,6 +32,7 @@ struct Scene
     std::vector<Facet> facets;
     std::vector<FacetAttributes> facetAttributes;
     std::vector<Shape> shapes;
+    std::vector<SceneObject> objects;
 };
 
 } // namespace raytracer

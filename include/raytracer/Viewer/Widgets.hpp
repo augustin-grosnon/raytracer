@@ -24,7 +24,15 @@ enum class Icon : std::uint8_t
     Play,
     Pause,
     Again,
-    Save
+    Save,
+    Undo,
+    Redo,
+    Sphere,
+    Box,
+    Cylinder,
+    Cone,
+    Torus,
+    Lamp
 };
 
 struct SliderRange

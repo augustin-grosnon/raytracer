@@ -227,6 +227,7 @@ if (RAYTRACER_BUILD_VIEWER)
         PRIVATE
             src/Viewer/Explorer.cpp
             src/Viewer/FlyCamera.cpp
+            src/Viewer/Handles.cpp
             src/Viewer/LiveRenderer.cpp
             src/Viewer/Pages/CameraPage.cpp
             src/Viewer/Pages/LightPage.cpp

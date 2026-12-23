@@ -7,7 +7,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
-#include "raytracer/Scene/SceneSource.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Shape.hpp"
 
 #include <optional>
@@ -21,7 +21,7 @@ class ObjectReader
 public:
 
     ObjectReader(
-        Scene& scene, SceneSource& source, const FileResolver& files, MaterialReader& materials
+        Scene& scene, Geometry& geometry, const FileResolver& files, MaterialReader& materials
     );
 
     auto read(const Setting& object) -> void;
@@ -34,12 +34,13 @@ private:
     auto addShape(const Setting& object, ShapeKind kind, const Vec3& scale, float tubeRadius = 0)
         -> void;
 
+    auto addCopy(const Setting& original) -> void;
+
     Scene& scene_;
-    SceneSource& source_;
+    Geometry& geometry_;
     const FileResolver& files_;
     MaterialReader& materials_;
     std::string name_;
-    int count_ = 0;
 };
 
 } // namespace raytracer

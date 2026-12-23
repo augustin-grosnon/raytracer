@@ -15,14 +15,17 @@ add_executable(
     ${PROJECT_SOURCE_DIR}/src/App/SceneList.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/Explorer.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/FlyCamera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Viewer/Handles.cpp
     ${PROJECT_SOURCE_DIR}/src/Viewer/PathStory.cpp
     BsdfTest.cpp
     BvhTest.cpp
     CausticTest.cpp
     DenoiserTest.cpp
+    EditHistoryTest.cpp
     ExplorerTest.cpp
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp
+    HandlesTest.cpp
     HistoryTest.cpp
     ImageTest.cpp
     LightTreeTest.cpp

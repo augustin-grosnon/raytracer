@@ -22,7 +22,6 @@ struct SceneSource
     std::vector<std::filesystem::path> imagePaths;
     std::filesystem::path environmentImage;
     std::optional<Sky> sky;
-    std::vector<SceneObject> objects;
     Geometry original;
 };
 

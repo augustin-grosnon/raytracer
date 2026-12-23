@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <imgui.h>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -271,23 +272,126 @@ auto drawEditor(
     }
 }
 
+struct NewObject
+{
+    Icon icon;
+    const char* name;
+    const char* definition;
+};
+
+constexpr std::array newObjects{
+    NewObject{
+        .icon = Icon::Sphere,
+        .name = "Sphere",
+        .definition = R"({ type = "sphere"; center = [0.0, 1.0, 0.0]; radius = 1.0; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Box,
+        .name = "Box",
+        .definition = R"({ type = "box"; from = [-1.0, 0.0, -1.0]; to = [1.0, 2.0, 1.0]; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Cylinder,
+        .name = "Cylinder",
+        .definition =
+            R"({ type = "cylinder"; center = [0.0, 0.0, 0.0]; radius = 1.0; height = 2.0; )"
+            R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Cone,
+        .name = "Cone",
+        .definition = R"({ type = "cone"; center = [0.0, 0.0, 0.0]; radius = 1.0; height = 2.0; )"
+                      R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Torus,
+        .name = "Torus",
+        .definition =
+            R"({ type = "torus"; center = [0.0, 0.0, 0.0]; radius = 1.0; tubeRadius = 0.35; )"
+            R"(transforms = ({ rotate = 90.0; axis = "x"; }); )"
+            R"(material = { type = "diffuse"; color = [0.8, 0.8, 0.8]; }; })",
+    },
+    NewObject{
+        .icon = Icon::Lamp,
+        .name = "Lamp",
+        .definition = R"({ type = "sphere"; center = [0.0, 1.0, 0.0]; radius = 1.0; )"
+                      R"(material = { type = "light"; intensity = 10.0; }; })",
+    },
+};
+
+auto select(
+    const Workspace& workspace, Selection& selection, std::optional<std::uint32_t> object
+) -> void
+{
+    if (object)
+    {
+        selection.object = object;
+        selection.material = workspace.materialOf(*object);
+    }
+}
+
+auto drawNewObjects(
+    Workspace& workspace, Selection& selection
+) -> void
+{
+    groupTitle("Add");
+
+    for (const auto& [icon, name, definition] : newObjects)
+    {
+        if (iconButton(name, icon, name))
+        {
+            select(workspace, selection, workspace.addObject(definition));
+        }
+
+        ImGui::SameLine();
+    }
+
+    ImGui::NewLine();
+    mutedText("Drop an OBJ file on the window to add a mesh.");
+}
+
+auto drawOperations(
+    Workspace& workspace, Selection& selection
+) -> void
+{
+    const auto object = *selection.object;
+    const auto width = (ImGui::GetContentRegionAvail().x - scaled(8)) / 2;
+
+    if (button("Duplicate", width))
+    {
+        select(workspace, selection, workspace.duplicateObject(object));
+    }
+
+    ImGui::SameLine(0, scaled(8));
+    ImGui::BeginDisabled(!workspace.canRemoveObject());
+
+    if (button("Delete", width))
+    {
+        workspace.removeObject(object);
+        selection.object.reset();
+        selection.material.reset();
+    }
+
+    ImGui::EndDisabled();
+}
+
 auto drawPlacement(
     Workspace& workspace, std::uint32_t index
 ) -> void
 {
-    auto& object = workspace.source().objects[index];
+    auto& object = workspace.scene().objects[index];
     auto& [move, turn, size] = object.placement;
     const auto far = workspace.reach() * 1.5F;
     const SliderRange range{.low = -far, .high = far};
 
     groupTitle(object.name);
-    mutedText("Drag it to move it, with Shift to lift it.");
-    ImGui::Dummy({0, scaled(2)});
     auto isChanged = slider("Move on X", move.x, range);
     isChanged |= slider("Move up", move.y, range);
     isChanged |= slider("Move on Z", move.z, range);
     isChanged |= slider("Turn", turn, {.low = -180, .high = 180, .format = "%.0f°"});
-    isChanged |= slider("Size", size, {.low = 0.1F, .high = 10, .isLogarithmic = true});
+    isChanged |= slider("Size", size, {.low = 0.01F, .high = 100, .isLogarithmic = true});
 
     if (button("Back to its place", -1))
     {
@@ -312,7 +416,14 @@ auto drawObjectsPage(
     if (selection.object && selection.material)
     {
         drawPlacement(workspace, *selection.object);
-        const auto& object = workspace.source().objects[*selection.object].name;
+        drawOperations(workspace, selection);
+
+        if (!selection.object || !selection.material)
+        {
+            return;
+        }
+
+        const auto& object = workspace.scene().objects[*selection.object].name;
         const auto& material = workspace.source().materialNames[*selection.material];
         groupTitle(object == material ? "Material" : "Material " + material);
         drawEditor(workspace, *selection.material);
@@ -320,6 +431,13 @@ auto drawObjectsPage(
     }
 
     mutedText("Click an object in the image to change it.");
+    drawNewObjects(workspace, selection);
+
+    if (selection.object)
+    {
+        return;
+    }
+
     groupTitle("Materials");
     drawList(workspace, selection);
 

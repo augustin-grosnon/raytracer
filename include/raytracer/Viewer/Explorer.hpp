@@ -9,14 +9,12 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
-#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Viewer/PathStory.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <vector>
 
 namespace raytracer
@@ -38,9 +36,7 @@ public:
         Image<std::int32_t> objects;
     };
 
-    explicit Explorer(
-        std::shared_ptr<const PreparedScene> scene, std::span<const SceneObject> objects = {}
-    );
+    explicit Explorer(std::shared_ptr<const PreparedScene> scene);
 
     [[nodiscard]] auto scene() const -> const PreparedScene&;
 

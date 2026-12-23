@@ -53,12 +53,14 @@ Window controls
   Tab                   Hide the panel
   Left, Right           Previous, next scene, or step of a path
   W A S D               Move
-  Space, Ctrl           Up, down
+  Space, C              Up, down
   Mouse drag            Look around
   Right drag            Turn around the target
   Mouse wheel           Closer, farther
   R                     Back to the first view
   P                     Save the image
+  Ctrl Z, Ctrl Shift Z  Undo, redo
+  Ctrl D, Delete        Duplicate, delete the selected object
   Escape                Close
 )";
 

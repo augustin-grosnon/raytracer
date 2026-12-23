@@ -9,7 +9,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
-#include "raytracer/Scene/SceneSource.hpp"
+#include "raytracer/Scene/SceneObject.hpp"
 #include "raytracer/Scene/Shape.hpp"
 
 #include <algorithm>
@@ -131,10 +131,10 @@ auto boxMesh(
 } // namespace
 
 ObjectReader::ObjectReader(
-    Scene& scene, SceneSource& source, const FileResolver& files, MaterialReader& materials
+    Scene& scene, Geometry& geometry, const FileResolver& files, MaterialReader& materials
 )
     : scene_(scene)
-    , source_(source)
+    , geometry_(geometry)
     , files_(files)
     , materials_(materials)
 {
@@ -146,7 +146,7 @@ auto ObjectReader::read(
 {
     const auto& typeSetting = required(object, "type");
     const auto type = toText(typeSetting);
-    name_ = std::format("{}-{}", type, ++count_);
+    name_ = std::format("{}-{}", type, scene_.objects.size() + 1);
     const auto vector = [&](const char* key) -> Vec3 { return toVector(required(object, key)); };
     const auto positive = [&](const char* key) -> float {
         return toPositive(required(object, key));
@@ -235,6 +235,11 @@ auto ObjectReader::read(
         const auto isSmooth = object.exists("smooth") && toFlag(object["smooth"]);
         addFacets(object, unwrap(path, loadMesh(files_.resolve(path), isSmooth)), Vec3{});
     }
+    else if (type == "copy")
+    {
+        expectKeys(object, {"type", "of"});
+        addCopy(required(object, "of"));
+    }
     else
     {
         throw SceneError(typeSetting, std::format("unknown object type \"{}\"", type));
@@ -263,10 +268,10 @@ auto ObjectReader::addFacets(
     const auto toObject = transform.inverse();
     const auto isMirrored = transform.determinant() < 0;
 
-    source_.objects.push_back({
+    scene_.objects.push_back({
         .name = name_,
         .center = transform.point(*center),
-        .first = static_cast<std::uint32_t>(scene_.facets.size()),
+        .source = static_cast<std::uint32_t>(geometry_.facets.size()),
         .count = static_cast<std::uint32_t>(mesh.facets.size()),
     });
 
@@ -292,8 +297,8 @@ auto ObjectReader::addFacets(
 
         attributes.material = appearance.material;
         attributes.medium = appearance.medium;
-        scene_.facets.push_back(facet);
-        scene_.facetAttributes.push_back(attributes);
+        geometry_.facets.push_back(facet);
+        geometry_.facetAttributes.push_back(attributes);
     }
 }
 
@@ -306,13 +311,13 @@ auto ObjectReader::addShape(
     const auto toWorld =
         readTransforms(object, center) * Transform::translate(center) * Transform::scale(scale);
 
-    source_.objects.push_back({
+    scene_.objects.push_back({
         .name = name_,
         .center = toWorld.point({}),
-        .first = static_cast<std::uint32_t>(scene_.shapes.size()),
+        .source = static_cast<std::uint32_t>(geometry_.shapes.size()),
         .isShape = true,
     });
-    scene_.shapes.push_back({
+    geometry_.shapes.push_back({
         .toWorld = toWorld,
         .toObject = toWorld.inverse(),
         .kind = kind,
@@ -320,6 +325,24 @@ auto ObjectReader::addShape(
         .material = appearance.material,
         .medium = appearance.medium,
     });
+}
+
+auto ObjectReader::addCopy(
+    const Setting& original
+) -> void
+{
+    const auto name = toText(original);
+    const auto known = std::ranges::find(scene_.objects, name, &SceneObject::name);
+
+    if (known == scene_.objects.end())
+    {
+        throw SceneError(original, std::format("no object is named \"{}\"", name));
+    }
+
+    auto copy = *known;
+    copy.name = name_;
+    copy.isRemoved = false;
+    scene_.objects.push_back(std::move(copy));
 }
 
 } // namespace raytracer

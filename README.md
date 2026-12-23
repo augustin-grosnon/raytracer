@@ -87,12 +87,14 @@ The icons on the left open its pages, and so do the keys 1 to 6.
 
 | Page | What it does |
 | --- | --- |
-| Scenes | Opens a scene. A scene file dropped on the window opens too |
+| Scenes | Opens a scene. A scene file dropped on the window opens too, and an OBJ file is added to the scene |
 | Camera | Field of view, blur, focus and speed, and the list of controls |
 | Light | Color, sky or photo around the scene, and the lamps |
-| Objects | Moves, turns and resizes the object you click, and changes its material |
+| Objects | Adds objects. Moves, turns, resizes, duplicates or deletes the one you click, and changes its material |
 | Render | Quality, colors and device. Saves the image, or the edited scene in a new file |
 | Paths of light | Shows the camera inside the scene and the paths that light follows |
+
+Ctrl+Z undoes an edit and Ctrl+Shift+Z brings it back. Moving the camera is not an edit.
 
 While something moves, the window shows small images that reuse the previous ones. The full image starts once you stop. A scene also reloads when its file changes.
 

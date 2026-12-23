@@ -147,6 +147,211 @@ auto Workspace::load(
 
     loaded_.scene.camera = camera_.camera();
     fileNumber_ = live_.open(std::make_shared<const Scene>(loaded_.scene));
+    history_.restart(edits());
+    isEdited_ = false;
+}
+
+auto Workspace::edits() const -> Edits
+{
+    const auto& [scene, source, _] = loaded_;
+
+    return {
+        .settings = scene.settings,
+        .textures = scene.textures,
+        .materials = scene.materials,
+        .objects = scene.objects,
+        .materialNames = source.materialNames,
+        .changedMaterials = changedMaterials_,
+        .sky = source.sky,
+        .surroundings = scene.environment.color,
+        .rotation = scene.environment.rotation,
+        .hasPhoto = scene.environment.image && !source.sky,
+    };
+}
+
+auto Workspace::restore(
+    const Edits& edits
+) -> void
+{
+    auto& [scene, source, _] = loaded_;
+    scene.settings = edits.settings;
+    scene.textures = edits.textures;
+    scene.materials = edits.materials;
+    scene.objects = edits.objects;
+    source.materialNames = edits.materialNames;
+    changedMaterials_ = edits.changedMaterials;
+    source.sky = edits.sky;
+
+    if (source.sky)
+    {
+        scene.environment = source.sky->paint(edits.rotation);
+    }
+    else
+    {
+        scene.environment = edits.hasPhoto ? firstEnvironment_ : Environment{};
+    }
+
+    scene.environment.color = edits.surroundings;
+    scene.environment.rotation = edits.rotation;
+    arrangeObjects(scene, source.original);
+    applyScene();
+    sendQuality();
+    isEdited_ = false;
+}
+
+auto Workspace::recordEdits() -> void
+{
+    if (std::exchange(isEdited_, false))
+    {
+        history_.record(edits());
+    }
+}
+
+auto Workspace::canUndo() const -> bool
+{
+    return isEdited_ || history_.canUndo();
+}
+
+auto Workspace::canRedo() const -> bool
+{
+    return !isEdited_ && history_.canRedo();
+}
+
+auto Workspace::undo() -> void
+{
+    recordEdits();
+
+    if (history_.canUndo())
+    {
+        restore(history_.undo());
+    }
+}
+
+auto Workspace::redo() -> void
+{
+    if (canRedo())
+    {
+        restore(history_.redo());
+    }
+}
+
+auto Workspace::hasObject(
+    std::uint32_t object
+) const -> bool
+{
+    const auto& objects = loaded_.scene.objects;
+    return object < objects.size() && !objects[object].isRemoved;
+}
+
+auto Workspace::materialOf(
+    std::uint32_t object
+) const -> std::uint32_t
+{
+    return loaded_.source.original.materialOf(loaded_.scene.objects[object]);
+}
+
+auto Workspace::canRemoveObject() const -> bool
+{
+    return std::ranges::count(loaded_.scene.objects, false, &SceneObject::isRemoved) > 1;
+}
+
+auto Workspace::freePlace() -> Vec3
+{
+    const auto& camera = camera_.camera();
+    const auto* const seen = explorer();
+
+    if (seen != nullptr)
+    {
+        constexpr Extent size{.width = 1, .height = 1};
+
+        if (const auto sight = seen->look(camera, size, {.x = 0.5F, .y = 0.5F}))
+        {
+            return sight->surface.point;
+        }
+    }
+
+    return camera.target;
+}
+
+auto Workspace::standOn(
+    std::uint32_t object, const Vec3& place, float largestSide
+) -> void
+{
+    auto& placed = loaded_.scene.objects[object];
+    const auto bounds = loaded_.source.original.boundsOf(placed);
+    const auto size = largestSide / largest(bounds.extent());
+    const Vec3 foot{bounds.center().x, bounds.lower.y, bounds.center().z};
+    placed.placement = {
+        .move = place - placed.center - ((foot - placed.center) * size),
+        .size = size,
+    };
+    applyPlacement(object);
+}
+
+auto Workspace::addObject(
+    const std::string& definition
+) -> std::optional<std::uint32_t>
+{
+    constexpr auto shareOfView = 0.15F;
+    const auto place = freePlace();
+    const auto added = raytracer::addObject(loaded_.scene, loaded_.source, definition);
+
+    if (!added)
+    {
+        notify(added.error().message, true);
+        return std::nullopt;
+    }
+
+    const auto object = static_cast<std::uint32_t>(loaded_.scene.objects.size() - 1);
+    standOn(object, place, length(place - camera_.camera().position) * shareOfView);
+    return object;
+}
+
+auto Workspace::addMesh(
+    const std::filesystem::path& file
+) -> std::optional<std::uint32_t>
+{
+    return addObject(
+        std::format(
+            R"({{ type = "mesh"; path = "{}"; material = {{ type = "diffuse"; }}; }})",
+            std::filesystem::absolute(file).generic_string()
+        )
+    );
+}
+
+auto Workspace::duplicateObject(
+    std::uint32_t object
+) -> std::optional<std::uint32_t>
+{
+    auto& [scene, source, _] = loaded_;
+    const auto definition =
+        std::format(R"({{ type = "copy"; of = "{}"; }})", scene.objects[object].name);
+
+    if (const auto added = raytracer::addObject(scene, source, definition); !added)
+    {
+        notify(added.error().message, true);
+        return std::nullopt;
+    }
+
+    auto& copy = scene.objects.back();
+    const auto width = source.original.boundsOf(copy).extent().x * copy.placement.size;
+    copy.placement.move.x += std::clamp(width * 1.1F, reach_ * 0.05F, reach_ * 0.5F);
+
+    const auto index = static_cast<std::uint32_t>(scene.objects.size() - 1);
+    applyPlacement(index);
+    return index;
+}
+
+auto Workspace::removeObject(
+    std::uint32_t object
+) -> void
+{
+    if (canRemoveObject())
+    {
+        loaded_.scene.objects[object].isRemoved = true;
+        arrangeObjects(loaded_.scene, loaded_.source.original);
+        applyScene();
+    }
 }
 
 auto Workspace::reloadIfChanged() -> void
@@ -208,7 +413,7 @@ auto Workspace::applyPlacement(
     std::uint32_t object
 ) -> void
 {
-    auto& placed = loaded_.source.objects[object];
+    auto& placed = loaded_.scene.objects[object];
     placed.isPlaced = true;
     placeObject(loaded_.scene, loaded_.source.original, placed);
     applyScene();
@@ -216,6 +421,7 @@ auto Workspace::applyPlacement(
 
 auto Workspace::applyScene() -> void
 {
+    isEdited_ = true;
     live_.edit(std::make_shared<const Scene>(loaded_.scene));
 }
 
@@ -234,6 +440,12 @@ auto Workspace::applySky() -> void
 }
 
 auto Workspace::applyQuality() -> void
+{
+    isEdited_ = true;
+    sendQuality();
+}
+
+auto Workspace::sendQuality() -> void
 {
     auto settings = loaded_.scene.settings;
 
@@ -273,7 +485,7 @@ auto Workspace::observe(
 
     if (isResized)
     {
-        applyQuality();
+        sendQuality();
     }
 
     live_.look(observer);
@@ -282,7 +494,7 @@ auto Workspace::observe(
 auto Workspace::stopObserving() -> void
 {
     observer_.reset();
-    applyQuality();
+    sendQuality();
     live_.look(shownCamera());
 }
 
@@ -355,7 +567,7 @@ auto Workspace::explorer() -> const Explorer*
 
     if (!explorer_ && prepared_)
     {
-        explorer_ = std::make_unique<Explorer>(prepared_, loaded_.source.objects);
+        explorer_ = std::make_unique<Explorer>(prepared_);
     }
 
     return explorer_.get();

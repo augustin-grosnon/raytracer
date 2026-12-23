@@ -10,6 +10,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneObject.hpp"
+#include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Sky.hpp"
 
 #include <algorithm>
@@ -21,6 +22,7 @@
 #include <libconfig.h++>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -180,13 +182,14 @@ public:
     {
         read(path);
         readObjects();
+        readPlacements();
+        arrangeObjects(result_.scene, result_.source.original);
 
         if (result_.scene.facets.empty() && result_.scene.shapes.empty())
         {
             throw SceneError(std::format("{}: the scene has no objects", path.string()));
         }
 
-        readPlacements();
         return std::move(result_);
     }
 
@@ -280,29 +283,28 @@ private:
 
     auto readPlacements() -> void
     {
-        auto& [scene, source, _] = result_;
-        source.original = Geometry::of(scene);
+        auto& objects = result_.scene.objects;
 
         for (const auto* const placements : placements_)
         {
             for (const auto& setting : *placements)
             {
                 const auto object =
-                    std::ranges::find(source.objects, setting.getName(), &SceneObject::name);
+                    std::ranges::find(objects, setting.getName(), &SceneObject::name);
 
-                if (object == source.objects.end())
+                if (object == objects.end())
                 {
                     throw SceneError(
                         setting, std::format("no object is named \"{}\"", setting.getName())
                     );
                 }
 
-                expectKeys(setting, {"move", "turn", "size"});
+                expectKeys(setting, {"move", "turn", "size", "removed"});
                 readOptional(setting, "move", object->placement.move, toVector);
                 readOptional(setting, "turn", object->placement.turn, toFloat);
                 readOptional(setting, "size", object->placement.size, toPositive);
+                readOptional(setting, "removed", object->isRemoved, toFlag);
                 object->isPlaced = true;
-                placeObject(scene, source.original, *object);
             }
         }
     }
@@ -313,7 +315,7 @@ private:
     std::vector<const Setting*> placements_;
     FileResolver files_;
     MaterialReader materials_{result_.scene, result_.source, files_};
-    ObjectReader objects_{result_.scene, result_.source, files_, materials_};
+    ObjectReader objects_{result_.scene, result_.source.original, files_, materials_};
 };
 
 } // namespace
@@ -333,6 +335,34 @@ auto loadScene(
     catch (const libconfig::ConfigException& error)
     {
         return std::unexpected(Error{std::format("{}: {}", path.string(), error.what())});
+    }
+}
+
+auto addObject(
+    Scene& scene, SceneSource& source, const std::string& definition
+) -> Result<void>
+{
+    try
+    {
+        libconfig::Config config;
+        config.setAutoConvert(true);
+        config.readString(std::format("object = {};", definition));
+
+        FileResolver files;
+        static_cast<void>(files.enter(std::filesystem::current_path()));
+        MaterialReader materials(scene, source, files);
+        ObjectReader(scene, source.original, files, materials).read(config.getRoot()["object"]);
+        scene.objects.back().definition = definition;
+        arrangeObjects(scene, source.original);
+        return {};
+    }
+    catch (const SceneError& error)
+    {
+        return std::unexpected(Error{error.what()});
+    }
+    catch (const libconfig::ConfigException& error)
+    {
+        return std::unexpected(Error{error.what()});
     }
 }
 
