@@ -27,6 +27,7 @@ add_executable(
     ExplorerTest.cpp
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp
+    GltfTest.cpp
     HandlesTest.cpp
     HistoryTest.cpp
     ImageTest.cpp

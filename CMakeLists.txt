@@ -44,7 +44,12 @@ FetchContent_Declare(
     URL https://github.com/nothings/stb/archive/21866938dc8288aec83f31bb02e655a0d3847cd7.zip
     URL_HASH SHA256=29989d2654989c2212bbecfe689c36f54a77b383d02fdf647c90ea6c1ebca396
 )
-FetchContent_MakeAvailable(stb)
+FetchContent_Declare(
+    cgltf
+    URL https://github.com/jkuhlmann/cgltf/archive/refs/tags/v1.15.tar.gz
+    URL_HASH SHA256=84e352092e5cd6aab7f66de62ddb66beb5e6f18d412ca9d12950d7a55bfef25a
+)
+FetchContent_MakeAvailable(stb cgltf)
 
 find_package(PkgConfig REQUIRED)
 find_package(Threads REQUIRED)
@@ -58,6 +63,15 @@ add_library(
 target_include_directories(raytracer_stb SYSTEM PUBLIC ${stb_SOURCE_DIR})
 target_compile_options(raytracer_stb PRIVATE -w)
 set_target_properties(raytracer_stb PROPERTIES CXX_CLANG_TIDY "")
+
+add_library(
+    raytracer_cgltf
+    STATIC
+    src/Scene/Cgltf.cpp
+)
+target_include_directories(raytracer_cgltf SYSTEM PUBLIC ${cgltf_SOURCE_DIR})
+target_compile_options(raytracer_cgltf PRIVATE -w)
+set_target_properties(raytracer_cgltf PROPERTIES CXX_CLANG_TIDY "")
 
 add_library(
     raytracer_core
@@ -87,6 +101,7 @@ add_library(
     src/Render/Renderer.cpp
     src/Scene/CausticTarget.cpp
     src/Scene/Facet.cpp
+    src/Scene/Gltf.cpp
     src/Scene/LightTree.cpp
     src/Scene/Loading/FileResolver.cpp
     src/Scene/Loading/MaterialReader.cpp
@@ -108,6 +123,7 @@ target_link_libraries(
     raytracer_core
     PRIVATE
         PkgConfig::libconfig
+        raytracer_cgltf
         raytracer_stb
     PUBLIC
         Threads::Threads

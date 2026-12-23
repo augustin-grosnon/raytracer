@@ -6,6 +6,7 @@
 #include "raytracer/Render/DeviceFactory.hpp"
 #include "raytracer/Scene/Camera.hpp"
 #include "raytracer/Scene/Environment.hpp"
+#include "raytracer/Scene/Gltf.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneLoader.hpp"
 #include "raytracer/Scene/SceneObject.hpp"
@@ -311,10 +312,12 @@ auto Workspace::addMesh(
     const std::filesystem::path& file
 ) -> std::optional<std::uint32_t>
 {
+    const auto* const material = isGltf(file) ? "" : R"( material = { type = "diffuse"; };)";
     return addObject(
         std::format(
-            R"({{ type = "mesh"; path = "{}"; material = {{ type = "diffuse"; }}; }})",
-            std::filesystem::absolute(file).generic_string()
+            R"({{ type = "mesh"; path = "{}";{} }})",
+            std::filesystem::absolute(file).generic_string(),
+            material
         )
     );
 }

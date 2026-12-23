@@ -3,6 +3,7 @@
 #include "raytracer/Error.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
+#include "raytracer/Scene/Gltf.hpp"
 
 #include <algorithm>
 #include <array>
@@ -283,6 +284,11 @@ auto loadMesh(
     const std::filesystem::path& path, bool isSmooth
 ) -> Result<Mesh>
 {
+    if (isGltf(path))
+    {
+        return loadGltf(path);
+    }
+
     std::ifstream file(path, std::ios::binary);
 
     if (!file)

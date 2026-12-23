@@ -134,10 +134,16 @@ materials = {
 | `torus` | `center`, `radius`, `tubeRadius` |
 | `infiniteCylinder` | `center`, `radius` |
 | `infiniteCone` | `center`, the tip |
-| `mesh` | `path` of an OBJ file, `smooth` to round its shading |
+| `mesh` | `path` of an OBJ or glTF file, `smooth` to round the shading of an OBJ file |
 | `copy` | `of`, the name of an earlier object like `sphere-3`. It has the same material and takes no other setting |
 
 Cylinders and cones stand along the Y axis, and a torus faces the Z axis. The front of a quad or a triangle is the side from which `u` turns to `v`, or `a`, `b`, `c` turn, counterclockwise.
+
+### glTF files
+
+A `.gltf` or `.glb` mesh brings its own materials when the object has no `material` and no `medium`. They are named after the object, so `mesh-3-1` replaces the first material of `mesh-3`.
+
+Images are only read when they are separate files. In Blender, export with the format "glTF Separate". A texture that tells which parts are metal is ignored, and the whole material becomes plastic. Compressed meshes, animations, cameras and lights are not read.
 
 ### Transforms
 

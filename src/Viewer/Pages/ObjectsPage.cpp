@@ -349,7 +349,7 @@ auto drawNewObjects(
     }
 
     ImGui::NewLine();
-    mutedText("Drop an OBJ file on the window to add a mesh.");
+    mutedText("Drop an OBJ or glTF file on the window to add a mesh.");
 }
 
 auto drawOperations(

@@ -250,7 +250,18 @@ auto ObjectReader::addFacets(
     const Setting& object, const Mesh& mesh, std::optional<Vec3> center
 ) -> void
 {
-    const auto appearance = materials_.readAppearance(object, name_);
+    const auto hasOwnMaterials =
+        !mesh.materials.empty() && !object.exists("material") && !object.exists("medium");
+    const auto appearance =
+        hasOwnMaterials ? Appearance{} : materials_.readAppearance(object, name_);
+    std::vector<std::uint32_t> ownMaterials;
+
+    for (auto index = std::size_t{0}; hasOwnMaterials && index < mesh.materials.size(); ++index)
+    {
+        ownMaterials.push_back(materials_.addMeshMaterial(
+            object, mesh.materials[index], std::format("{}-{}", name_, index + 1)
+        ));
+    }
 
     if (!center)
     {
@@ -295,7 +306,8 @@ auto ObjectReader::addFacets(
             std::swap(attributes.uvs[1], attributes.uvs[2]);
         }
 
-        attributes.material = appearance.material;
+        attributes.material =
+            hasOwnMaterials ? ownMaterials[attributes.material] : appearance.material;
         attributes.medium = appearance.medium;
         geometry_.facets.push_back(facet);
         geometry_.facetAttributes.push_back(attributes);

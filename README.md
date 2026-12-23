@@ -21,7 +21,7 @@ Rendered by the team in 2024 with the first version. The [website](https://augus
 - **Devices**: every CPU core with AVX2 or AVX-512 when available, or any OpenCL 1.2 GPU
 - **Window**: browse the scenes, move the camera in real time, edit the objects, the light and the lens, then save the scene or the image
 - **Light paths**: follow in 3D how a pixel gets its color, one bounce at a time
-- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori and OBJ meshes
+- **Shapes**: spheres, boxes, quads, triangles, cylinders, cones, tori, OBJ and glTF meshes
 - **Materials**: diffuse, metal, glass, plastic, lights, colored films, fog and smoke
 - **Textures**: images, normal maps, checkers, noise and marble
 - **Lighting**: any object can be a light, and HDR images or a sky with a sun can light the scene
@@ -87,7 +87,7 @@ The icons on the left open its pages, and so do the keys 1 to 6.
 
 | Page | What it does |
 | --- | --- |
-| Scenes | Opens a scene. A scene file dropped on the window opens too, and an OBJ file is added to the scene |
+| Scenes | Opens a scene. A scene file dropped on the window opens too, and an OBJ or glTF file is added to the scene |
 | Camera | Field of view, blur, focus and speed, and the list of controls |
 | Light | Color, sky or photo around the scene, and the lamps |
 | Objects | Adds objects. Moves, turns, resizes, duplicates or deletes the one you click, and changes its material |
@@ -153,7 +153,7 @@ The [Inter](https://rsms.me/inter/) font in `assets/fonts` is under the SIL Open
 
 ## Credits
 
-The window uses [Dear ImGui](https://github.com/ocornut/imgui).
+The window uses [Dear ImGui](https://github.com/ocornut/imgui). glTF files are read with [cgltf](https://github.com/jkuhlmann/cgltf).
 
 The first version followed the [Ray Tracing in One Weekend](https://raytracing.github.io/) series by Peter Shirley, Trevor David Black and Steve Hollasch: [In One Weekend](https://raytracing.github.io/books/RayTracingInOneWeekend.html), [The Next Week](https://raytracing.github.io/books/RayTracingTheNextWeek.html) and [The Rest of Your Life](https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html).
 

@@ -26,6 +26,7 @@ cppcheck \
     --inline-suppr \
     --suppress="*:*/_deps/*" \
     --suppress="*:*/Stb.cpp" \
+    --suppress="*:*/Cgltf.cpp" \
     --suppress=missingIncludeSystem \
     --error-exitcode=1 \
     --quiet \

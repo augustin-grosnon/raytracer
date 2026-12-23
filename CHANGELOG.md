@@ -18,7 +18,7 @@
 - **Lighting**: HDR images, a sky with a sun, and bright patterns under glass and mirrors.
 - **Materials**: plastic, colored films, dispersion, thin glass and rough glass.
 - **Fog**: can absorb light and scatter it in a preferred direction.
-- **Meshes**: smooth shading.
+- **Meshes**: smooth shading, and glTF files with their materials.
 - **Camera**: lenses with straight sides, and a cut to look through walls.
 - **Image**: denoiser, exposure, tone mapping, and PNG, JPEG and HDR output.
 - **Website**: shows every scene and compares the 2024 renders with today's.

@@ -277,7 +277,7 @@ private:
         const std::filesystem::path& file
     ) -> void
     {
-        if (file.extension() != ".obj")
+        if (file.extension() == ".cfg")
         {
             workspace_.openFile(file);
         }

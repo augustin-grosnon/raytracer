@@ -5,6 +5,7 @@
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Medium.hpp"
+#include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
@@ -12,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -109,12 +111,37 @@ auto MaterialReader::readAppearance(
     return result;
 }
 
-auto MaterialReader::addImage(
-    const Setting& setting
+auto MaterialReader::addMeshMaterial(
+    const Setting& object, const MeshMaterial& source, const std::string& name
 ) -> std::uint32_t
 {
-    const auto path = files_.resolve(setting);
+    if (const auto replaced = materials_.find(name); replaced != materials_.end())
+    {
+        return replaced->second;
+    }
 
+    Texture texture{.color = source.color};
+    auto material = source.material;
+
+    if (!source.image.empty())
+    {
+        texture.kind = TextureKind::Image;
+        texture.image = addImage(object, source.image);
+    }
+
+    if (!source.normalMap.empty())
+    {
+        material.normalMap = static_cast<std::int32_t>(addImage(object, source.normalMap));
+    }
+
+    material.texture = addTexture(texture);
+    return addMaterial(material, name);
+}
+
+auto MaterialReader::addImage(
+    const Setting& setting, const std::filesystem::path& path
+) -> std::uint32_t
+{
     if (const auto known = imagesByPath_.find(path); known != imagesByPath_.end())
     {
         return known->second;
@@ -152,7 +179,7 @@ auto MaterialReader::readTexture(
     if (texture.kind == TextureKind::Image)
     {
         expectKeys(setting, {"type", "path", "color"});
-        texture.image = addImage(required(setting, "path"));
+        texture.image = addImage(setting["path"], files_.resolve(required(setting, "path")));
     }
     else if (texture.kind == TextureKind::Checker)
     {
@@ -231,7 +258,9 @@ auto MaterialReader::readMaterial(
 
     if (group.exists("normalMap"))
     {
-        material.normalMap = static_cast<std::int32_t>(addImage(group["normalMap"]));
+        material.normalMap = static_cast<std::int32_t>(
+            addImage(group["normalMap"], files_.resolve(group["normalMap"]))
+        );
     }
 
     return addMaterial(material, name);

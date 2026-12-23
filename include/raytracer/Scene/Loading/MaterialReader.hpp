@@ -5,6 +5,7 @@
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Mesh.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/SceneSource.hpp"
 #include "raytracer/Scene/Texture.hpp"
@@ -35,9 +36,15 @@ public:
     [[nodiscard]] auto readAppearance(const Setting& object, const std::string& objectName)
         -> Appearance;
 
+    // * adds a material that comes with the mesh of an object, unless the scene replaces it.
+    [[nodiscard]] auto
+    addMeshMaterial(const Setting& object, const MeshMaterial& source, const std::string& name)
+        -> std::uint32_t;
+
 private:
 
-    [[nodiscard]] auto addImage(const Setting& setting) -> std::uint32_t;
+    [[nodiscard]] auto addImage(const Setting& setting, const std::filesystem::path& path)
+        -> std::uint32_t;
 
     [[nodiscard]] auto readTexture(const Setting& setting) -> std::uint32_t;
 
