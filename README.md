@@ -47,11 +47,11 @@ Paths traced per second, at 512x512 pixels:
 
 | Scene | CPU | GPU |
 | --- | --- | --- |
-| `environment/image` | 6.9 million | 39 million |
-| `gallery/cornell-box` | 4.2 million | 14 million |
-| `gallery/teapots` | 3.9 million | 11 million |
-| `gallery/fractal` | 2.9 million | 9.8 million |
-| `gallery/evening` | 3.1 million | 6.6 million |
+| `environment/image` | 6.1 million | 32 million |
+| `gallery/cornell-box` | 3.8 million | 13 million |
+| `gallery/teapots` | 3.6 million | 10 million |
+| `gallery/fractal` | 2.8 million | 9.4 million |
+| `gallery/evening` | 3.0 million | 6.4 million |
 
 Scenes with glass or mirrors also trace light from the lamps, which these figures do not count.
 
