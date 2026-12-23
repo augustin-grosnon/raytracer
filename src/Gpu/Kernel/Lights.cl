@@ -122,7 +122,10 @@ static uint choose_in_tree(const Scene* scene, float3 from, float random, float*
         node = &scene->light_tree[node->next + (is_second ? 1 : 0)];
     }
 
-    return node->next & ~LEAF_BIT;
+    const uint first = node->next & ~LEAF_BIT;
+    const uint index = first + pick(scene->leaf_choice + first, node->count, random);
+    *probability *= scene->leaf_choice[index].probability;
+    return index;
 }
 
 static float probability_in_tree(const Scene* scene, uint index, float3 from)
@@ -149,7 +152,7 @@ static float probability_in_tree(const Scene* scene, uint index, float3 from)
         node = &scene->light_tree[node->next + (trail & 1)];
     }
 
-    return probability;
+    return probability * scene->leaf_choice[index].probability;
 }
 #endif
 

@@ -56,13 +56,20 @@ A material is a group with a `type`. An object either contains one or names one 
 
 | Type | Result | Own settings |
 | --- | --- | --- |
-| `diffuse` | Matte surface | |
-| `metal` | Reflective surface | `roughness` |
-| `glass` | Refracts and reflects | `refractiveIndex` |
+| `diffuse` | Matte surface | `roughness` |
+| `metal` | Reflective surface | `roughness`, `film` |
+| `glass` | Refracts and reflects | `roughness`, `refractiveIndex`, `dispersion`, `thin`, `film` |
 | `plastic` | Matte surface under a glossy coat | `roughness`, `refractiveIndex` |
 | `light` | Emits light from its front side | `intensity` |
 
-`roughness` goes from 0, a mirror, to 1. It is 0 by default. `refractiveIndex` is 1.5 and `intensity` is 1.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `roughness` | 0 | From 0 to 1. Blurs reflections, frosts glass and flattens the shading of a matte surface |
+| `refractiveIndex` | 1.5 | How much light bends, 1 for air, 1.33 for water, 2.4 for diamond |
+| `dispersion` | 0 | How much more blue bends than red, 0.044 for diamond. Splits white light into colors |
+| `thin` | false | Glass that light crosses without bending, for windows and bubbles |
+| `film` | None | Layer that colors reflections, `{ thickness = 400.0; refractiveIndex = 1.33; }`, with the thickness in nanometers |
+| `intensity` | 1 | Brightness of a light |
 
 Every type also takes a `color` and a `normalMap`, the path of an image.
 
@@ -127,6 +134,13 @@ objects = (
 );
 ```
 
-A higher `density` is thicker. A scene can have 32 of them.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `density` | Required without `absorption` | How much light the fog scatters. Higher is thicker |
+| `color` | White | Color of the scattered light, or a texture |
+| `forward` | 0 | From -1, scatters light back, to 1, scatters it straight on. Real fog is about 0.8 |
+| `absorption` | `[0, 0, 0]` | Red, green and blue removed per unit of length. Colors glass by its thickness |
+
+A scene can have 32 of them.
 
 When fog fills a room, make its box go a little through the floor and walls. Faces in the same plane leave streaks.

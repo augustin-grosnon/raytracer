@@ -209,7 +209,7 @@ auto GpuScene::buildOptions(
     defineIf(
         "WEIGHS_LIGHTS", prepared.lights.size() > 1 && prepared.lights.size() <= mostWeighedLights
     );
-    defineIf("HAS_LIGHT_TREE", !prepared.lightTree.empty());
+    defineIf("HAS_LIGHT_TREE", !prepared.lightTree.nodes.empty());
     options += std::format(
         " -DENVIRONMENT_COLOR={:.9e}f,{:.9e}f,{:.9e}f",
         environment.color.x,
@@ -256,6 +256,23 @@ auto GpuScene::buildOptions(
                    (material.kind == MaterialKind::Metal && material.roughness > 0);
         })
     );
+
+    const auto hasMaterial = [&](const auto& matches) -> bool {
+        return std::ranges::any_of(scene.materials, matches);
+    };
+    defineIf("HAS_ABSORPTION", prepared.absorbs);
+    defineIf("HAS_FILM", hasMaterial([](const Material& material) -> bool {
+                 return material.filmThickness > 0;
+             }));
+    defineIf("HAS_DISPERSION", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Glass && material.dispersion > 0;
+             }));
+    defineIf("HAS_ROUGH_GLASS", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Glass && !isSmooth(material);
+             }));
+    defineIf("HAS_ROUGH_DIFFUSE", hasMaterial([](const Material& material) -> bool {
+                 return material.kind == MaterialKind::Diffuse && material.roughness > 0;
+             }));
 
     return options;
 }

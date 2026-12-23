@@ -24,17 +24,19 @@ static float dielectric_reflectance(float cosine_in, float ratio)
     return (square(parallel) + square(perpendicular)) / 2;
 }
 
-static float masking_lambda(float cosine, float alpha_squared)
+static float average(float3 value)
 {
-    const float cosine_squared = cosine * cosine;
-    return (sqrt(1 + alpha_squared * (1 - cosine_squared) / cosine_squared) - 1) / 2;
+    return (value.x + value.y + value.z) / 3;
 }
 
 typedef struct
 {
+    const __global Material* material;
     uint kind;
     float3 color;
+    bool is_inside;
     float alpha;
+    float viewer_index;
     float ratio;
 } Bsdf;
 
@@ -48,23 +50,265 @@ static float3 surface_color(const Scene* scene, const Surface* surface)
     );
 }
 
-static Bsdf bsdf_at(const Scene* scene, const Surface* surface)
+static bool is_smooth(const __global Material* material)
+{
+    const bool is_polished = square(material->roughness) < SMOOTHEST_ALPHA;
+    const bool bends_light =
+        material->refractive_index < 0.999f || material->refractive_index > 1.001f;
+
+    return (material->kind == METAL && is_polished) ||
+           (material->kind == GLASS && (is_polished || material->is_thin || !bends_light));
+}
+
+#ifdef HAS_DISPERSION
+static float color_bump(float wavelength, float center, float width)
+{
+    const float distance = fabs(wavelength - center) / width;
+    return distance >= 1 ? 0 : square(cos(distance * PI / 2)) / width;
+}
+
+static float split_colors(
+    const __global Material* material, float3* color, float wavelength, Sampler* sampler
+)
+{
+    if (material->dispersion <= 0 || wavelength >= 0)
+    {
+        return wavelength;
+    }
+
+    const float result = next_1d(sampler);
+    *color *= (float3)(
+        color_bump(result, 0.75f, 0.25f),
+        color_bump(result, 0.47f, 0.23f),
+        color_bump(result, 0.2f, 0.2f)
+    );
+    return result;
+}
+
+static float index_at(const __global Material* material, float wavelength)
+{
+    const float micrometers = 0.4f + 0.3f * wavelength;
+    return wavelength < 0 ? material->refractive_index
+                          : material->refractive_index +
+                                material->dispersion *
+                                    (1 / square(micrometers) - 2.896f) / 3.268f;
+}
+#else
+#define split_colors(material, color, wavelength, sampler) (-1.0f)
+#define index_at(material, wavelength) ((material)->refractive_index)
+#endif
+
+static Bsdf bsdf_at(
+    const Scene* scene, const Surface* surface, float* wavelength, Sampler* sampler
+)
 {
     const __global Material* material = &scene->materials[surface->material];
+    float3 color = surface_color(scene, surface);
+    *wavelength = split_colors(material, &color, *wavelength, sampler);
+
+    const float index = index_at(material, *wavelength);
+    const bool is_inside =
+        !surface->is_front && material->kind == GLASS && !material->is_thin;
 
     return (Bsdf){
+        material,
         material->kind,
-        surface_color(scene, surface),
-        square(material->roughness),
-        surface->is_front || material->kind != GLASS ? 1 / material->refractive_index
-                                                     : material->refractive_index,
+        color,
+        is_inside,
+        is_smooth(material) ? 0 : square(material->roughness),
+        is_inside ? index : 1,
+        is_inside ? index : 1 / index,
     };
 }
 
 static bool is_exact(const Bsdf* bsdf)
 {
-    return bsdf->kind == GLASS || (bsdf->kind == METAL && bsdf->alpha < SMOOTHEST_ALPHA);
+    return (bsdf->kind == GLASS || bsdf->kind == METAL) && bsdf->alpha == 0;
 }
+
+static bool is_focusing(const Bsdf* bsdf)
+{
+    return (bsdf->kind == GLASS || bsdf->kind == METAL) &&
+           (bsdf->alpha == 0 || bsdf->material->roughness <= ROUGHEST_FOCUS);
+}
+
+static float kept_share(const Bsdf* bsdf, float cosine)
+{
+    const __global float* shares =
+        bsdf->is_inside ? bsdf->material->kept_inside : bsdf->material->kept_outside;
+    const float position = clamp(cosine, 0.0f, 1.0f) * 7;
+    const uint index = min((uint)position, 6u);
+    return mix(shares[index], shares[index + 1], position - index);
+}
+
+static float crossing_gain(const Bsdf* bsdf)
+{
+    return bsdf->material->is_thin ? 1 : square(bsdf->ratio);
+}
+
+static float3 metal_reflectance(float3 color, float cosine)
+{
+    return color + (1 - color) * fifth_power(clamp(1 - cosine, 0.0f, 1.0f));
+}
+
+#ifdef HAS_FILM
+static float film_channel(
+    float top, float bottom, float path, float shift, float wavelength, float width
+)
+{
+    const float both = top * bottom;
+    const float mean = square(1 - top) * bottom / (1 - min(both, 0.9999f));
+    const float phase = 2 * PI * path / wavelength;
+    const float blur = phase * width / wavelength;
+    const float once = (mean - (1 - top)) * sqrt(both);
+
+    return clamp(
+        top + mean + 2 * once * exp(-square(blur) / 2) * cos(phase + shift) +
+            2 * once * sqrt(both) * exp(-2 * square(blur)) * cos(2 * (phase + shift)),
+        0.0f,
+        1.0f
+    );
+}
+
+static float3 film_reflectance(const Bsdf* bsdf, float cosine)
+{
+    const bool is_metal = bsdf->kind == METAL;
+    const float index = bsdf->material->film_index;
+    const float to_film = bsdf->viewer_index / index;
+    const float top = dielectric_reflectance(cosine, to_film);
+
+    if (top >= 1)
+    {
+        return (float3)(1);
+    }
+
+    const float inside = sqrt(1 - square(to_film) * (1 - square(cosine)));
+    const float base_index = bsdf->viewer_index / bsdf->ratio;
+    const float3 base = is_metal
+                            ? metal_reflectance(bsdf->color, inside)
+                            : (float3)(dielectric_reflectance(inside, index / base_index));
+    const bool is_flipped_on_top = bsdf->viewer_index < index;
+    const bool is_flipped_below = !is_metal && base_index < index;
+    const float shift = is_flipped_on_top == is_flipped_below ? 0 : PI;
+    const float path = 2 * index * bsdf->material->film_thickness * inside;
+
+    return (float3)(
+        film_channel(top, base.x, path, shift, 610, 30),
+        film_channel(top, base.y, path, shift, 545, 30),
+        film_channel(top, base.z, path, shift, 455, 22)
+    );
+}
+#endif
+
+static float3 reflectance(const Bsdf* bsdf, float cosine)
+{
+#ifdef HAS_FILM
+    if (bsdf->material->film_thickness > 0)
+    {
+        return film_reflectance(bsdf, cosine);
+    }
+#endif
+
+    if (bsdf->kind == METAL)
+    {
+        return metal_reflectance(bsdf->color, cosine);
+    }
+
+    const float once = dielectric_reflectance(cosine, bsdf->ratio);
+    return (float3)(bsdf->material->is_thin ? 2 * once / (1 + once) : once);
+}
+
+#if defined(HAS_GLOSS) || defined(HAS_ROUGH_GLASS)
+static float masking_lambda(float cosine, float alpha_squared)
+{
+    const float cosine_squared = cosine * cosine;
+    return (sqrt(1 + alpha_squared * (1 - cosine_squared) / cosine_squared) - 1) / 2;
+}
+
+static float facet_distribution(float cosine, float alpha_squared)
+{
+    return alpha_squared / (PI * square(cosine * cosine * (alpha_squared - 1) + 1));
+}
+
+static float3 sample_facet(float3 out, float alpha, float2 random)
+{
+    const float3 stretched = normalize((float3)(out.xy * alpha, out.z));
+    const float angle = 2 * PI * random.x;
+    const float z = (1 - random.y) * (1 + stretched.z) - stretched.z;
+    const float sine = sqrt(clamp(1 - z * z, 0.0f, 1.0f));
+    const float3 halfway = (float3)(sine * cos(angle), sine * sin(angle), z) + stretched;
+    return normalize((float3)(halfway.xy * alpha, max(halfway.z, 1e-6f)));
+}
+#endif
+
+#ifdef HAS_ROUGH_GLASS
+static float3 evaluate_refraction(const Bsdf* bsdf, float3 out, float3 in, float* density)
+{
+    const float3 sum = out * bsdf->ratio + in;
+    const float3 halfway = normalize(sum.z < 0 ? -sum : sum);
+    const float cosine_out = dot(out, halfway);
+    const float cosine_in = dot(in, halfway);
+
+    if (cosine_out <= 0 || cosine_in >= 0)
+    {
+        return (float3)(0);
+    }
+
+    const float alpha_squared = square(bsdf->alpha);
+    const float facing = facet_distribution(halfway.z, alpha_squared) * cosine_out * -cosine_in /
+                         (out.z * square(bsdf->ratio * cosine_out + cosine_in));
+    const float lambda_out = masking_lambda(out.z, alpha_squared);
+    const float3 reflected = reflectance(bsdf, cosine_out);
+
+    *density = (1 - average(reflected)) * facing / (1 + lambda_out);
+    return bsdf->color * (1 - reflected) *
+           (facing / (1 + lambda_out + masking_lambda(in.z, alpha_squared)) /
+            kept_share(bsdf, out.z));
+}
+
+static float3 sample_rough_glass(const Bsdf* bsdf, float3 out, Sampler* sampler)
+{
+    const float3 facet = sample_facet(out, bsdf->alpha, next_2d(sampler));
+    const float cosine = dot(out, facet);
+
+    if (next_1d(sampler) < average(reflectance(bsdf, cosine)))
+    {
+        const float3 direction = facet * (2 * cosine) - out;
+        return direction.z > 0 ? direction : (float3)(0);
+    }
+
+    const float sine_squared = square(bsdf->ratio) * (1 - cosine * cosine);
+    const float3 direction =
+        facet * (bsdf->ratio * cosine - sqrt(max(0.0f, 1 - sine_squared))) - out * bsdf->ratio;
+    return direction.z < 0 ? direction : (float3)(0);
+}
+#endif
+
+#ifdef HAS_ROUGH_DIFFUSE
+#define ROUGH_DIFFUSE_LOSS (0.5f - 2 / (3 * PI))
+
+static float rough_diffuse_share(float cosine, float roughness)
+{
+    const float rest = 1 - cosine;
+    const float shape =
+        rest * (0.0571085289f +
+                rest * (0.491881867f + rest * (-0.332181442f + rest * 0.0714429953f)));
+    return (1 + roughness * shape) / (1 + ROUGH_DIFFUSE_LOSS * roughness);
+}
+
+static float3 rough_diffuse(float3 color, float roughness, float3 out, float3 in)
+{
+    const float along = in.x * out.x + in.y * out.y;
+    const float ridge = along > 0 ? along / max(in.z, out.z) : along;
+    const float once = (1 + roughness * ridge) / (1 + ROUGH_DIFFUSE_LOSS * roughness);
+    const float mean = (1 + (2.0f / 3 - 28 / (15 * PI)) * roughness) /
+                       (1 + ROUGH_DIFFUSE_LOSS * roughness);
+    const float again = max(1 - rough_diffuse_share(out.z, roughness), 1e-7f) *
+                        max(1 - rough_diffuse_share(in.z, roughness), 1e-7f) /
+                        max(1 - mean, 1e-7f);
+    return color * once + color * color * mean / (1 - color * (1 - mean)) * again;
+}
+#endif
 
 static float coat_share(float coat, float3 color)
 {
@@ -75,7 +319,19 @@ static float3 evaluate_bsdf(const Bsdf* bsdf, float3 out, float3 in, float* dens
 {
     *density = 0;
 
-    if (is_exact(bsdf) || in.z <= 0 || out.z <= 0)
+    if (is_exact(bsdf) || out.z <= 0)
+    {
+        return (float3)(0);
+    }
+
+#ifdef HAS_ROUGH_GLASS
+    if (bsdf->kind == GLASS && in.z < 0)
+    {
+        return evaluate_refraction(bsdf, out, in, density);
+    }
+#endif
+
+    if (in.z <= 0)
     {
         return (float3)(0);
     }
@@ -83,24 +339,36 @@ static float3 evaluate_bsdf(const Bsdf* bsdf, float3 out, float3 in, float* dens
     if (bsdf->kind == DIFFUSE)
     {
         *density = in.z / PI;
+#ifdef HAS_ROUGH_DIFFUSE
+        if (bsdf->material->roughness > 0)
+        {
+            return rough_diffuse(bsdf->color, bsdf->material->roughness, out, in) * *density;
+        }
+#endif
         return bsdf->color * *density;
     }
 
-#ifdef HAS_GLOSS
+#if defined(HAS_GLOSS) || defined(HAS_ROUGH_GLASS)
     const float alpha_squared = square(max(bsdf->alpha, SMOOTHEST_ALPHA));
     const float3 halfway = normalize(out + in);
-    const float base = halfway.z * halfway.z * (alpha_squared - 1) + 1;
-    const float distribution = alpha_squared / (PI * base * base) / (4 * out.z);
+    const float distribution = facet_distribution(halfway.z, alpha_squared) / (4 * out.z);
     const float lambda_out = masking_lambda(out.z, alpha_squared);
     const float specular = distribution / (1 + lambda_out + masking_lambda(in.z, alpha_squared));
     const float specular_density = distribution / (1 + lambda_out);
     const float cosine = dot(out, halfway);
 
+    if (bsdf->kind == GLASS)
+    {
+        const float3 reflected = reflectance(bsdf, cosine);
+        *density = average(reflected) * specular_density;
+        return reflected * (specular / kept_share(bsdf, out.z));
+    }
+
     if (bsdf->kind == METAL)
     {
-        const float grazing = fifth_power(clamp(1 - cosine, 0.0f, 1.0f));
+        const float share = kept_share(bsdf, out.z);
         *density = specular_density;
-        return (bsdf->color + (1 - bsdf->color) * grazing) * specular;
+        return reflectance(bsdf, cosine) * (1 + bsdf->color * ((1 - share) / share)) * specular;
     }
 
     const float normal = square((1 - bsdf->ratio) / (1 + bsdf->ratio));
@@ -127,30 +395,43 @@ static bool sample_bsdf(
         return false;
     }
 
-    if (bsdf->kind == GLASS)
+    if (is_exact(bsdf))
     {
-        const float ratio = bsdf->ratio;
+        const float3 reflected = reflectance(bsdf, out.z);
+        *in = (float3)(-out.x, -out.y, out.z);
 
-        if (next_1d(sampler) < dielectric_reflectance(out.z, ratio))
+        if (bsdf->kind == METAL)
         {
-            *in = (float3)(-out.x, -out.y, out.z);
-            *weight = (float3)(1);
+            *weight = reflected;
             return true;
         }
 
+        const float chance = average(reflected);
+
+        if (next_1d(sampler) < chance)
+        {
+            *weight = reflected / chance;
+            return true;
+        }
+
+        const float ratio = bsdf->ratio;
         const float sine_squared = ratio * ratio * (1 - out.z * out.z);
-        *in = (float3)(-out.x * ratio, -out.y * ratio, -sqrt(max(0.0f, 1 - sine_squared)));
-        *weight = bsdf->color;
+        *in = bsdf->material->is_thin
+                  ? -out
+                  : (float3)(-out.xy * ratio, -sqrt(max(0.0f, 1 - sine_squared)));
+        *weight = bsdf->color * (1 - reflected) / (1 - chance);
         return true;
     }
 
-    if (is_exact(bsdf))
+#ifdef HAS_ROUGH_GLASS
+    if (bsdf->kind == GLASS)
     {
-        const float grazing = fifth_power(clamp(1 - out.z, 0.0f, 1.0f));
-        *in = (float3)(-out.x, -out.y, out.z);
-        *weight = bsdf->color + (1 - bsdf->color) * grazing;
-        return true;
+        *in = sample_rough_glass(bsdf, out, sampler);
+        const float3 passed = evaluate_bsdf(bsdf, out, *in, density);
+        *weight = passed / *density;
+        return *density > 0;
     }
+#endif
 
 #ifdef HAS_GLOSS
     const float normal = square((1 - bsdf->ratio) / (1 + bsdf->ratio));
@@ -158,23 +439,17 @@ static bool sample_bsdf(
         bsdf->kind == METAL ||
         (bsdf->kind == PLASTIC &&
          next_1d(sampler) < coat_share(schlick(normal, out.z), bsdf->color));
-#else
-    const bool is_specular = false;
-#endif
     const float2 random = next_2d(sampler);
 
     if (is_specular)
     {
-        const float alpha = max(bsdf->alpha, SMOOTHEST_ALPHA);
-        const float3 stretched = normalize((float3)(out.xy * alpha, out.z));
-        const float angle = 2 * PI * random.x;
-        const float z = (1 - random.y) * (1 + stretched.z) - stretched.z;
-        const float sine = sqrt(clamp(1 - z * z, 0.0f, 1.0f));
-        const float3 halfway = (float3)(sine * cos(angle), sine * sin(angle), z) + stretched;
-        const float3 facet = normalize((float3)(halfway.xy * alpha, max(halfway.z, 1e-6f)));
+        const float3 facet = sample_facet(out, max(bsdf->alpha, SMOOTHEST_ALPHA), random);
         *in = facet * (2 * dot(out, facet)) - out;
     }
     else
+#else
+    const float2 random = next_2d(sampler);
+#endif
     {
         const float radius = sqrt(random.x);
         const float angle = 2 * PI * random.y;

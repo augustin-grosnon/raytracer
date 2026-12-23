@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -77,7 +78,7 @@ auto treeShare(
         return 1;
     }
 
-    return prepared.lightTree.front().importance(from) > 0 ? 0.5F : 0.0F;
+    return prepared.lightTree.nodes.front().importance(from) > 0 ? 0.5F : 0.0F;
 }
 
 // * the chance to go to the first child, or nothing when neither child sends light.
@@ -85,8 +86,8 @@ auto firstShare(
     const PreparedScene& prepared, const LightNode& node, const Vec3& from
 ) -> std::optional<float>
 {
-    const auto first = prepared.lightTree[node.next].importance(from);
-    const auto total = first + prepared.lightTree[node.next + 1].importance(from);
+    const auto first = prepared.lightTree.nodes[node.next].importance(from);
+    const auto total = first + prepared.lightTree.nodes[node.next + 1].importance(from);
     return total > 0 ? std::optional(first / total) : std::nullopt;
 }
 
@@ -102,7 +103,7 @@ auto chooseInTree(
     }
 
     random /= probability;
-    const auto* node = &prepared.lightTree.front();
+    const auto* node = &prepared.lightTree.nodes.front();
 
     while ((node->next & LightNode::leafBit) == 0)
     {
@@ -117,10 +118,18 @@ auto chooseInTree(
         const auto share = isSecond ? 1 - *first : *first;
         random = std::min((isSecond ? random - *first : random) / share, 0x1.fffffep-1F);
         probability *= share;
-        node = &prepared.lightTree[node->next + (isSecond ? 1 : 0)];
+        node = &prepared.lightTree.nodes[node->next + (isSecond ? 1 : 0)];
     }
 
-    return LightChoice{.index = node->next & ~LightNode::leafBit, .probability = probability};
+    const auto first = node->next & ~LightNode::leafBit;
+    const auto position = random * static_cast<float>(node->count);
+    const auto picked = std::min(static_cast<std::uint32_t>(position), node->count - 1);
+    const auto& choices = prepared.lightTree.choices;
+    const auto& entry = choices[first + picked];
+    const auto index =
+        first + (position - static_cast<float>(picked) < entry.threshold ? picked : entry.alias);
+
+    return LightChoice{.index = index, .probability = probability * choices[index].probability};
 }
 
 auto probabilityInTree(
@@ -137,7 +146,7 @@ auto probabilityInTree(
 
     auto probability = share;
     auto trail = light.trail;
-    const auto* node = &prepared.lightTree.front();
+    const auto* node = &prepared.lightTree.nodes.front();
 
     while ((node->next & LightNode::leafBit) == 0)
     {
@@ -150,11 +159,11 @@ auto probabilityInTree(
 
         const auto isSecond = (trail & 1) != 0;
         probability *= isSecond ? 1 - *first : *first;
-        node = &prepared.lightTree[node->next + (isSecond ? 1 : 0)];
+        node = &prepared.lightTree.nodes[node->next + (isSecond ? 1 : 0)];
         trail >>= 1;
     }
 
-    return probability;
+    return probability * prepared.lightTree.choices[index].probability;
 }
 
 } // namespace

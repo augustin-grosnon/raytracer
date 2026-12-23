@@ -6,6 +6,7 @@ typedef struct
     float3 albedo;
     float3 normal;
     float density;
+    float wavelength;
     uint media;
     int bounce;
     bool is_exact;
@@ -55,14 +56,18 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
 
 #ifdef HAS_MEDIA
     const float free_path =
-        path->media == 0
-            ? INFINITY
-            : -log(1 - next_1d(sampler)) / total_density(scene, path->media);
+        path->media == 0 ? INFINITY : medium_distance(scene, path->media, sampler);
+
+    if (path->media != 0)
+    {
+        path->throughput *= clearness(scene, path->media, min(free_path, hit.distance));
+    }
 
     if (free_path < hit.distance)
     {
         const float3 point = path->ray.origin + direction * free_path;
-        const float3 color = medium_color(scene, path->media, point, sampler);
+        const __global Medium* medium = pick_medium(scene, path->media, sampler);
+        const float3 color = texture_color(scene, medium->texture, (float2)(0), point);
         describe(path, color, -direction, true);
         path->throughput *= color;
 
@@ -75,19 +80,16 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         if (!is_last &&
             sample_light(scene, point, sampler, &to_light, &distance, &radiance, &density))
         {
-            const float seen = visibility(scene, (Ray){point, to_light}, distance, path->media);
-            path->radiance += path->throughput * radiance *
-                              (seen * UNIFORM_DENSITY * balance(density, UNIFORM_DENSITY) / density);
+            const float3 seen = visibility(scene, (Ray){point, to_light}, distance, path->media);
+            const float scattered = scatter_density(dot(direction, to_light), medium->forward);
+            path->radiance += path->throughput * radiance * seen *
+                              (scattered * balance(density, scattered) / density);
         }
 #endif
 
-        const float2 random = next_2d(sampler);
-        const float z = 1 - 2 * random.x;
-        const float radius = sqrt(max(0.0f, 1 - z * z));
-        const float angle = 2 * PI * random.y;
-        path->ray =
-            (Ray){point, (float3)(radius * cos(angle), radius * sin(angle), z)};
-        path->density = UNIFORM_DENSITY;
+        const float3 next = scatter(direction, medium->forward, next_2d(sampler));
+        path->ray = (Ray){point, next};
+        path->density = scatter_density(dot(direction, next), medium->forward);
         path->is_exact = false;
     }
     else
@@ -132,14 +134,20 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             return false;
         }
 
-        const Bsdf bsdf = bsdf_at(scene, &surface);
+        float wavelength = path->wavelength;
+        const Bsdf bsdf = bsdf_at(scene, &surface, &wavelength, sampler);
         const float3 out = to_local(&surface.shading, -direction);
         describe(
             path,
             bsdf.kind == GLASS ? (float3)(1) : bsdf.color,
             surface.shading.normal,
-            !is_exact(&bsdf)
+            !is_focusing(&bsdf)
         );
+#ifdef TARGET_COUNT
+        const bool is_left_to_lamps = path->starts_rough && is_focusing(&bsdf);
+#else
+        const bool is_left_to_lamps = false;
+#endif
 
 #if LIGHT_COUNT > 0
         float3 to_light;
@@ -147,28 +155,29 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         float distance;
         float density;
 
-        if (!is_exact(&bsdf) && !is_last &&
-            sample_light(scene, surface.point, sampler, &to_light, &distance, &radiance, &density) &&
-            (dot(to_light, surface.outward) < 0) != surface.is_front)
+        if (!is_exact(&bsdf) && !is_last && !is_left_to_lamps &&
+            sample_light(scene, surface.point, sampler, &to_light, &distance, &radiance, &density))
         {
+            const float3 in = to_local(&surface.shading, to_light);
+            const bool is_transmitted = (dot(to_light, surface.outward) < 0) == surface.is_front;
             float reflected_density;
-            const float3 reflected = evaluate_bsdf(
-                &bsdf, out, to_local(&surface.shading, to_light), &reflected_density
-            );
+            const float3 reflected = evaluate_bsdf(&bsdf, out, in, &reflected_density);
 
-            if (reflected_density > 0)
+            if (reflected_density > 0 && is_transmitted == (in.z < 0))
             {
+                const uint media =
+                    is_transmitted ? across(&surface, to_light, path->media) : path->media;
                 const Ray shadow = {
                     offset_point(surface.point, surface.outward, to_light, surface.reach), to_light
                 };
-                const float seen =
+                const float3 seen =
                     HAS_IMAGE_LIGHT && isinf(distance)
-                        ? visibility(scene, shadow, distance, path->media)
+                        ? visibility(scene, shadow, distance, media)
                         : visibility_between(
-                              scene, shadow.origin, surface.point + to_light * distance, path->media
+                              scene, shadow.origin, surface.point + to_light * distance, media
                           );
-                path->radiance += path->throughput * radiance * reflected *
-                                  (seen * balance(density, reflected_density) / density);
+                path->radiance += path->throughput * radiance * reflected * seen *
+                                  (balance(density, reflected_density) / density);
             }
         }
 #endif
@@ -192,6 +201,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
 
         if (is_transmitted)
         {
+            path->wavelength = wavelength;
             path->media = across(&surface, next, path->media);
         }
 
@@ -199,7 +209,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         path->ray =
             (Ray){offset_point(surface.point, surface.outward, next, surface.reach), next};
         path->density = in_density;
-        path->is_exact = is_exact(&bsdf);
+        path->is_exact = is_exact(&bsdf) || is_left_to_lamps;
     }
 
     return ++path->bounce < DEPTH &&
@@ -228,6 +238,7 @@ static Path start_path(
     path.albedo = (float3)(0);
     path.normal = (float3)(0);
     path.density = 0;
+    path.wavelength = -1;
     path.media = media;
     path.bounce = 0;
     path.is_exact = true;

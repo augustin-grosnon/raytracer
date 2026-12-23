@@ -4,10 +4,12 @@
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/Texture.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <string_view>
@@ -49,7 +51,7 @@ auto MaterialReader::readAppearance(
     {
         const auto& group = object["medium"];
         auto& media = scene_.media;
-        expectKeys(group, {"density", "color", "texture"});
+        expectKeys(group, {"density", "absorption", "forward", "color", "texture"});
 
         if (media.size() == Scene::mostMedia)
         {
@@ -58,9 +60,21 @@ auto MaterialReader::readAppearance(
             );
         }
 
-        media.push_back(
-            {.density = toPositive(required(group, "density")), .texture = readColor(group)}
-        );
+        Medium medium{.texture = readColor(group)};
+        readOptional(group, "absorption", medium.absorption, toVector);
+        readOptional(group, "forward", medium.forward, toFloat);
+
+        if (!group.exists("absorption") || group.exists("density"))
+        {
+            medium.density = toPositive(required(group, "density"));
+        }
+
+        if (std::abs(medium.forward) >= 1)
+        {
+            throw SceneError(group["forward"], "expected a number between -1 and 1");
+        }
+
+        media.push_back(medium);
         result.medium = static_cast<std::int32_t>(media.size() - 1);
     }
 
@@ -177,14 +191,37 @@ auto MaterialReader::readMaterial(
 
     expectKeys(
         group,
-        {"type", "color", "texture", "roughness", "refractiveIndex", "intensity", "normalMap"}
+        {"type",
+         "color",
+         "texture",
+         "roughness",
+         "refractiveIndex",
+         "dispersion",
+         "thin",
+         "film",
+         "intensity",
+         "normalMap"}
     );
 
     Material material{.kind = choose(required(group, "type"), kinds)};
     material.texture = readColor(group);
     readOptional(group, "roughness", material.roughness, toFloat);
     readOptional(group, "refractiveIndex", material.refractiveIndex, toPositive);
+    readOptional(group, "dispersion", material.dispersion, toFloat);
     readOptional(group, "intensity", material.intensity, toFloat);
+
+    if (group.exists("thin"))
+    {
+        material.isThin = toFlag(group["thin"]) ? 1 : 0;
+    }
+
+    if (group.exists("film"))
+    {
+        const auto& film = group["film"];
+        expectKeys(film, {"thickness", "refractiveIndex"});
+        material.filmThickness = toPositive(required(film, "thickness"));
+        readOptional(film, "refractiveIndex", material.filmIndex, toPositive);
+    }
 
     if (group.exists("normalMap"))
     {

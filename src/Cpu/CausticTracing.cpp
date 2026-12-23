@@ -21,6 +21,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -79,6 +80,7 @@ struct Reflection
 {
     Vec3 value;
     Vec3 start;
+    std::uint32_t media = 0;
 };
 
 struct Emission
@@ -285,6 +287,7 @@ auto PathTracer::traceCaustic(
     auto flux = emission->flux * (count / light.probability);
     auto media = light.media;
     Vec3 throughput{1};
+    std::optional<float> wavelength;
     auto isFocused = false;
 
     const auto connect = [&](const Vec3& point, const auto& reflect) -> void {
@@ -298,18 +301,18 @@ auto PathTracer::traceCaustic(
 
         const auto toCamera = view->origin - point;
         const auto direction = normalize(toCamera);
-        const auto [value, start] = reflect(direction);
+        const auto [value, start, around] = reflect(direction);
 
         if (!(largest(value) > 0))
         {
             return;
         }
 
-        const auto seen = visibility(start, view->origin, media);
+        const auto seen = visibility(start, view->origin, around);
 
-        if (seen > 0)
+        if (largest(seen) > 0)
         {
-            addAtomically(pixels[view->pixel], flux * throughput * value * (seen * view->weight));
+            addAtomically(pixels[view->pixel], flux * throughput * value * seen * view->weight);
         }
     };
 
@@ -317,7 +320,10 @@ auto PathTracer::traceCaustic(
     {
         const auto hit = traversal_.closest(bvh_, ray);
 
-        if (const auto distance = mediumDistance(media, sampler); distance < hit.distance)
+        const auto distance = mediumDistance(media, sampler);
+        throughput *= clearness(media, std::min(distance, hit.distance));
+
+        if (distance < hit.distance)
         {
             if (!isFocused)
             {
@@ -325,11 +331,16 @@ auto PathTracer::traceCaustic(
             }
 
             const auto point = ray.at(distance);
-            throughput *= mediumColor(media, point, sampler);
-            connect(point, [&](const Vec3&) -> Reflection {
-                return {.value = Vec3{uniformDensity}, .start = point};
+            const auto& medium = pickMedium(media, sampler);
+            throughput *= textureColor(scene_, medium.texture, {}, point);
+            connect(point, [&](const Vec3& direction) -> Reflection {
+                const auto density = scatterDensity(dot(ray.direction, direction), medium.forward);
+                return {.value = Vec3{density}, .start = point, .media = media};
             });
-            ray = {.origin = point, .direction = uniformDirection(sampler.next2D())};
+            ray = {
+                .origin = point,
+                .direction = scatter(ray.direction, medium.forward, sampler.next2D()),
+            };
         }
         else if (hit.isMiss())
         {
@@ -352,14 +363,14 @@ auto PathTracer::traceCaustic(
                 return;
             }
 
-            const auto color =
-                textureColor(scene_, material.texture, surface.uv, surface.texturePoint());
-            const auto bsdf = Bsdf::from(material, color, surface.isFront);
+            auto color = textureColor(scene_, material.texture, surface.uv, surface.texturePoint());
+            const auto split = splitColors(material, color, wavelength, sampler);
+            const auto bsdf = Bsdf::from(material, color, surface.isFront, split);
             const auto toLight = -ray.direction;
             const auto in = surface.shading.toLocal(toLight);
             const auto arrival = std::abs(dot(toLight, surface.outward));
 
-            if (!bsdf.isExact())
+            if (!bsdf.isFocusing)
             {
                 if (!isFocused)
                 {
@@ -367,15 +378,23 @@ auto PathTracer::traceCaustic(
                 }
 
                 connect(surface.point, [&](const Vec3& direction) -> Reflection {
-                    if ((dot(direction, surface.outward) < 0) == surface.isFront)
+                    const auto isTransmitted =
+                        (dot(direction, surface.outward) < 0) == surface.isFront;
+                    const auto out = surface.shading.toLocal(direction);
+
+                    if (isTransmitted != (out.z < 0))
                     {
                         return {};
                     }
 
+                    const auto value =
+                        isTransmitted ? bsdf.turned().evaluate(-out, -in) : bsdf.evaluate(out, in);
+
                     return {
-                        .value = bsdf.evaluate(surface.shading.toLocal(direction), in).reflected *
-                                 (std::abs(dot(direction, surface.outward)) / arrival),
+                        .value =
+                            value.reflected * (std::abs(dot(direction, surface.outward)) / arrival),
                         .start = surface.leave(direction).origin,
+                        .media = isTransmitted ? across(surface, direction, media) : media,
                     };
                 });
             }
@@ -401,8 +420,8 @@ auto PathTracer::traceCaustic(
 
             if (isTransmitted)
             {
-                // * camera paths keep their brightness when they enter glass, so lamp paths change.
-                flux = flux * (bsdf.refractiveRatio * bsdf.refractiveRatio);
+                wavelength = split;
+                flux *= bsdf.crossingGain();
                 media = across(surface, direction, media);
             }
 

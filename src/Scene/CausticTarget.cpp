@@ -41,7 +41,7 @@ auto causticTargetsOf(
 
     for (const auto& shape : scene.shapes)
     {
-        if (!isSmooth(scene.materials[shape.material]))
+        if (!isFocusing(scene.materials[shape.material]))
         {
             continue;
         }
@@ -82,7 +82,7 @@ auto causticTargetsOf(
             finish();
         }
 
-        if (isSmooth(scene.materials[current]))
+        if (isFocusing(scene.materials[current]))
         {
             material = current;
             object.grow(scene.facets[index].bounds());

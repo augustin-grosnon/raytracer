@@ -10,6 +10,7 @@
 #define UNIFORM_DENSITY (1 / (4 * PI))
 #define ROULETTE_PATIENCE 3
 #define SMOOTHEST_ALPHA 1e-3f
+#define ROUGHEST_FOCUS 0.35f
 #define SMALLEST_LIGHT_COSINE 0.1f
 #define SPHERE_LIGHT_MARGIN 1e-3f
 #define TILE_SIZE 16
@@ -61,11 +62,19 @@ typedef struct
     float refractive_index;
     float intensity;
     int normal_map;
+    float dispersion;
+    float film_thickness;
+    float film_index;
+    uint is_thin;
+    float kept_outside[8];
+    float kept_inside[8];
 } Material;
 
 typedef struct
 {
     float density;
+    Packed absorption;
+    float forward;
     uint texture;
 } Medium;
 
@@ -120,6 +129,7 @@ typedef struct
     float spread_cosine;
     float power;
     uint next;
+    uint count;
 } LightNode;
 
 typedef struct
@@ -183,6 +193,7 @@ typedef struct
     const __global Medium* media;
     const __global Light* lights;
     const __global LightNode* light_tree;
+    const __global AliasEntry* leaf_choice;
     const __global AliasEntry* light_choice;
     const __global AliasEntry* environment_choice;
     const __global Packed* environment;
@@ -199,8 +210,8 @@ typedef struct
         const __global Attributes *attributes, const __global Shape *shapes,                       \
         const __global Material *materials, const __global Texture *textures,                      \
         const __global Medium *media_list, const __global Light *lights,                           \
-        const __global LightNode *light_tree, const __global AliasEntry *light_choice,             \
-        const __global AliasEntry *environment_choice,                                             \
+        const __global LightNode *light_tree, const __global AliasEntry *leaf_choice,              \
+        const __global AliasEntry *light_choice, const __global AliasEntry *environment_choice,    \
         const __global Packed *environment, const __global ImageInfo *images,                      \
         const __global uchar4 *texels, const __global NoiseTable *noise_table
 
@@ -212,9 +223,9 @@ typedef struct
 
 #define SCENE_FROM_ARGUMENTS                                                                       \
     {                                                                                              \
-        nodes, facets, order, attributes, shapes, materials, textures, media_list, lights,         \
-            light_tree, light_choice, environment_choice, environment, images, texels,             \
-            noise_table, OWN_STACK                                                                 \
+    nodes, facets, order, attributes, shapes, materials, textures, media_list, lights,             \
+        light_tree, leaf_choice, light_choice, environment_choice, environment, images, texels,    \
+        noise_table, OWN_STACK                                                                     \
     }
 
 typedef struct

@@ -3,31 +3,78 @@
 #include "raytracer/Cpu/Bsdf.hpp"
 #include "raytracer/Cpu/LightSampling.hpp"
 #include "raytracer/Cpu/Surface.hpp"
-#include "raytracer/Cpu/Textures.hpp"
+#include "raytracer/Math/Basis.hpp"
 #include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Medium.hpp"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
+#include <optional>
 
 namespace raytracer
 {
 
-auto PathTracer::uniformDirection(
-    const Vec2& random
+auto PathTracer::scatter(
+    const Vec3& direction, float forward, const Vec2& random
 ) -> Vec3
 {
     const auto z = 1 - (2 * random.x);
-    const auto radius = std::sqrt(std::max(0.0F, 1 - (z * z)));
     const auto around = pointOnCircle(random.y);
-    return {radius * around.x, radius * around.y, z};
+
+    if (forward == 0)
+    {
+        const auto radius = std::sqrt(std::max(0.0F, 1 - (z * z)));
+        return {radius * around.x, radius * around.y, z};
+    }
+
+    auto cosine = z;
+
+    if (std::abs(forward) > 1e-3F)
+    {
+        const auto square = forward * forward;
+        const auto part = (1 - square) / (1 + (forward * z));
+        cosine = std::clamp((1 + square - (part * part)) / (2 * forward), -1.0F, 1.0F);
+    }
+
+    const auto sine = std::sqrt(std::max(0.0F, 1 - (cosine * cosine)));
+    return Basis::around(direction).toWorld({sine * around.x, sine * around.y, cosine});
+}
+
+auto PathTracer::scatterDensity(
+    float cosine, float forward
+) -> float
+{
+    if (forward == 0)
+    {
+        return 1 / (4 * std::numbers::pi_v<float>);
+    }
+
+    const auto square = forward * forward;
+    const auto base = std::max(1 + square - (2 * forward * cosine), 1e-6F);
+    return (1 - square) / (4 * std::numbers::pi_v<float> * base * std::sqrt(base));
+}
+
+auto PathTracer::splitColors(
+    const Material& material, Vec3& color, std::optional<float> wavelength, Sampler& sampler
+) -> std::optional<float>
+{
+    if (material.dispersion <= 0 || wavelength)
+    {
+        return wavelength;
+    }
+
+    const auto result = sampler.next1D();
+    color *= colorOf(result);
+    return result;
 }
 
 auto PathTracer::survives(
@@ -76,13 +123,14 @@ auto PathTracer::mediumDistance(
     std::uint32_t media, Sampler& sampler
 ) const -> float
 {
-    return media == 0 ? std::numeric_limits<float>::infinity()
-                      : -std::log(1 - sampler.next1D()) / totalDensity(media);
+    const auto density = totalDensity(media);
+    return density > 0 ? -std::log(1 - sampler.next1D()) / density
+                       : std::numeric_limits<float>::infinity();
 }
 
-auto PathTracer::mediumColor(
-    std::uint32_t media, const Vec3& point, Sampler& sampler
-) const -> Vec3
+auto PathTracer::pickMedium(
+    std::uint32_t media, Sampler& sampler
+) const -> const Medium&
 {
     auto index = static_cast<std::uint32_t>(std::countr_zero(media));
 
@@ -95,19 +143,44 @@ auto PathTracer::mediumColor(
             index = static_cast<std::uint32_t>(std::countr_zero(media));
             remaining -= scene_.media[index].density;
 
-            if (remaining <= 0)
+            if (remaining < 0)
             {
                 break;
             }
         }
     }
 
-    return textureColor(scene_, scene_.media[index].texture, {}, point);
+    return scene_.media[index];
+}
+
+auto PathTracer::clearness(
+    std::uint32_t media, float distance
+) const -> Vec3
+{
+    if (media == 0 || !prepared_.absorbs)
+    {
+        return Vec3{1};
+    }
+
+    Vec3 absorption;
+
+    for (; media != 0; media &= media - 1)
+    {
+        absorption += scene_.media[static_cast<std::uint32_t>(std::countr_zero(media))].absorption;
+    }
+
+    // ! an infinite distance times no absorption is not a number.
+    const auto depth = std::min(distance, 1e30F);
+    return {
+        std::exp(-absorption.x * depth),
+        std::exp(-absorption.y * depth),
+        std::exp(-absorption.z * depth),
+    };
 }
 
 auto PathTracer::visibility(
     const Vec3& start, const Vec3& target, std::uint32_t media
-) const -> float
+) const -> Vec3
 {
     const auto toTarget = target - start;
     const auto distance = length(toTarget);
@@ -116,17 +189,17 @@ auto PathTracer::visibility(
 
 auto PathTracer::visibility(
     Ray ray, float distance, std::uint32_t media
-) const -> float
+) const -> Vec3
 {
     constexpr auto shortening = 0.9999F;
     auto remaining = distance * shortening;
 
     if (scene_.media.empty())
     {
-        return traversal_.isOccluded(bvh_, ray, remaining) ? 0.0F : 1.0F;
+        return Vec3{traversal_.isOccluded(bvh_, ray, remaining) ? 0.0F : 1.0F};
     }
 
-    auto opticalDepth = 0.0F;
+    Vec3 seen{1};
 
     while (true)
     {
@@ -135,19 +208,19 @@ auto PathTracer::visibility(
 
         if (media != 0)
         {
-            opticalDepth += totalDensity(media) * segment;
+            seen *= clearness(media, segment) * std::exp(-totalDensity(media) * segment);
         }
 
         if (hit.distance >= remaining)
         {
-            return std::exp(-opticalDepth);
+            return seen;
         }
 
         const auto surface = Surface::at(scene_, ray, hit);
 
         if (scene_.materials[surface.material].kind != MaterialKind::Boundary)
         {
-            return 0;
+            return {};
         }
 
         media = across(surface, ray.direction, media);
@@ -157,7 +230,7 @@ auto PathTracer::visibility(
 }
 
 auto PathTracer::lightInVolume(
-    const Vec3& point, std::uint32_t media, Sampler& sampler
+    const Vec3& point, const Vec3& direction, float forward, std::uint32_t media, Sampler& sampler
 ) const -> Vec3
 {
     const auto light = sampleLight(prepared_, point, sampler);
@@ -170,8 +243,9 @@ auto PathTracer::lightInVolume(
     const auto seen =
         visibility({.origin = point, .direction = light->direction}, light->distance, media);
 
-    return light->radiance *
-           (seen * uniformDensity * balance(light->density, uniformDensity) / light->density);
+    const auto density = scatterDensity(dot(direction, light->direction), forward);
+
+    return light->radiance * seen * (density * balance(light->density, density) / light->density);
 }
 
 auto PathTracer::lightOnSurface(
@@ -180,16 +254,23 @@ auto PathTracer::lightOnSurface(
 {
     const auto light = sampleLight(prepared_, surface.point, sampler);
 
-    if (!light || (dot(light->direction, surface.outward) < 0) == surface.isFront)
+    if (!light)
     {
         return {};
     }
 
-    const auto [reflected, density] = bsdf.evaluate(out, surface.shading.toLocal(light->direction));
+    const auto in = surface.shading.toLocal(light->direction);
+    const auto isTransmitted = (dot(light->direction, surface.outward) < 0) == surface.isFront;
+    const auto [reflected, density] = bsdf.evaluate(out, in);
 
-    if (!(density > 0))
+    if (!(density > 0) || isTransmitted != (in.z < 0))
     {
         return {};
+    }
+
+    if (isTransmitted)
+    {
+        media = across(surface, light->direction, media);
     }
 
     const auto shadow = surface.leave(light->direction);
@@ -200,7 +281,7 @@ auto PathTracer::lightOnSurface(
                   shadow.origin, surface.point + (light->direction * light->distance), media
               );
 
-    return light->radiance * reflected * (seen * balance(light->density, density) / light->density);
+    return light->radiance * reflected * seen * (balance(light->density, density) / light->density);
 }
 
 } // namespace raytracer

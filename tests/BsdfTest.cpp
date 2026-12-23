@@ -70,7 +70,7 @@ TEST_P(
     BsdfTest, SamplingAndUniformIntegrationReflectTheSameLight
 )
 {
-    if (bsdf_.isExact())
+    if (bsdf_.isExact)
     {
         GTEST_SKIP();
     }
@@ -90,10 +90,11 @@ TEST_P(
 
         const auto random = sampler.next2D();
         const auto angle = 2 * std::numbers::pi_v<float> * random.y;
-        const auto radius = std::sqrt(1 - (random.x * random.x));
+        const auto z = 1 - (2 * random.x);
+        const auto radius = std::sqrt(1 - (z * z));
         const auto value =
-            bsdf_.evaluate(out_, {radius * std::cos(angle), radius * std::sin(angle), random.x});
-        constexpr auto scale = 2 * std::numbers::pi_v<float> / samples;
+            bsdf_.evaluate(out_, {radius * std::cos(angle), radius * std::sin(angle), z});
+        constexpr auto scale = 4 * std::numbers::pi_v<float> / samples;
         integrated += value.reflected * scale;
         density += value.density * scale;
     }
@@ -131,6 +132,17 @@ INSTANTIATE_TEST_SUITE_P(
         Case{"RoughMetal", {.kind = MaterialKind::Metal, .roughness = 0.5F}, 30},
         Case{"RoughMetalGrazing", {.kind = MaterialKind::Metal, .roughness = 0.6F}, 75},
         Case{"Glass", {.kind = MaterialKind::Glass}, 45},
+        Case{"RoughGlass", {.kind = MaterialKind::Glass, .roughness = 0.5F}, 30},
+        Case{"RoughGlassGrazing", {.kind = MaterialKind::Glass, .roughness = 0.6F}, 70},
+        Case{
+            "Bubble",
+            {.kind = MaterialKind::Glass, .refractiveIndex = 1, .filmThickness = 400, .isThin = 1},
+            45},
+        Case{
+            "ColoredMetal",
+            {.kind = MaterialKind::Metal, .roughness = 0.5F, .filmThickness = 300},
+            30},
+        Case{"Chalk", {.kind = MaterialKind::Diffuse, .roughness = 1}, 60},
         Case{"Plastic", {.kind = MaterialKind::Plastic, .roughness = 0.4F}, 30},
         Case{"PlasticGrazing", {.kind = MaterialKind::Plastic, .roughness = 0.4F}, 75}
     ),
@@ -138,11 +150,26 @@ INSTANTIATE_TEST_SUITE_P(
 );
 
 TEST(
+    GlassTest, ColorsAddUpToWhite
+)
+{
+    Vec3 total;
+
+    for (auto index = 0U; index < samples; ++index)
+    {
+        total += raytracer::colorOf((static_cast<float>(index) + 0.5F) / samples) / samples;
+    }
+
+    expectNear(total, Vec3{1}, 1e-3F);
+}
+
+TEST(
     GlassTest, BendsLightFollowingSnell
 )
 {
     const auto out = directionAt(40);
-    const auto bsdf = Bsdf::from({.kind = MaterialKind::Glass}, Vec3{1}, true);
+    const Material glass{.kind = MaterialKind::Glass};
+    const auto bsdf = Bsdf::from(glass, Vec3{1}, true);
 
     for (auto index = 0U; index < 64; ++index)
     {
@@ -165,7 +192,8 @@ TEST(
 )
 {
     const auto out = directionAt(60);
-    const auto bsdf = Bsdf::from({.kind = MaterialKind::Glass}, Vec3{1}, false);
+    const Material glass{.kind = MaterialKind::Glass};
+    const auto bsdf = Bsdf::from(glass, Vec3{1}, false);
 
     for (auto index = 0U; index < 64; ++index)
     {

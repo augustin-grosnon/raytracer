@@ -15,6 +15,7 @@
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 using raytracer::DeviceKind;
@@ -37,6 +38,10 @@ constexpr std::string_view mixedScene = R"(
         glass = { type = "glass"; };
         steel = { type = "metal"; color = [0.8, 0.8, 0.9]; roughness = 0.3; };
         shiny = { type = "plastic"; color = [0.8, 0.2, 0.1]; roughness = 0.2; };
+        frosted = { type = "glass"; roughness = 0.4; };
+        gem = { type = "glass"; refractiveIndex = 2.0; dispersion = 0.1; };
+        bubble = { type = "glass"; thin = true; refractiveIndex = 1.0; film = { thickness = 400.0; }; };
+        chalk = { type = "diffuse"; roughness = 0.8; };
         lamp = { type = "light"; color = [1.0, 0.9, 0.7]; intensity = 12.0; };
         cloud = { type = "diffuse"; texture = { type = "turbulence"; frequency = 3.0; }; };
     };
@@ -54,6 +59,13 @@ constexpr std::string_view mixedScene = R"(
         { type = "sphere"; center = [1.2, 0.6, 2.0]; radius = 0.6; medium = { density = 1.5;
           color = [0.5, 0.8, 0.9]; }; },
         { type = "sphere"; center = [1.6, 0.8, 2.2]; radius = 0.6; medium = { density = 0.8; }; },
+        { type = "sphere"; center = [-1.0, 0.5, 2.5]; radius = 0.5; material = "frosted"; },
+        { type = "box"; from = [-3.0, 0.0, 1.5]; to = [-2.2, 0.8, 2.3]; material = "gem";
+          medium = { absorption = [0.2, 0.8, 1.5]; }; },
+        { type = "sphere"; center = [0.4, 2.6, 1.0]; radius = 0.5; material = "bubble"; },
+        { type = "sphere"; center = [3.2, 0.4, 2.0]; radius = 0.4; material = "chalk"; },
+        { type = "sphere"; center = [-1.5, 2.8, 0.0]; radius = 0.6; medium = { density = 1.2;
+          forward = 0.6; }; },
         { type = "infiniteCylinder"; center = [6.0, 0.0, -6.0]; radius = 0.5;
           material = "shiny"; },
         { type = "sphere"; center = [3.0, 4.0, 2.0]; radius = 0.4; material = "lamp"; },
@@ -66,6 +78,11 @@ auto hasGpu() -> bool
 {
     return raytracer::deviceNames().size() > 1;
 }
+
+class MaterialTest
+    : public testing::TestWithParam<std::tuple<DeviceKind, std::pair<const char*, const char*>>>
+{
+};
 
 class DeviceTest : public testing::TestWithParam<DeviceKind>
 {
@@ -90,25 +107,52 @@ protected:
 } // namespace
 
 TEST_P(
-    DeviceTest, WhiteObjectsVanishInWhiteLight
+    MaterialTest, WhiteObjectsVanishInWhiteLight
 )
 {
-    for (const std::string_view material :
-         {R"(type = "diffuse";)", R"(type = "metal";)", R"(type = "glass";)"})
-    {
-        const auto image = renderScene(
-            std::format(
-                R"({} camera = {{ position = [0.0, 0.0, 3.0]; }}; environment = {{ color = [1.0, 1.0, 1.0]; }};
-               objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
-                              material = {{ {} }}; }} );)",
-                smallImage,
-                material
-            )
-        );
+    const auto& [device, material] = GetParam();
 
-        expectNear(averageOf(image), Vec3{1}, 0.01F);
+    if (device == DeviceKind::Gpu && !hasGpu())
+    {
+        GTEST_SKIP() << "no GPU";
     }
+
+    const auto text = std::format(
+        R"(image = {{ width = 16; height = 16; samples = 64; depth = 200; }};
+           camera = {{ position = [0.0, 0.0, 3.0]; }}; environment = {{ color = [1.0, 1.0, 1.0]; }};
+           objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
+                          material = {{ {} }}; }} );)",
+        material.second
+    );
+
+    expectNear(averageOf(render(sceneFrom(text), device)), Vec3{1}, 0.01F);
 }
+
+INSTANTIATE_TEST_SUITE_P(
+    Materials,
+    MaterialTest,
+    testing::Combine(
+        testing::Values(DeviceKind::Cpu, DeviceKind::Gpu),
+        testing::Values(
+            std::pair{"Diffuse", R"(type = "diffuse";)"},
+            std::pair{"Chalk", R"(type = "diffuse"; roughness = 1.0;)"},
+            std::pair{"Mirror", R"(type = "metal";)"},
+            std::pair{"SatinMetal", R"(type = "metal"; roughness = 0.3;)"},
+            std::pair{"RoughMetal", R"(type = "metal"; roughness = 0.9;)"},
+            std::pair{"ColoredMetal", R"(type = "metal"; film = { thickness = 300.0; };)"},
+            std::pair{"Glass", R"(type = "glass";)"},
+            std::pair{"SatinGlass", R"(type = "glass"; roughness = 0.4;)"},
+            std::pair{"FrostedGlass", R"(type = "glass"; roughness = 0.9;)"},
+            std::pair{"Gem", R"(type = "glass"; dispersion = 0.1;)"},
+            std::pair{"ColoredGlass", R"(type = "glass"; film = { thickness = 300.0; };)"},
+            std::pair{"Pane", R"(type = "glass"; thin = true;)"}
+        )
+    ),
+    [](const auto& test) -> std::string {
+        return std::string(std::get<1>(test.param).first) +
+               (std::get<0>(test.param) == DeviceKind::Cpu ? "Cpu" : "Gpu");
+    }
+);
 
 TEST_P(
     DeviceTest, SphereLightMatchesTheAnalyticIrradiance
@@ -250,6 +294,45 @@ TEST_P(
     );
 
     EXPECT_NEAR(averageOf(image).x, 2 * std::exp(-1.4F), 0.02F);
+}
+
+TEST_P(
+    DeviceTest, AbsorptionFollowsBeerLambert
+)
+{
+    const auto image = renderScene(
+        std::format(
+            R"({} camera = {{ position = [0.0, 0.0, 5.0]; fieldOfView = 0.5; }};
+           environment = {{ color = [2.0, 2.0, 2.0]; }};
+           objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
+                          medium = {{ absorption = [0.0, 0.5, 2.0]; }}; }} );)",
+            smallImage
+        )
+    );
+
+    expectNear(averageOf(image), {2, 2 * std::exp(-1.0F), 2 * std::exp(-4.0F)}, 0.01F);
+}
+
+TEST_P(
+    DeviceTest, FogKeepsAllTheLightItScatters
+)
+{
+    for (const std::string_view forward : {"-0.8", "0.0", "0.9"})
+    {
+        const auto image = renderScene(
+            std::format(
+                R"(image = {{ width = 16; height = 16; samples = 64; depth = 200; }};
+               camera = {{ position = [0.0, 0.0, 3.0]; }};
+               environment = {{ color = [1.0, 1.0, 1.0]; }};
+               objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0;
+                              medium = {{ density = 2.0; forward = {}; }}; }} );)",
+                forward
+            )
+        );
+
+        SCOPED_TRACE(forward);
+        expectNear(averageOf(image), Vec3{1}, 0.01F);
+    }
 }
 
 TEST_P(

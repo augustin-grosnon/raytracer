@@ -23,7 +23,7 @@ CODE = {
     "escape": [("else if (hit.isMiss())", "break;")],
     "light": [("if (material.kind == MaterialKind::Light)", "break;")],
     "scatter": [
-        ("if (!bsdf.isExact() && !isLast)", "result.radiance +="),
+        ("if (!bsdf.isExact && !isLast)", "result.radiance +="),
         ("const auto sample = bsdf.sample", "const auto sample = bsdf.sample"),
         ("throughput *= sample->weight;", "density = sample->isExact"),
     ],

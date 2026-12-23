@@ -11,6 +11,7 @@
 #include "raytracer/Scene/Light.hpp"
 #include "raytracer/Scene/LightTree.hpp"
 #include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/Scene.hpp"
 #include "raytracer/Scene/Shape.hpp"
 #include "raytracer/Scene/ShapeIntersection.hpp"
@@ -20,8 +21,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <numbers>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -95,6 +96,30 @@ auto environmentWeights(
     return weights;
 }
 
+// * a sphere sends light from its whole surface, and shows a quarter of it to a point.
+auto emittedPowers(
+    std::span<const Light> lights
+) -> std::vector<float>
+{
+    std::vector<float> powers;
+    powers.reserve(lights.size());
+    auto total = 0.0F;
+
+    for (const auto& light : lights)
+    {
+        if (light.kind == LightKind::Environment)
+        {
+            powers.push_back(total > 0 ? total : 1);
+            continue;
+        }
+
+        powers.push_back(light.kind == LightKind::Sphere ? light.power * 4 : light.power);
+        total += powers.back();
+    }
+
+    return powers;
+}
+
 } // namespace
 
 auto PreparedScene::from(
@@ -104,7 +129,14 @@ auto PreparedScene::from(
     PreparedScene result{.scene = std::move(scene)};
     auto& source = result.scene;
     auto& lights = result.lights;
-    std::vector<float> powers;
+    result.absorbs = std::ranges::any_of(source.media, [](const Medium& medium) -> bool {
+        return largestMagnitude(medium.absorption) > 0;
+    });
+
+    for (auto& material : source.materials)
+    {
+        material.keptShares = KeptShares::of(material);
+    }
 
     const auto powerOf = [&](const Material& material, float area) -> float {
         return averageLuminance(source, material.texture) * material.intensity * area;
@@ -130,14 +162,13 @@ auto PreparedScene::from(
 
         const auto toCenter = facet.kind == FacetKind::Quad ? 1.0F / 2 : 1.0F / 3;
         attributes.light = static_cast<std::int32_t>(lights.size());
-        powers.push_back(powerOf(material, area));
         lights.push_back({
             .kind = LightKind::Facet,
             .primitive = static_cast<std::uint32_t>(index),
             .area = area,
             .center = facet.origin + ((facet.edge1 + facet.edge2) * toCenter),
             .normal = normalize(cross(facet.edge1, facet.edge2)),
-            .power = powers.back(),
+            .power = powerOf(material, area),
         });
     }
 
@@ -163,14 +194,13 @@ auto PreparedScene::from(
 
         const auto area = 4 * pi * radius * radius;
         shape.light = static_cast<std::int32_t>(lights.size());
-        powers.push_back(powerOf(material, area));
         lights.push_back({
             .kind = LightKind::Sphere,
             .primitive = static_cast<std::uint32_t>(index),
             .area = area,
             .center = shape.toWorld.translation,
             .radius = radius,
-            .power = powers.back() / 4,
+            .power = powerOf(material, area) / 4,
         });
     }
 
@@ -178,23 +208,22 @@ auto PreparedScene::from(
     {
         result.environmentTexels = AliasTable(environmentWeights(*source.environment.image));
 
-        const auto others = std::ranges::fold_left(powers, 0.0F, std::plus{});
-        powers.push_back(others > 0 ? others : 1);
         lights.push_back({.kind = LightKind::Environment});
     }
 
     if (!lights.empty())
     {
+        if (lights.size() > mostWeighedLights)
+        {
+            result.lightTree = LightTree::from(source, lights);
+        }
+
+        const auto powers = emittedPowers(lights);
         result.lightChoice = AliasTable(powers);
 
         for (auto index = std::uint32_t{0}; index < lights.size(); ++index)
         {
             lights[index].probability = result.lightChoice.probability(index);
-        }
-
-        if (lights.size() > mostWeighedLights)
-        {
-            result.lightTree = lightTreeOf(source, lights);
         }
 
         result.prepareCaustics();

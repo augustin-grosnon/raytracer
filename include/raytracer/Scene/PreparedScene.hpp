@@ -18,13 +18,15 @@ struct PreparedScene
 {
     Scene scene;
     std::vector<Light> lights;
-    std::vector<LightNode> lightTree;
+    LightTree lightTree;
     AliasTable lightChoice;
     AliasTable environmentTexels;
     std::vector<CausticTarget> causticTargets;
 
     // * from here, the light of the environment enters the whole scene.
     float reach = 0;
+
+    bool absorbs = false;
 
     [[nodiscard]] static auto from(Scene scene) -> PreparedScene;
 

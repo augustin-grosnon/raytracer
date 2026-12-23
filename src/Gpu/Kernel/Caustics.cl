@@ -196,6 +196,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
     Ray ray;
     float3 flux;
     float3 throughput;
+    float wavelength = -1;
     uint media = 0;
     int bounce = 0;
 
@@ -225,6 +226,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
             flux *= TARGET_COUNT / light->probability;
             throughput = (float3)(1);
             media = light->media;
+            wavelength = -1;
             bounce = 0;
             is_focused = false;
             is_started = true;
@@ -240,16 +242,25 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
         float arrival;
         bool is_rough = true;
         bool is_fog = false;
+        float split = wavelength;
 
 #ifdef HAS_MEDIA
         const float free_path =
-            media == 0 ? INFINITY : -log(1 - next_1d(&sampler)) / total_density(&scene, media);
+            media == 0 ? INFINITY : medium_distance(&scene, media, &sampler);
+        float forward = 0;
+
+        if (media != 0)
+        {
+            throughput *= clearness(&scene, media, min(free_path, hit.distance));
+        }
 
         if (free_path < hit.distance)
         {
             is_fog = true;
             point = ray.origin + ray.direction * free_path;
-            throughput *= medium_color(&scene, media, point, &sampler);
+            const __global Medium* medium = pick_medium(&scene, media, &sampler);
+            forward = medium->forward;
+            throughput *= texture_color(&scene, medium->texture, (float2)(0), point);
         }
         else
 #endif
@@ -277,8 +288,8 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
                 continue;
             }
 
-            bsdf = bsdf_at(&scene, &surface);
-            is_rough = !is_exact(&bsdf);
+            bsdf = bsdf_at(&scene, &surface, &split, &sampler);
+            is_rough = !is_focusing(&bsdf);
             toward = to_local(&surface.shading, -ray.direction);
             arrival = fabs(dot(ray.direction, surface.outward));
         }
@@ -302,28 +313,48 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
             {
                 const float3 direction = normalize(origin - point);
                 float3 start = point;
-                float3 reflected = (float3)(UNIFORM_DENSITY);
+                float3 reflected = (float3)(0);
+                uint around = media;
 
                 if (!is_fog)
                 {
                     float density;
                     const float departure = dot(direction, surface.outward);
+                    const bool is_transmitted = (departure < 0) == surface.is_front;
+                    float3 out = to_local(&surface.shading, direction);
+                    float3 in = toward;
+                    Bsdf seen_bsdf = bsdf;
                     start = offset_point(point, surface.outward, direction, surface.reach);
-                    reflected =
-                        (departure < 0) == surface.is_front
-                            ? (float3)(0)
-                            : evaluate_bsdf(
-                                  &bsdf, to_local(&surface.shading, direction), toward, &density
-                              ) * (fabs(departure) / arrival);
+
+                    if (is_transmitted == (out.z < 0))
+                    {
+                        if (is_transmitted)
+                        {
+                            out = -out;
+                            in = -in;
+                            seen_bsdf.is_inside = !bsdf.is_inside;
+                            seen_bsdf.viewer_index = bsdf.viewer_index / bsdf.ratio;
+                            seen_bsdf.ratio = 1 / bsdf.ratio;
+                            around = across(&surface, direction, media);
+                        }
+
+                        reflected = evaluate_bsdf(&seen_bsdf, out, in, &density) *
+                                    (fabs(departure) / arrival);
+                    }
                 }
+#ifdef HAS_MEDIA
+                else
+                {
+                    reflected = (float3)(scatter_density(dot(ray.direction, direction), forward));
+                }
+#endif
 
                 if (largest(reflected) > 0)
                 {
-                    const float seen =
-                        visibility_between(&scene, start, origin, media);
-                    const float3 light = flux * throughput * reflected * (seen * share);
+                    const float3 seen = visibility_between(&scene, start, origin, around);
+                    const float3 light = flux * throughput * reflected * seen * share;
 
-                    if (seen > 0 && all(isfinite(light)))
+                    if (largest(seen) > 0 && all(isfinite(light)))
                     {
                         // * the first shot of the image is even.
                         __global uint* target =
@@ -336,15 +367,13 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
             }
         }
 
+#ifdef HAS_MEDIA
         if (is_fog)
         {
-            const float2 random = next_2d(&sampler);
-            const float z = 1 - 2 * random.x;
-            const float radius = sqrt(max(0.0f, 1 - z * z));
-            const float angle = 2 * PI * random.y;
-            ray = (Ray){point, (float3)(radius * cos(angle), radius * sin(angle), z)};
+            ray = (Ray){point, scatter(ray.direction, forward, next_2d(&sampler))};
         }
         else
+#endif
         {
             float3 next;
             float3 weight;
@@ -366,8 +395,8 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
 
             if (is_transmitted)
             {
-                // * camera paths keep their brightness when they enter glass, so lamp paths change.
-                flux *= square(bsdf.ratio);
+                wavelength = split;
+                flux *= crossing_gain(&bsdf);
                 media = across(&surface, direction, media);
             }
 

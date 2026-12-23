@@ -136,6 +136,13 @@ struct Vec3
 }
 
 [[nodiscard]] constexpr auto operator/(
+    const Vec3& a, const Vec3& b
+) -> Vec3
+{
+    return {a.x / b.x, a.y / b.y, a.z / b.z};
+}
+
+[[nodiscard]] constexpr auto operator/(
     const Vec3& a, float divisor
 ) -> Vec3
 {

@@ -102,6 +102,7 @@ struct Group
     Bounds bounds;
     Cone cone;
     float power = 0;
+    float area = 0;
 
     auto grow(
         const Group& other
@@ -110,6 +111,14 @@ struct Group
         bounds.grow(other.bounds);
         cone.grow(other.cone);
         power += other.power;
+        area += other.area;
+    }
+
+    // * the lamps cover their bounds, so they are one surface and not scattered lamps.
+    [[nodiscard]] auto isSolid() const -> bool
+    {
+        constexpr auto smallestCover = 0.2F;
+        return area > smallestCover * 2 * bounds.halfArea();
     }
 
     [[nodiscard]] auto cost() const -> float
@@ -122,20 +131,12 @@ struct Group
 struct Item
 {
     Group group;
-    Vec3 center;
-    std::uint32_t light;
+    Light light;
 };
 
 class Builder
 {
 public:
-
-    explicit Builder(
-        std::span<Light> lights
-    )
-        : lights_(lights)
-    {
-    }
 
     auto fill(
         std::size_t index, std::span<Item> items, int depth, std::uint32_t trail
@@ -148,6 +149,7 @@ public:
             all.grow(item.group);
         }
 
+        auto& nodes = result.nodes;
         auto& node = nodes[index];
         node = {
             .center = all.bounds.center(),
@@ -157,10 +159,20 @@ public:
             .power = all.power,
         };
 
-        if (items.size() == 1)
+        if (items.size() == 1 || all.isSolid() || !(all.power > 0))
         {
-            node.next = LightNode::leafBit | items.front().light;
-            lights_[items.front().light].trail = trail;
+            node.next = LightNode::leafBit | static_cast<std::uint32_t>(lights.size());
+            node.count = static_cast<std::uint32_t>(items.size());
+            std::vector<float> powers;
+
+            for (auto& item : items)
+            {
+                item.light.trail = trail;
+                lights.push_back(item.light);
+                powers.push_back(item.light.power);
+            }
+
+            result.choices.append_range(AliasTable(powers).entries());
             return;
         }
 
@@ -173,7 +185,8 @@ public:
         fill(first + 1, items.subspan(middle), depth + 1, trail | (1U << depth));
     }
 
-    std::vector<LightNode> nodes = std::vector<LightNode>(1);
+    LightTree result{.nodes = std::vector<LightNode>(1), .choices = {}};
+    std::vector<Light> lights;
 
 private:
 
@@ -185,11 +198,12 @@ private:
 
         for (const auto& item : items)
         {
-            centers.grow(item.center);
+            centers.grow(item.light.center);
         }
 
         const auto binOf = [&](const Item& item, std::size_t axis) -> std::size_t {
-            const auto share = (item.center[axis] - centers.lower[axis]) / centers.extent()[axis];
+            const auto share =
+                (item.light.center[axis] - centers.lower[axis]) / centers.extent()[axis];
             return std::min(static_cast<std::size_t>(share * binCount), binCount - 1);
         };
 
@@ -244,8 +258,6 @@ private:
 
         return items.size() / 2;
     }
-
-    std::span<Light> lights_;
 };
 
 } // namespace
@@ -270,17 +282,16 @@ auto LightNode::importance(
     return power * std::max(closest, 0.0F) / distanceSquared;
 }
 
-auto lightTreeOf(
-    const Scene& scene, std::span<Light> lights
-) -> std::vector<LightNode>
+auto LightTree::from(
+    Scene& scene, std::vector<Light>& lights
+) -> LightTree
 {
     std::vector<Item> items;
     items.reserve(lights.size());
 
-    for (auto index = std::size_t{0}; index < lights.size(); ++index)
+    for (const auto& light : lights)
     {
-        const auto& light = lights[index];
-        Group group{.power = light.power};
+        Group group{.power = light.power, .area = light.area};
 
         if (light.kind == LightKind::Environment)
         {
@@ -299,14 +310,23 @@ auto lightTreeOf(
             group.cone = {.axis = light.normal, .spread = 0};
         }
 
-        items.push_back(
-            {.group = group, .center = light.center, .light = static_cast<std::uint32_t>(index)}
-        );
+        items.push_back({.group = group, .light = light});
     }
 
-    Builder builder(lights);
+    Builder builder;
     builder.fill(0, items, 0, 0);
-    return std::move(builder.nodes);
+    std::ranges::copy(builder.lights, lights.begin());
+
+    for (auto index = std::size_t{0}; index < items.size(); ++index)
+    {
+        const auto& light = lights[index];
+        auto& reference = light.kind == LightKind::Sphere
+                              ? scene.shapes[light.primitive].light
+                              : scene.facetAttributes[light.primitive].light;
+        reference = static_cast<std::int32_t>(index);
+    }
+
+    return std::move(builder.result);
 }
 
 } // namespace raytracer

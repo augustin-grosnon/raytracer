@@ -91,6 +91,7 @@ add_library(
     src/Scene/Loading/MaterialReader.cpp
     src/Scene/Loading/ObjectReader.cpp
     src/Scene/Loading/SettingReader.cpp
+    src/Scene/Material.cpp
     src/Scene/Mesh.cpp
     src/Scene/Noise.cpp
     src/Scene/PreparedScene.cpp

@@ -13,11 +13,12 @@
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Material.hpp"
+#include "raytracer/Scene/Medium.hpp"
 #include "raytracer/Scene/PreparedScene.hpp"
 #include "raytracer/Scene/Scene.hpp"
 
+#include <algorithm>
 #include <cstdint>
-#include <numbers>
 #include <optional>
 #include <span>
 
@@ -80,6 +81,7 @@ public:
         PathResult result;
         Vec3 throughput{1};
         std::optional<float> density;
+        std::optional<float> wavelength;
         auto isFirst = true;
         auto startsRough = false;
 
@@ -99,19 +101,26 @@ public:
             const auto hit = traversal_.closest(bvh_, ray);
             const auto isLast = bounce + 1 == scene_.settings.depth;
 
-            if (const auto distance = mediumDistance(media, sampler); distance < hit.distance)
+            const auto distance = mediumDistance(media, sampler);
+            throughput *= clearness(media, std::min(distance, hit.distance));
+
+            if (distance < hit.distance)
             {
                 const auto point = ray.at(distance);
-                const auto color = mediumColor(media, point, sampler);
+                const auto& medium = pickMedium(media, sampler);
+                const auto color = textureColor(scene_, medium.texture, {}, point);
                 describe(color, -ray.direction, true);
                 throughput *= color;
 
-                const auto added = isLast ? Vec3{} : lightInVolume(point, media, sampler);
+                const auto added =
+                    isLast ? Vec3{}
+                           : lightInVolume(point, ray.direction, medium.forward, media, sampler);
                 result.radiance += throughput * added;
                 observe({PathEvent::Volume, {}, point, throughput, throughput * added});
 
-                ray = {.origin = point, .direction = uniformDirection(sampler.next2D())};
-                density = uniformDensity;
+                const auto next = scatter(ray.direction, medium.forward, sampler.next2D());
+                density = scatterDensity(dot(ray.direction, next), medium.forward);
+                ray = {.origin = point, .direction = next};
             }
             else if (hit.isMiss())
             {
@@ -140,7 +149,7 @@ public:
                     continue;
                 }
 
-                const auto color =
+                auto color =
                     textureColor(scene_, material.texture, surface.uv, surface.texturePoint());
 
                 if (material.kind == MaterialKind::Light)
@@ -164,15 +173,19 @@ public:
                     break;
                 }
 
-                const auto bsdf = Bsdf::from(material, color, surface.isFront);
+                const auto split = splitColors(material, color, wavelength, sampler);
+                const auto bsdf = Bsdf::from(material, color, surface.isFront, split);
                 const auto out = surface.shading.toLocal(-ray.direction);
                 describe(
                     material.kind == MaterialKind::Glass ? Vec3{1} : color,
                     surface.shading.normal,
-                    !bsdf.isExact()
+                    !bsdf.isFocusing
                 );
 
-                if (!bsdf.isExact() && !isLast)
+                // ! traceCaustic counts the lamps seen from here, like in exactWeight.
+                const auto isLeftToLamps = startsRough && bsdf.isFocusing && hasCaustics();
+
+                if (!bsdf.isExact && !isLast && !isLeftToLamps)
                 {
                     const auto added = lightOnSurface(surface, bsdf, out, media, sampler);
                     result.radiance += throughput * added;
@@ -207,12 +220,14 @@ public:
 
                 if (isTransmitted)
                 {
+                    wavelength = split;
                     media = across(surface, direction, media);
                 }
 
                 throughput *= sample->weight;
                 ray = surface.leave(direction);
-                density = sample->isExact ? std::nullopt : std::optional(sample->density);
+                density = sample->isExact || isLeftToLamps ? std::nullopt
+                                                           : std::optional(sample->density);
             }
 
             if (++bounce > roulettePatience && !survives(throughput, sampler))
@@ -232,7 +247,16 @@ public:
 
 private:
 
-    [[nodiscard]] static auto uniformDirection(const Vec2& random) -> Vec3;
+    // * a direction around the one of the light, from Henyey and Greenstein 1941.
+    [[nodiscard]] static auto scatter(const Vec3& direction, float forward, const Vec2& random)
+        -> Vec3;
+
+    [[nodiscard]] static auto scatterDensity(float cosine, float forward) -> float;
+
+    // * the wavelength that glass bends. A path that did not have one takes its color.
+    [[nodiscard]] static auto splitColors(
+        const Material& material, Vec3& color, std::optional<float> wavelength, Sampler& sampler
+    ) -> std::optional<float>;
 
     [[nodiscard]] static auto survives(Vec3& throughput, Sampler& sampler) -> bool;
 
@@ -243,18 +267,25 @@ private:
 
     [[nodiscard]] auto mediumDistance(std::uint32_t media, Sampler& sampler) const -> float;
 
-    [[nodiscard]] auto mediumColor(std::uint32_t media, const Vec3& point, Sampler& sampler) const
-        -> Vec3;
+    [[nodiscard]] auto pickMedium(std::uint32_t media, Sampler& sampler) const -> const Medium&;
+
+    // * the light left after a distance, from what the media absorb.
+    [[nodiscard]] auto clearness(std::uint32_t media, float distance) const -> Vec3;
 
     // ! aims again from the start, which is not exactly on the surface. With the direction seen
     // ! from the surface, a lamp close to it would block its own light.
     [[nodiscard]] auto visibility(const Vec3& start, const Vec3& target, std::uint32_t media) const
-        -> float;
-
-    [[nodiscard]] auto visibility(Ray ray, float distance, std::uint32_t media) const -> float;
-
-    [[nodiscard]] auto lightInVolume(const Vec3& point, std::uint32_t media, Sampler& sampler) const
         -> Vec3;
+
+    [[nodiscard]] auto visibility(Ray ray, float distance, std::uint32_t media) const -> Vec3;
+
+    [[nodiscard]] auto lightInVolume(
+        const Vec3& point,
+        const Vec3& direction,
+        float forward,
+        std::uint32_t media,
+        Sampler& sampler
+    ) const -> Vec3;
 
     [[nodiscard]] auto lightOnSurface(
         const Surface& surface,
@@ -265,7 +296,11 @@ private:
     ) const -> Vec3;
 
     static constexpr auto roulettePatience = 3;
-    static constexpr auto uniformDensity = 1 / (4 * std::numbers::pi_v<float>);
+
+    [[nodiscard]] auto hasCaustics() const -> bool
+    {
+        return !prepared_.causticTargets.empty();
+    }
 
     // ! traceCaustic already counts the lamps that a camera path reaches off a rough surface
     // ! and then through glass or mirrors only.
@@ -273,7 +308,7 @@ private:
         bool startsRough, bool isSampledLight
     ) const -> float
     {
-        return startsRough && isSampledLight && !prepared_.causticTargets.empty() ? 0 : 1;
+        return startsRough && isSampledLight && hasCaustics() ? 0 : 1;
     }
 
     [[nodiscard]] static auto balance(

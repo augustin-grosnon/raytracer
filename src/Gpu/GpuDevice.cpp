@@ -39,7 +39,7 @@ namespace
 {
 
 constexpr auto itemsPerTile = std::size_t{Film::tileSize} * Film::tileSize;
-constexpr auto sceneBuffers = std::size_t{16};
+constexpr auto sceneBuffers = std::size_t{17};
 constexpr auto filmBuffers = std::size_t{4};
 constexpr auto intelVendor = 0x8086U;
 
@@ -322,7 +322,8 @@ GpuDevice::GpuDevice(
         state_->upload(source.textures),
         state_->upload(source.media),
         state_->upload(scene_->lights),
-        state_->upload(scene_->lightTree),
+        state_->upload(scene_->lightTree.nodes),
+        state_->upload(scene_->lightTree.choices),
         state_->upload(scene_->lightChoice.entries()),
         state_->upload(scene_->environmentTexels.entries()),
         state_->upload(environment),
