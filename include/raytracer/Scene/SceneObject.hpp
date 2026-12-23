@@ -22,8 +22,7 @@ struct Placement
     float size = 1;
 };
 
-// * an object of the file, which can be a whole mesh. Its primitives follow each other, from
-// * `source` in Geometry and from `first` in the scene.
+// * `source` counts in Geometry and `first` in the scene.
 struct SceneObject
 {
     std::string name;
@@ -40,7 +39,6 @@ struct SceneObject
     std::string definition;
 };
 
-// * the primitives as the files describe them, before any placement.
 struct Geometry
 {
     std::vector<Facet> facets;
@@ -54,7 +52,6 @@ struct Geometry
 
 auto placeObject(Scene& scene, const Geometry& original, const SceneObject& object) -> void;
 
-// * fills the scene again with the objects that are not removed.
 auto arrangeObjects(Scene& scene, const Geometry& original) -> void;
 
 } // namespace raytracer

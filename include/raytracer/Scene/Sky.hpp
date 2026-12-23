@@ -6,7 +6,6 @@
 namespace raytracer
 {
 
-// * the light of the sun after its way through the air of the Earth.
 struct Sky
 {
     static constexpr auto lowestSun = 0.0F;

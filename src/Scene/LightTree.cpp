@@ -27,7 +27,6 @@ constexpr auto pi = std::numbers::pi_v<float>;
 constexpr auto binCount = std::size_t{12};
 constexpr auto deepest = 31;
 
-// * the cosine of an angle minus another, or 1 when nothing is left.
 auto cosineOfGap(
     float cosine, float other
 ) -> float

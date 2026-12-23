@@ -15,8 +15,6 @@ enum class LightKind : std::uint32_t
     Sphere,
     Environment
 };
-
-// * more lights than this are chosen with a light tree.
 inline constexpr auto mostWeighedLights = std::size_t{16};
 
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.

@@ -68,7 +68,6 @@ struct Weights
     }
 };
 
-// * the environment takes half of the samples, like with few lights.
 auto treeShare(
     const PreparedScene& prepared, const Vec3& from
 ) -> float
@@ -81,7 +80,6 @@ auto treeShare(
     return prepared.lightTree.nodes.front().importance(from) > 0 ? 0.5F : 0.0F;
 }
 
-// * the chance to go to the first child, or nothing when neither child sends light.
 auto firstShare(
     const PreparedScene& prepared, const LightNode& node, const Vec3& from
 ) -> std::optional<float>

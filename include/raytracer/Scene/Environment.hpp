@@ -13,8 +13,6 @@ struct Sun
 {
     Vec3 direction;
     Vec3 radiance;
-
-    // * distance between unit directions from the center of the disc to its edge, 0 without a sun.
     float reach = 0;
 
     [[nodiscard]] auto contains(

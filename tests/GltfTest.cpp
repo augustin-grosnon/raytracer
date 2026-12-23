@@ -1,10 +1,14 @@
 #include "Support.hpp"
+#include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 
+#include <format>
 #include <gtest/gtest.h>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace
 {
@@ -34,6 +38,20 @@ constexpr std::string_view triangles = R"({
         "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
         "min": [0, 0, 0], "max": [1, 1, 0]
     }]
+})";
+
+// * the same pixel twice, (255 128 0), as text and in a buffer.
+constexpr std::string_view images = R"({
+    "asset": { "version": "2.0" },
+    "images": [
+        { "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP438AAAAQBAYDFKhhdAAAAAElFTkSuQmCC" },
+        { "bufferView": 0, "mimeType": "image/png" }
+    ],
+    "buffers": [{
+        "byteLength": 69,
+        "uri": "data:application/octet-stream;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP438AAAAQBAYDFKhhdAAAAAElFTkSuQmCC"
+    }],
+    "bufferViews": [{ "buffer": 0, "byteLength": 69 }]
 })";
 
 } // namespace
@@ -77,6 +95,30 @@ TEST(
     EXPECT_EQ(
         scene.materials[scene.facetAttributes[1].material].kind, raytracer::MaterialKind::Glass
     );
+}
+
+TEST(
+    GltfTest, ReadsTheImagesInsideTheFile
+)
+{
+    const auto file = writeFile("images.gltf", images).string();
+    const auto scene = [&](int index) -> std::string {
+        return std::format(
+            R"(objects = ( {{ type = "sphere"; center = [0.0, 0.0, 0.0]; radius = 1.0; material = {{ type = "diffuse";
+               color = {{ type = "image"; path = "{}#{}"; }}; }}; }} );)",
+            file,
+            index
+        );
+    };
+
+    for (const auto index : {0, 1})
+    {
+        const auto loaded = sceneFrom(scene(index));
+        ASSERT_EQ(loaded.images.size(), 1);
+        EXPECT_EQ(loaded.images[0].pixels, (std::vector<raytracer::Rgba8>{{255, 128, 0, 255}}));
+    }
+
+    EXPECT_TRUE(errorFrom(scene(2)).ends_with("#2: this glTF file does not contain this image"));
 }
 
 TEST(

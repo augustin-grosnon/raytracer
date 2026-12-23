@@ -23,8 +23,6 @@ namespace
 {
 
 constexpr auto pi = std::numbers::pi_v<float>;
-
-// * lengths are in kilometers.
 constexpr auto groundRadius = 6360.0F;
 constexpr auto airRadius = 6460.0F;
 constexpr auto viewer = Vec3{0, groundRadius + 0.2F, 0};
@@ -68,7 +66,6 @@ auto exponential(
     return {std::exp(value.x), std::exp(value.y), std::exp(value.z)};
 }
 
-// * distance to a sphere around the center of the Earth, for a point inside or above it.
 auto distanceTo(
     float radius, const Vec3& from, const Vec3& direction
 ) -> std::optional<float>
@@ -125,7 +122,6 @@ public:
         }
     }
 
-    // * share of the sunlight that reaches a point.
     [[nodiscard]] auto clearness(
         const Vec3& from
     ) const -> Vec3
@@ -147,7 +143,6 @@ public:
         return exponential(-depth);
     }
 
-    // * the light of a direction, before the share that each scattering turns towards the viewer.
     [[nodiscard]] auto glow(
         const Vec3& direction
     ) const -> Glow
@@ -189,8 +184,7 @@ private:
     static constexpr auto levels = 24;
     static constexpr auto levelHeight = 4.0F;
 
-    // * light that already scattered at least once, around a point at some height. See Hillaire,
-    // * A Scalable and Production Ready Sky and Atmosphere Rendering Technique, 2020.
+    // * from Hillaire 2020, A Scalable and Production Ready Sky and Atmosphere Rendering Technique.
     [[nodiscard]] auto echo(
         float height
     ) const -> Vec3
@@ -248,7 +242,6 @@ private:
         return (echoes_[below] * (1 - share)) + (echoes_[below + 1] * share);
     }
 
-    // * visits a ray with the weight of each step, and returns the share of light left at the end.
     template <typename Visit>
     [[nodiscard]] auto march(
         const Vec3& from, const Vec3& direction, float reach, const Visit& visit
@@ -259,7 +252,6 @@ private:
 
         for (auto index = 1; index <= viewSteps; ++index)
         {
-            // * short steps near the start, where the air is often thick.
             const auto share = static_cast<float>(index) / viewSteps;
             const auto next = reach * share * share;
             const auto step = next - previous;
@@ -311,8 +303,6 @@ auto directionAt(
     return {sine * std::cos(azimuth), std::cos(row * pi), -sine * std::sin(azimuth)};
 }
 
-// * half of the sky, the other half mirrors it. The glow changes slowly except near the horizon,
-// * where the rows get closer.
 class GlowMap
 {
 public:

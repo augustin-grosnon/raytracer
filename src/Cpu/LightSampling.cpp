@@ -133,7 +133,6 @@ auto sampleSphere(
     };
 }
 
-// * chances to pick a direction by its texel, or by the disc of the sun.
 auto densityTowards(
     const PreparedScene& prepared, Extent size, const Vec3& direction, std::uint32_t texel
 ) -> float
@@ -151,7 +150,6 @@ auto sampleSun(
     const Sun& sun, const Vec2& random
 ) -> Vec3
 {
-    // * the height of a cap is half of the square of its reach.
     const auto height = random.x * sun.reach * sun.reach / 2;
     const auto sine = std::sqrt(height * (2 - height));
     const auto around = pointOnCircle(random.y);

@@ -1,5 +1,6 @@
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 
+#include "raytracer/Scene/Gltf.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 
 #include <filesystem>
@@ -21,10 +22,12 @@ auto FileResolver::resolve(
 ) const -> std::filesystem::path
 {
     const std::filesystem::path name = toText(setting);
+    const auto image = gltfImageAt(name);
+    const auto& file = image ? image->file : name;
 
     for (auto folder = std::filesystem::absolute(folder_);; folder = folder.parent_path())
     {
-        if (std::filesystem::exists(folder / name))
+        if (std::filesystem::exists(folder / file))
         {
             return (folder / name).lexically_normal();
         }

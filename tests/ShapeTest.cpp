@@ -21,6 +21,25 @@ using raytracer::Vec3;
 namespace
 {
 
+auto parameterOf(
+    ShapeKind kind
+) -> float
+{
+    switch (kind)
+    {
+    case ShapeKind::Torus:
+    case ShapeKind::Moebius:
+        return 0.3F;
+
+    case ShapeKind::Menger:
+    case ShapeKind::Sierpinski:
+        return 3;
+
+    default:
+        return 0;
+    }
+}
+
 auto shapeOf(
     ShapeKind kind, const Transform& toWorld = {}
 ) -> Shape
@@ -29,7 +48,7 @@ auto shapeOf(
         .toWorld = toWorld,
         .toObject = toWorld.inverse(),
         .kind = kind,
-        .tubeRadius = kind == ShapeKind::Torus ? 0.3F : 0,
+        .parameter = parameterOf(kind),
     };
 }
 
@@ -105,7 +124,24 @@ INSTANTIATE_TEST_SUITE_P(
             ShapeKind::InfiniteCone,
             {{5, -2, 0}, {-1, 0, 0}},
             3,
-            {0.70710678F, 0.70710678F, 0}}
+            {0.70710678F, 0.70710678F, 0}},
+        Expectation{"MengerFace", ShapeKind::Menger, {{5, 0.97F, 0.97F}, {-1, 0, 0}}, 4, {1, 0, 0}},
+        Expectation{"MengerHole", ShapeKind::Menger, {{5, 0, 0}, {-1, 0, 0}}, infinity, {}},
+        Expectation{
+            "SierpinskiTipThroughTheMiddle",
+            ShapeKind::Sierpinski,
+            {{-2, -2, -2}, {0.57735027F, 0.57735027F, 0.57735027F}},
+            4.90748F,
+            {-0.57735027F, -0.57735027F, -0.57735027F}},
+        Expectation{"Tanglecube", ShapeKind::Tanglecube, {{0, 0, 5}, {0, 0, -1}}, infinity, {}},
+        Expectation{"MoebiusFlatPart", ShapeKind::Moebius, {{1, 3, 0}, {0, -1, 0}}, 3, {0, -1, 0}},
+        Expectation{
+            "MoebiusUprightPart",
+            ShapeKind::Moebius,
+            {{-3, 0.1F, 0}, {1, 0, 0}},
+            2,
+            {0.99875F, 0, -0.04994F}},
+        Expectation{"MoebiusMiddle", ShapeKind::Moebius, {{0, 3, 0}, {0, -1, 0}}, infinity, {}}
     ),
     [](const auto& test) -> std::string { return test.param.name; }
 );
@@ -138,7 +174,7 @@ TEST_P(
         ASSERT_LT(length(point.position - position), 2e-3F * (1 + distance));
         ASSERT_NEAR(length(point.normal), 1, 1e-4F);
 
-        if (!contains(shape, ray.origin))
+        if (shape.kind != ShapeKind::Moebius && !contains(shape, ray.origin))
         {
             ASSERT_LT(dot(point.normal, ray.direction), 0.05F);
         }
@@ -196,6 +232,10 @@ INSTANTIATE_TEST_SUITE_P(
         ShapeKind::Cone,
         ShapeKind::Torus,
         ShapeKind::InfiniteCylinder,
-        ShapeKind::InfiniteCone
+        ShapeKind::InfiniteCone,
+        ShapeKind::Menger,
+        ShapeKind::Sierpinski,
+        ShapeKind::Tanglecube,
+        ShapeKind::Moebius
     )
 );

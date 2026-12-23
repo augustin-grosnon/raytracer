@@ -1,16 +1,21 @@
 #include "raytracer/Scene/Gltf.hpp"
 
 #include "raytracer/Error.hpp"
+#include "raytracer/Image/Image.hpp"
+#include "raytracer/Image/ImageFile.hpp"
 #include "raytracer/Math/Transform.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Material.hpp"
 #include "raytracer/Scene/Mesh.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cgltf.h>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -19,6 +24,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 namespace raytracer
@@ -29,30 +35,67 @@ namespace
 
 using Data = std::unique_ptr<cgltf_data, decltype(&cgltf_free)>;
 
-// * an image inside of the file has no path and is left out.
+auto isInside(
+    const cgltf_image& image
+) -> bool
+{
+    return image.uri == nullptr || std::string_view(image.uri).starts_with("data:");
+}
+
 auto pathOf(
-    const cgltf_texture_view& view, const std::filesystem::path& folder
+    const cgltf_data& data, const cgltf_texture_view& view, const std::filesystem::path& file
 ) -> std::filesystem::path
 {
-    if (view.texture == nullptr || view.texture->image == nullptr ||
-        view.texture->image->uri == nullptr)
+    if (view.texture == nullptr || view.texture->image == nullptr)
     {
         return {};
     }
 
-    std::string uri = view.texture->image->uri;
+    const auto& image = *view.texture->image;
 
-    if (uri.starts_with("data:"))
+    if (isInside(image))
     {
-        return {};
+        return std::format("{}#{}", file.string(), cgltf_image_index(&data, &image));
     }
 
+    std::string uri = image.uri;
     uri.resize(cgltf_decode_uri(uri.data()));
-    return folder / uri;
+    return file.parent_path() / uri;
+}
+
+auto open(
+    const std::filesystem::path& path
+) -> Result<Data>
+{
+    const auto fail = [&](std::string_view reason) -> std::unexpected<Error> {
+        return std::unexpected(Error{std::format("{}: {}", path.string(), reason)});
+    };
+    const cgltf_options options{};
+    cgltf_data* parsed = nullptr;
+
+    if (cgltf_parse_file(&options, path.c_str(), &parsed) != cgltf_result_success)
+    {
+        return fail("cannot read this glTF file");
+    }
+
+    Data data(parsed, cgltf_free);
+
+    if (cgltf_load_buffers(&options, data.get(), path.c_str()) != cgltf_result_success)
+    {
+        return fail("cannot read the buffers of this glTF file");
+    }
+
+    // ! the readers of accessors trust the sizes in the file.
+    if (cgltf_validate(data.get()) != cgltf_result_success)
+    {
+        return fail("this glTF file is damaged");
+    }
+
+    return data;
 }
 
 auto materialFrom(
-    const cgltf_material& source, const std::filesystem::path& folder
+    const cgltf_data& data, const cgltf_material& source, const std::filesystem::path& file
 ) -> MeshMaterial
 {
     const auto& surface = source.pbr_metallic_roughness;
@@ -67,8 +110,8 @@ auto materialFrom(
              .roughness = surface.roughness_factor,
              .refractiveIndex = source.has_ior != 0 ? source.ior.ior : 1.5F},
         .color = toColor(surface.base_color_factor),
-        .image = pathOf(surface.base_color_texture, folder),
-        .normalMap = pathOf(source.normal_texture, folder),
+        .image = pathOf(data, surface.base_color_texture, file),
+        .normalMap = pathOf(data, source.normal_texture, file),
     };
 
     if (largest(emitted) > 0)
@@ -78,7 +121,7 @@ auto materialFrom(
         result.material.kind = MaterialKind::Light;
         result.material.intensity = largest(emitted) * strength;
         result.color = emitted / largest(emitted);
-        result.image = pathOf(source.emissive_texture, folder);
+        result.image = pathOf(data, source.emissive_texture, file);
     }
     else if (source.has_transmission != 0 && source.transmission.transmission_factor > 0.5F)
     {
@@ -113,13 +156,13 @@ class GltfReader
 public:
 
     GltfReader(
-        const cgltf_data& data, const std::filesystem::path& folder
+        const cgltf_data& data, const std::filesystem::path& file
     )
         : data_(data)
     {
         for (const auto& material : std::span(data.materials, data.materials_count))
         {
-            mesh_.materials.push_back(materialFrom(material, folder));
+            mesh_.materials.push_back(materialFrom(data, material, file));
         }
     }
 
@@ -267,6 +310,78 @@ auto isGltf(
     return path.extension() == ".gltf" || path.extension() == ".glb";
 }
 
+auto gltfImageAt(
+    const std::filesystem::path& path
+) -> std::optional<GltfImage>
+{
+    const auto text = path.string();
+    const auto mark = text.rfind('#');
+
+    if (mark == std::string::npos || !isGltf(text.substr(0, mark)))
+    {
+        return std::nullopt;
+    }
+
+    const auto number = std::string_view(text).substr(mark + 1);
+    const auto* const end = std::to_address(number.end());
+    GltfImage result{.file = text.substr(0, mark)};
+    const auto [last, error] = std::from_chars(std::to_address(number.begin()), end, result.index);
+    return error == std::errc{} && last == end ? std::optional(result) : std::nullopt;
+}
+
+auto loadGltfImage(
+    const GltfImage& source
+) -> Result<Image<Rgba8>>
+{
+    const auto fail = [&](std::string_view reason) -> std::unexpected<Error> {
+        return std::unexpected(
+            Error{std::format("{}#{}: {}", source.file.string(), source.index, reason)}
+        );
+    };
+    const auto data = open(source.file);
+
+    if (!data)
+    {
+        return std::unexpected(data.error());
+    }
+
+    const std::span images((*data)->images, (*data)->images_count);
+
+    if (source.index >= images.size() || !isInside(images[source.index]))
+    {
+        return fail("this glTF file does not contain this image");
+    }
+
+    const auto& image = images[source.index];
+    auto decoded = [&]() -> Result<Image<Rgba8>> {
+        if (image.buffer_view != nullptr)
+        {
+            return decodeImage(
+                {cgltf_buffer_view_data(image.buffer_view), image.buffer_view->size}
+            );
+        }
+
+        const std::string_view uri = image.uri != nullptr ? image.uri : "";
+        const auto text = uri.substr(std::min(uri.find(',') + 1, uri.size()));
+        const auto size =
+            (text.size() * 3 / 4) - static_cast<std::size_t>(std::ranges::count(text, '='));
+        const cgltf_options options{};
+        void* bytes = nullptr;
+
+        if (text.size() < 4 ||
+            cgltf_load_buffer_base64(&options, size, std::string(text).c_str(), &bytes) !=
+                cgltf_result_success)
+        {
+            return fail("cannot read this image");
+        }
+
+        const std::unique_ptr<void, decltype(&std::free)> owner(bytes, std::free);
+        return decodeImage({static_cast<const std::uint8_t*>(bytes), size});
+    }();
+
+    return decoded ? std::move(decoded) : fail(decoded.error().message);
+}
+
 auto loadGltf(
     const std::filesystem::path& path
 ) -> Result<Mesh>
@@ -274,26 +389,14 @@ auto loadGltf(
     const auto fail = [&](std::string_view reason) -> std::unexpected<Error> {
         return std::unexpected(Error{std::format("{}: {}", path.string(), reason)});
     };
-    const cgltf_options options{};
-    cgltf_data* parsed = nullptr;
+    const auto opened = open(path);
 
-    if (cgltf_parse_file(&options, path.c_str(), &parsed) != cgltf_result_success)
+    if (!opened)
     {
-        return fail("cannot read this glTF file");
+        return std::unexpected(opened.error());
     }
 
-    const Data data(parsed, cgltf_free);
-
-    if (cgltf_load_buffers(&options, data.get(), path.c_str()) != cgltf_result_success)
-    {
-        return fail("cannot read the buffers of this glTF file");
-    }
-
-    // ! the readers of accessors trust the sizes in the file.
-    if (cgltf_validate(data.get()) != cgltf_result_success)
-    {
-        return fail("this glTF file is damaged");
-    }
+    const auto& data = *opened;
 
     for (const auto& name : std::span(data->extensions_required, data->extensions_required_count))
     {
@@ -304,7 +407,7 @@ auto loadGltf(
         }
     }
 
-    auto mesh = GltfReader(*data, path.parent_path()).read();
+    auto mesh = GltfReader(*data, path).read();
 
     if (mesh.facets.empty())
     {

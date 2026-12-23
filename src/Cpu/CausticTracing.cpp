@@ -35,7 +35,6 @@ namespace
 
 constexpr auto pi = std::numbers::pi_v<float>;
 
-// * 1 - cosine of the half angle under which a point sees a target.
 auto capOf(
     const CausticTarget& target, const Vec3& from
 ) -> float
@@ -136,7 +135,6 @@ auto fromFacet(
     };
 }
 
-// * the part of a round lamp that sees a target, from its middle to its lowest cosine.
 struct Facing
 {
     Vec3 middle;
@@ -418,10 +416,11 @@ auto PathTracer::traceCaustic(
 
                     const auto value =
                         isTransmitted ? bsdf.turned().evaluate(-out, -in) : bsdf.evaluate(out, in);
+                    const auto share = 1 - bsdf.coatShareOf(out, in);
 
                     return {
-                        .value =
-                            value.reflected * (std::abs(dot(direction, surface.outward)) / arrival),
+                        .value = value.reflected *
+                                 (share * std::abs(dot(direction, surface.outward)) / arrival),
                         .start = surface.leave(direction).origin,
                         .media = isTransmitted ? across(surface, direction, media) : media,
                     };

@@ -16,13 +16,9 @@ struct Bsdf
     const Material* material = nullptr;
     Vec3 color;
     bool isInside = false;
-
-    // * reflects light in one direction only.
     bool isExact = false;
     bool isFocusing = false;
     float alpha = 0;
-
-    // * the index on the side of the viewer, and its ratio to the index on the other side.
     float viewerIndex = 1;
     float refractiveRatio = 1;
 
@@ -40,7 +36,6 @@ struct Bsdf
         bool isExact = false;
     };
 
-    // * the wavelength goes from 0, violet, to 1, red.
     [[nodiscard]] static auto from(
         const Material& material,
         const Vec3& color,
@@ -56,18 +51,27 @@ struct Bsdf
         std::optional<float> wavelength = std::nullopt
     ) -> Bsdf = delete;
 
-    // * the same surface seen from its other side.
     [[nodiscard]] auto turned() const -> Bsdf;
 
-    // * how much a lamp path gains when it crosses the surface. Camera paths keep their
-    // * brightness when they enter glass.
     [[nodiscard]] auto crossingGain() const -> float;
 
     [[nodiscard]] auto evaluate(const Vec3& out, const Vec3& in) const -> Value;
 
+    // * the share of the light that a glossy coat reflects, too sharp for lamp paths to find.
+    [[nodiscard]] auto coatShareOf(const Vec3& out, const Vec3& in) const -> float;
+
     [[nodiscard]] auto sample(const Vec3& out, Sampler& sampler) const -> std::optional<Sample>;
 
 private:
+
+    struct PlasticParts
+    {
+        float coat = 0;
+        float base = 0;
+        float density = 0;
+    };
+
+    [[nodiscard]] auto plasticParts(const Vec3& out, const Vec3& in) const -> PlasticParts;
 
     [[nodiscard]] auto kind() const -> MaterialKind;
 
@@ -86,7 +90,6 @@ private:
     [[nodiscard]] auto sampleRoughGlass(const Vec3& out, Sampler& sampler) const -> Vec3;
 };
 
-// * what a single wavelength gives to red, green and blue, 1 on average.
 [[nodiscard]] auto colorOf(float wavelength) -> Vec3;
 
 } // namespace raytracer

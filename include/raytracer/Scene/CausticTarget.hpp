@@ -11,7 +11,6 @@ namespace raytracer
 
 struct Scene;
 
-// * a sphere around glass or mirrors, where lamps aim the light they send.
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct CausticTarget
 {

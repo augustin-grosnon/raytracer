@@ -14,7 +14,7 @@ struct Basis
     Vec3 bitangent;
     Vec3 normal;
 
-    // * branchless basis, from Duff et al. 2017.
+    // * from Duff et al. 2017.
     [[nodiscard]] static auto around(
         const Vec3& normal
     ) -> Basis

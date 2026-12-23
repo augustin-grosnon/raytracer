@@ -11,7 +11,6 @@
 namespace raytracer
 {
 
-// * the GGX model of a rough surface, made of tiny mirrors.
 struct Microfacets
 {
     float alpha;
@@ -38,7 +37,7 @@ struct Microfacets
         return 1 / (1 + lambda(cosineOut) + lambda(cosineIn));
     }
 
-    // * visible normals through a spherical cap, from Dupuy and Benyoub 2023.
+    // * from Dupuy and Benyoub 2023.
     [[nodiscard]] auto sampleVisibleNormal(
         const Vec3& out, const Vec2& random
     ) const -> Vec3

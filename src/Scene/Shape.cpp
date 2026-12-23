@@ -2,6 +2,7 @@
 
 #include "raytracer/Math/Bounds.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/Fractal.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -42,8 +43,28 @@ auto Shape::bounds() const -> Bounds
         return box({-1, 0, -1}, {1, 1, 1});
 
     case ShapeKind::Torus: {
-        const auto reach = 1 + tubeRadius;
-        return box({-reach, -reach, -tubeRadius}, {reach, reach, tubeRadius});
+        const auto reach = 1 + parameter;
+        return box({-reach, -reach, -parameter}, {reach, reach, parameter});
+    }
+
+    case ShapeKind::Menger:
+    case ShapeKind::Tanglecube:
+        return box(Vec3{-1}, Vec3{1});
+
+    case ShapeKind::Sierpinski: {
+        Bounds result;
+
+        for (const auto& corner : SierpinskiPyramid::corners)
+        {
+            result.grow(toWorld.point(corner));
+        }
+
+        return result;
+    }
+
+    case ShapeKind::Moebius: {
+        const auto reach = 1 + parameter;
+        return box({-reach, -parameter, -reach}, {reach, parameter, reach});
     }
 
     case ShapeKind::InfiniteCylinder:

@@ -13,8 +13,6 @@
 namespace raytracer
 {
 
-// * light that lamps send through glass and off mirrors. Any lamp path can reach any pixel,
-// * so it is divided by the number of paths of the whole image.
 struct CausticFilm
 {
     struct Half
@@ -22,8 +20,6 @@ struct CausticFilm
         std::vector<Vec4> color;
         double paths = 0;
     };
-
-    // * the halves separate the noise in the same way as Film::evenColor.
     Half even;
     Half odd;
 
@@ -31,7 +27,6 @@ struct CausticFilm
 
     explicit CausticFilm(Extent size);
 
-    // * lamp paths are so much less noisy that one is enough for several camera paths.
     [[nodiscard]] static auto shotsFor(SampleRange samples) -> SampleRange;
 
     auto count(SampleRange shots, std::size_t tiles) -> void;

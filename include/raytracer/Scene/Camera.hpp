@@ -13,11 +13,7 @@ struct Camera
     Vec3 up{0, 1, 0};
     float fieldOfView = 40;
     float aperture = 0;
-
-    // * straight sides of the opening, or 0 for a round one.
     int blades = 0;
-
-    // * the view starts at this distance, to look through a wall.
     float cut = 0;
 
     float focusDistance = 0;

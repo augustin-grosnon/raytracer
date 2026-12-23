@@ -12,7 +12,6 @@
 namespace raytracer
 {
 
-// * a material that comes with the mesh.
 struct MeshMaterial
 {
     Material material;

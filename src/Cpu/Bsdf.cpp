@@ -104,7 +104,7 @@ auto indexAt(
     const Material& material, float wavelength
 ) -> float
 {
-    // * Cauchy's law, with the difference between the blue and red lines used for gems.
+    // * Cauchy's law.
     const auto micrometers = 0.4F + (0.3F * wavelength);
     return material.refractiveIndex +
            (material.dispersion * ((1 / (micrometers * micrometers)) - 2.896F) / 3.268F);
@@ -200,7 +200,7 @@ auto Bsdf::crossingGain() const -> float
     return material->isThin != 0 ? 1 : refractiveRatio * refractiveRatio;
 }
 
-// * light bounces in the film and its waves add up or cancel, from Belcour and Barla 2017.
+// * from Belcour and Barla 2017.
 auto Bsdf::filmReflectance(
     float cosine
 ) const -> Vec3
@@ -341,6 +341,12 @@ auto Bsdf::evaluate(
         return evaluateDiffuse(out, in);
     }
 
+    if (kind() == MaterialKind::Plastic)
+    {
+        const auto parts = plasticParts(out, in);
+        return {.reflected = Vec3{parts.coat} + (color * parts.base), .density = parts.density};
+    }
+
     const auto specular = evaluateSpecular(out, in, std::max(alpha, smoothestAlpha));
 
     if (kind() == MaterialKind::Glass)
@@ -352,18 +358,21 @@ auto Bsdf::evaluate(
         };
     }
 
-    if (kind() == MaterialKind::Metal)
-    {
-        // * the light that bounces between the tiny mirrors, from Turquin 2019.
-        const auto share = keptShare(out.z);
-        const auto gain = Vec3{1} + (color * ((1 - share) / share));
+    // * from Turquin 2019.
+    const auto share = keptShare(out.z);
+    const auto gain = Vec3{1} + (color * ((1 - share) / share));
 
-        return {
-            .reflected = reflectance(specular.cosine) * gain * specular.value,
-            .density = specular.density,
-        };
-    }
+    return {
+        .reflected = reflectance(specular.cosine) * gain * specular.value,
+        .density = specular.density,
+    };
+}
 
+auto Bsdf::plasticParts(
+    const Vec3& out, const Vec3& in
+) const -> PlasticParts
+{
+    const auto specular = evaluateSpecular(out, in, std::max(alpha, smoothestAlpha));
     const auto normal = normalReflectance(refractiveRatio);
     const auto mean = normal + ((1 - normal) / 21);
     const auto coat = schlick(normal, out.z);
@@ -371,10 +380,25 @@ auto Bsdf::evaluate(
     const auto share = coatShare(coat, color);
 
     return {
-        .reflected =
-            Vec3{schlick(normal, specular.cosine) * specular.value} + (color * (base * in.z / pi)),
+        .coat = schlick(normal, specular.cosine) * specular.value,
+        .base = base * in.z / pi,
         .density = (share * specular.density) + ((1 - share) * in.z / pi),
     };
+}
+
+auto Bsdf::coatShareOf(
+    const Vec3& out, const Vec3& in
+) const -> float
+{
+    if (kind() != MaterialKind::Plastic || material->roughness > roughestFocus || out.z <= 0 ||
+        in.z <= 0)
+    {
+        return 0;
+    }
+
+    const auto parts = plasticParts(out, in);
+    const auto whole = parts.coat + (parts.base * luminance(color));
+    return whole > 0 ? parts.coat / whole : 0;
 }
 
 auto Bsdf::sampleSmoothGlass(

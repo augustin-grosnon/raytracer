@@ -23,7 +23,7 @@
 enum { SOLID, CHECKER, NOISE, TURBULENCE, MARBLE, IMAGE };
 enum { DIFFUSE, METAL, GLASS, PLASTIC, LIGHT, BOUNDARY };
 enum { TRIANGLE, QUAD };
-enum { SPHERE, CYLINDER, CONE, TORUS, INFINITE_CYLINDER, INFINITE_CONE };
+enum { SPHERE, CYLINDER, CONE, TORUS, INFINITE_CYLINDER, INFINITE_CONE, MENGER, SIERPINSKI, TANGLECUBE, MOEBIUS };
 enum { FACET_LIGHT, SPHERE_LIGHT, ENVIRONMENT_LIGHT };
 
 typedef struct
@@ -113,7 +113,7 @@ typedef struct
     Transform to_world;
     Transform to_object;
     uint kind;
-    float tube_radius;
+    float parameter;
     uint material;
     int medium;
     int light;

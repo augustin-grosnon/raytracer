@@ -38,7 +38,7 @@ namespace raytracer
     return ((value & 0x55555555U) << 1U) | ((value >> 1U) & 0x55555555U);
 }
 
-// * second Sobol dimension with its bits reversed, from Ahmed 2024.
+// * from Ahmed 2024.
 [[nodiscard]] constexpr auto reversedSobol(
     std::uint32_t index
 ) -> std::uint32_t
@@ -51,7 +51,7 @@ namespace raytracer
     return index;
 }
 
-// * Owen scrambling of a value whose bits are reversed, from Burley 2020 with Vegdahl's constants.
+// * Owen scrambling from Burley 2020, with Vegdahl's constants.
 [[nodiscard]] constexpr auto scrambleReversed(
     std::uint32_t value, std::uint32_t seed
 ) -> std::uint32_t

@@ -14,7 +14,6 @@ namespace raytracer
 namespace
 {
 
-// * the light that leaves the surface after a tiny mirror sent it there.
 auto keptBy(
     const Microfacets& facets, const Vec3& out, const Vec3& normal, float refractiveRatio
 ) -> float

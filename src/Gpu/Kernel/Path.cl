@@ -12,10 +12,12 @@ typedef struct
     int bounce;
     bool is_exact;
     bool is_first;
-    bool starts_rough;
+
+    // ! trace_caustics gives this share of the lamps seen through glass or mirrors.
+    float lamp_share;
 } Path;
 
-static void describe(Path* path, float3 albedo, float3 normal, float distance, bool is_rough)
+static void describe(Path* path, float3 albedo, float3 normal, float distance)
 {
     if (path->is_first)
     {
@@ -23,18 +25,12 @@ static void describe(Path* path, float3 albedo, float3 normal, float distance, b
         path->normal = normal;
         path->distance = distance > 0 ? path->distance + distance : 0;
         path->is_first = false;
-        path->starts_rough = is_rough;
     }
 }
 
-// ! must match PathTracer::exactWeight in C++.
 static float exact_weight(const Path* path, bool is_sampled_light)
 {
-#ifdef TARGET_COUNT
-    return path->starts_rough && is_sampled_light ? 0 : 1;
-#else
-    return 1;
-#endif
+    return is_sampled_light ? 1 - path->lamp_share : 1;
 }
 
 static bool survives(float3* throughput, Sampler* sampler)
@@ -51,7 +47,6 @@ static bool survives(float3* throughput, Sampler* sampler)
 }
 
 #ifdef HAS_MEDIA
-// * describes what fog hides, which varies less between samples than the fog itself.
 static void describe_behind(const Scene* scene, Path* path, const Hit* hit, float3 fog)
 {
     if (isinf(hit->distance))
@@ -59,7 +54,7 @@ static void describe_behind(const Scene* scene, Path* path, const Hit* hit, floa
         float density;
         const float3 color =
             environment_light(scene, path->ray.origin, path->ray.direction, &density);
-        describe(path, min(color, 1.0f), (float3)(0), 0, true);
+        describe(path, min(color, 1.0f), (float3)(0), 0);
         return;
     }
 
@@ -68,12 +63,12 @@ static void describe_behind(const Scene* scene, Path* path, const Hit* hit, floa
 
     if (kind == BOUNDARY)
     {
-        describe(path, fog, (float3)(0), hit->distance, true);
+        describe(path, fog, (float3)(0), hit->distance);
         return;
     }
 
     const float3 color = kind == GLASS ? (float3)(1) : surface_color(scene, &surface);
-    describe(path, color, surface.shading.normal, hit->distance, true);
+    describe(path, color, surface.shading.normal, hit->distance);
 }
 #endif
 
@@ -101,6 +96,9 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         if (path->is_first)
         {
             describe_behind(scene, path, &hit, color);
+#ifdef TARGET_COUNT
+            path->lamp_share = 1;
+#endif
         }
 
         path->throughput *= color;
@@ -135,7 +133,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             const float3 color = environment_light(scene, path->ray.origin, direction, &density);
             const float weight =
                 path->is_exact ? exact_weight(path, HAS_IMAGE_LIGHT) : balance(path->density, density);
-            describe(path, min(color, 1.0f), (float3)(0), 0, false);
+            describe(path, min(color, 1.0f), (float3)(0), 0);
             path->radiance += path->throughput * color * weight;
             return false;
         }
@@ -164,7 +162,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
                           path->density,
                           light_density(scene, path->ray.origin, direction, &surface)
                       );
-            describe(path, min(emitted, 1.0f), surface.shading.normal, hit.distance, false);
+            describe(path, min(emitted, 1.0f), surface.shading.normal, hit.distance);
             path->radiance += path->throughput * emitted * weight;
             return false;
         }
@@ -172,18 +170,14 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         float wavelength = path->wavelength;
         const Bsdf bsdf = bsdf_at(scene, &surface, &wavelength, sampler);
         const float3 out = to_local(&surface.shading, -direction);
+        const bool is_start = path->is_first;
         describe(
             path,
             bsdf.kind == GLASS ? (float3)(1) : bsdf.color,
             surface.shading.normal,
-            hit.distance,
-            !is_focusing(&bsdf)
+            hit.distance
         );
-#ifdef TARGET_COUNT
-        const bool is_left_to_lamps = path->starts_rough && is_focusing(&bsdf);
-#else
-        const bool is_left_to_lamps = false;
-#endif
+        const bool is_left_to_lamps = path->lamp_share > 0 && is_focusing(&bsdf);
 
 #if LIGHT_COUNT > 0
         float3 to_light;
@@ -226,6 +220,13 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         {
             return false;
         }
+
+#ifdef TARGET_COUNT
+        if (is_start && !is_focusing(&bsdf))
+        {
+            path->lamp_share = 1 - coat_share_of(&bsdf, out, in);
+        }
+#endif
 
         const float3 next = normalize(to_world(&surface.shading, in));
         const bool is_transmitted = in.z < 0;
@@ -295,7 +296,7 @@ static Path start_path(
     path.bounce = 0;
     path.is_exact = true;
     path.is_first = true;
-    path.starts_rough = false;
+    path.lamp_share = 0;
     return path;
 }
 
@@ -312,7 +313,6 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
 
     const Scene scene = SCENE_FROM_ARGUMENTS;
 
-    // * two 8x8 blocks per row of a tile, so a work group covers a square.
     const uint item = get_global_id(0);
     const uint tile = tiles[get_global_id(1)];
     const int columns = (width + TILE_SIZE - 1) / TILE_SIZE;

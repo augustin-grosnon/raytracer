@@ -384,6 +384,28 @@ static float3 evaluate_bsdf(const Bsdf* bsdf, float3 out, float3 in, float* dens
 #endif
 }
 
+// * the share of the light that a glossy coat reflects, too sharp for lamp paths to find.
+static float coat_share_of(const Bsdf* bsdf, float3 out, float3 in)
+{
+#ifdef HAS_GLOSS
+    if (bsdf->kind == PLASTIC && bsdf->material->roughness <= ROUGHEST_FOCUS && out.z > 0 &&
+        in.z > 0)
+    {
+        const float alpha_squared = square(max(bsdf->alpha, SMOOTHEST_ALPHA));
+        const float3 halfway = normalize(out + in);
+        const float masking = 1 + masking_lambda(out.z, alpha_squared) +
+                              masking_lambda(in.z, alpha_squared);
+        const float normal = square((1 - bsdf->ratio) / (1 + bsdf->ratio));
+        const float coat = schlick(normal, dot(out, halfway)) *
+                           facet_distribution(halfway.z, alpha_squared) / (4 * out.z * masking);
+        const float base = (1 - schlick(normal, out.z)) * (1 - schlick(normal, in.z)) /
+                           (1 - (normal + (1 - normal) / 21)) * in.z / PI * luminance(bsdf->color);
+        return coat + base > 0 ? coat / (coat + base) : 0;
+    }
+#endif
+    return 0;
+}
+
 static bool sample_bsdf(
     const Bsdf* bsdf, float3 out, Sampler* sampler, float3* in, float3* weight, float* density
 )

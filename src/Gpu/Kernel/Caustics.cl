@@ -23,7 +23,6 @@ static float density_to_target(const __global CausticTarget* target, float3 from
 }
 
 #ifdef HAS_SHAPES
-// * the part of a round lamp that sees a target, from its middle to its lowest cosine.
 static float facing_part(
     const __global Light* light, const __global CausticTarget* target, float3* middle
 )
@@ -199,7 +198,6 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
     uint media = 0;
     int bounce = 0;
 
-    // * lamp paths that end early are replaced at once, so the group stays busy.
     while (true)
     {
         if (!is_started)
@@ -338,7 +336,8 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
                         }
 
                         reflected = evaluate_bsdf(&seen_bsdf, out, in, &density) *
-                                    (fabs(departure) / arrival);
+                                    ((1 - coat_share_of(&seen_bsdf, out, in)) *
+                                     fabs(departure) / arrival);
                     }
                 }
 #ifdef HAS_MEDIA
@@ -355,7 +354,6 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void trace_caus
 
                     if (largest(seen) > 0 && all(isfinite(light)))
                     {
-                        // * the first shot of the image is even.
                         __global uint* target =
                             ((shot - 1) % 2 == 0 ? film_even : film_odd) + pixel * 4;
                         add_atomically(target, light.x);

@@ -36,7 +36,6 @@ public:
     [[nodiscard]] auto readAppearance(const Setting& object, const std::string& objectName)
         -> Appearance;
 
-    // * adds a material that comes with the mesh of an object, unless the scene replaces it.
     [[nodiscard]] auto
     addMeshMaterial(const Setting& object, const MeshMaterial& source, const std::string& name)
         -> std::uint32_t;

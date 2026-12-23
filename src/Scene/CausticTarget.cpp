@@ -58,7 +58,6 @@ auto causticTargetsOf(
                 : targetAround(bounds));
     }
 
-    // * the facets of an object follow each other and share a material.
     constexpr auto noMaterial = std::numeric_limits<std::uint32_t>::max();
     Bounds object;
     auto material = noMaterial;

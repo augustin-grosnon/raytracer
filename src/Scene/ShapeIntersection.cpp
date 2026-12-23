@@ -3,7 +3,10 @@
 #include "raytracer/Math/Ray.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
+#include "raytracer/Scene/Fractal.hpp"
+#include "raytracer/Scene/PolynomialShape.hpp"
 #include "raytracer/Scene/Shape.hpp"
+#include "raytracer/Scene/ShapeSurface.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -239,6 +242,13 @@ auto aroundY(
     return (std::atan2(-point.z, point.x) + pi) / (2 * pi);
 }
 
+auto levelsOf(
+    const Shape& shape
+) -> int
+{
+    return static_cast<int>(shape.parameter);
+}
+
 auto fraction(
     float value
 ) -> float
@@ -279,13 +289,25 @@ auto intersectShape(
             return intersectCone(local);
 
         case ShapeKind::Torus:
-            return intersectTorus(local, shape.tubeRadius);
+            return intersectTorus(local, shape.parameter);
 
         case ShapeKind::InfiniteCylinder:
             return intersectEndless(local, cylinderRoots(local));
 
         case ShapeKind::InfiniteCone:
             return intersectEndless(local, coneRoots(local.origin, local.direction));
+
+        case ShapeKind::Menger:
+            return MengerSponge(levelsOf(shape)).intersect(local);
+
+        case ShapeKind::Sierpinski:
+            return SierpinskiPyramid(levelsOf(shape)).intersect(local);
+
+        case ShapeKind::Tanglecube:
+            return tanglecube::intersect(local);
+
+        case ShapeKind::Moebius:
+            return moebius::intersect(local, shape.parameter);
         }
 
         return infinity;
@@ -328,13 +350,25 @@ auto contains(
         return isInUnitHeight(local) && radiusSquared < (1 - local.y) * (1 - local.y);
 
     case ShapeKind::Torus:
-        return torusDistance(local, shape.tubeRadius) < 0;
+        return torusDistance(local, shape.parameter) < 0;
 
     case ShapeKind::InfiniteCylinder:
         return radiusSquared < 1;
 
     case ShapeKind::InfiniteCone:
         return radiusSquared < local.y * local.y;
+
+    case ShapeKind::Menger:
+        return MengerSponge(levelsOf(shape)).contains(local);
+
+    case ShapeKind::Sierpinski:
+        return SierpinskiPyramid(levelsOf(shape)).contains(local);
+
+    case ShapeKind::Tanglecube:
+        return tanglecube::contains(local);
+
+    case ShapeKind::Moebius:
+        return false;
     }
 
     return false;
@@ -360,6 +394,13 @@ auto shapePointAt(
         normal = {0, direction, 0};
         tangent = {1, 0, 0};
         uv = {.x = (local.x + 1) / 2, .y = (1 - (direction * local.z)) / 2};
+    };
+
+    const auto use = [&](const ShapeSurface& surface) -> void {
+        local = surface.point;
+        normal = surface.normal;
+        tangent = surface.tangent;
+        uv = surface.uv;
     };
 
     switch (shape.kind)
@@ -420,6 +461,22 @@ auto shapePointAt(
     case ShapeKind::InfiniteCone:
         normal = {local.x, -local.y, local.z};
         uv.y = fraction(local.y);
+        break;
+
+    case ShapeKind::Menger:
+        use(MengerSponge(levelsOf(shape)).surfaceAt(local));
+        break;
+
+    case ShapeKind::Sierpinski:
+        use(SierpinskiPyramid(levelsOf(shape)).surfaceAt(local));
+        break;
+
+    case ShapeKind::Tanglecube:
+        use(tanglecube::surfaceAt(local));
+        break;
+
+    case ShapeKind::Moebius:
+        use(moebius::surfaceAt(local, shape.parameter));
         break;
     }
 

@@ -1,9 +1,3 @@
-static float3 inverse_direction(float3 direction)
-{
-    const float3 tiny = copysign((float3)(1e-18f), direction);
-    return 1 / select(direction, tiny, isless(fabs(direction), (float3)(1e-18f)));
-}
-
 static int4 hit_children(
     const __global Node* node, float3 origin, float3 inverse, float farthest, float4* distances
 )

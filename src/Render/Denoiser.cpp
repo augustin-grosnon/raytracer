@@ -132,7 +132,6 @@ auto split(
     });
 }
 
-// * a few samples say little about their own noise, so their neighbors tell it.
 auto guessNoise(
     const Film& film, Lighting& light
 ) -> void
@@ -179,7 +178,6 @@ auto guessNoise(
     });
 }
 
-// * removes isolated bright pixels, which the variance estimate cannot recognize.
 auto withoutFireflies(
     const Lighting& source, Extent size
 ) -> Lighting
@@ -300,7 +298,7 @@ auto sharpnessOf(
     return sharpness;
 }
 
-// * edge-avoiding wavelets guided by variance, from Schied et al. 2017.
+// * from Schied et al. 2017.
 auto filter(
     const Lighting& source, const Guides& guides, Extent size, int step
 ) -> Lighting

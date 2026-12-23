@@ -34,8 +34,6 @@ namespace
 {
 
 constexpr auto pi = std::numbers::pi_v<float>;
-
-// * the rest looks at the sky, which lights what the sun does not reach.
 constexpr auto mostSunShare = 0.7F;
 
 auto averageLuminance(
@@ -100,7 +98,6 @@ auto environmentWeights(
     return weights;
 }
 
-// * a sphere sends light from its whole surface, and shows a quarter of it to a point.
 auto emittedPowers(
     std::span<const Light> lights
 ) -> std::vector<float>
@@ -277,7 +274,6 @@ auto PreparedScene::prepareCaustics() -> void
         return;
     }
 
-    // * the facets of a lamp follow each other, so they are taken to share their fog.
     const Light* previous = nullptr;
 
     for (auto& light : lights)
@@ -299,7 +295,6 @@ auto PreparedScene::mediaAround(
     const Vec3& point
 ) const -> std::uint32_t
 {
-    // * an irregular direction, so the ray does not run along walls or through edges.
     const Ray ray{.origin = point, .direction = normalize({0.4153F, 0.7391F, 0.5302F})};
     auto mask = 0U;
 

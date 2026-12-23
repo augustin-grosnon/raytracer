@@ -20,8 +20,6 @@ enum class MaterialKind : std::uint32_t
     Boundary
 };
 
-// * light that leaves rough metal or glass at once, for cosines from 0 to 1. The rest bounces
-// * between its tiny mirrors first.
 struct KeptShares
 {
     using Side = std::array<float, 8>;
@@ -41,20 +39,13 @@ struct Material
     float refractiveIndex = 1.5F;
     float intensity = 1;
     std::int32_t normalMap = none;
-
-    // * how much more glass bends blue than red.
     float dispersion = 0;
-
-    // * in nanometers, 0 without a film.
     float filmThickness = 0;
     float filmIndex = 1.33F;
-
-    // * 1 for a pane or a bubble, that light crosses without bending.
     std::uint32_t isThin = 0;
     KeptShares keptShares;
 };
 
-// * a rougher metal than this has highlights that a light sample can hit.
 inline constexpr auto smoothestAlpha = 1e-3F;
 
 [[nodiscard]] constexpr auto isSmooth(
@@ -69,16 +60,15 @@ inline constexpr auto smoothestAlpha = 1e-3F;
             (isPolished || material.isThin != 0 || !bendsLight));
 }
 
-// * smooth enough to gather light into bright spots, which lamp paths find better than camera
-// paths.
+inline constexpr auto roughestFocus = 0.35F;
+
 [[nodiscard]] constexpr auto isFocusing(
     const Material& material
 ) -> bool
 {
-    constexpr auto roughest = 0.35F;
     return isSmooth(material) ||
            ((material.kind == MaterialKind::Metal || material.kind == MaterialKind::Glass) &&
-            material.roughness <= roughest);
+            material.roughness <= roughestFocus);
 }
 
 } // namespace raytracer

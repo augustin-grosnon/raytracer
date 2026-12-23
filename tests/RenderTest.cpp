@@ -10,6 +10,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <format>
 #include <gtest/gtest.h>
 #include <memory>
@@ -68,6 +69,13 @@ constexpr std::string_view mixedScene = R"(
         { type = "sphere"; center = [3.2, 0.4, 2.0]; radius = 0.4; material = "chalk"; },
         { type = "sphere"; center = [-1.5, 2.8, 0.0]; radius = 0.6; medium = { density = 1.2;
           forward = 0.6; }; },
+        { type = "menger"; center = [-5.2, 0.8, 1.0]; size = 1.6; levels = 3; material = "chalk";
+          transforms = ( { rotate = 30.0; axis = "y"; } ); },
+        { type = "sierpinski"; center = [4.6, 0.0, 0.5]; size = 1.8; levels = 4;
+          material = "shiny"; },
+        { type = "tanglecube"; center = [-4.8, 3.0, -1.0]; size = 1.6; material = "gem"; },
+        { type = "moebius"; center = [1.0, 3.8, -1.0]; radius = 0.8; width = 0.5;
+          material = "chalk"; transforms = ( { rotate = 50.0; axis = "x"; } ); },
         { type = "infiniteCylinder"; center = [6.0, 0.0, -6.0]; radius = 0.5;
           material = "shiny"; },
         { type = "sphere"; center = [3.0, 4.0, 2.0]; radius = 0.4; material = "lamp"; },
@@ -207,7 +215,6 @@ TEST_P(
     DeviceTest, GlassAroundALampMagnifiesIt
 )
 {
-    // * glass of index 1.5 makes a lamp at its center look 1.5 times as wide.
     const auto scene = [](std::string_view lamp) -> std::string {
         return std::format(
             R"(image = {{ width = 16; height = 16; samples = 4096; depth = 16; }};
@@ -492,6 +499,41 @@ TEST_P(
                medium = { density = 0.2; }; })"
     );
     EXPECT_NEAR(inFog.second, 9, 0.02F);
+}
+
+TEST_P(
+    DeviceTest, GlossyFloorReflectsTheSkyThroughGlass
+)
+{
+    const auto scene = [](std::string_view bubble) -> std::string {
+        return std::format(
+            R"(image = {{ width = 32; height = 16; samples = 256; depth = 6; }};
+               camera = {{ position = [0.0, 1.0, 6.0]; target = [0.0, -0.4, 0.0];
+                           fieldOfView = 10.0; }};
+               environment = {{ sky = {{ sunHeight = 60.0; }}; }};
+               objects = ( {{ type = "quad"; corner = [-9.0, 0.0, 9.0]; u = [18.0, 0.0, 0.0];
+                              v = [0.0, 0.0, -18.0];
+                              material = {{ type = "plastic"; roughness = 0.1;
+                                            color = [0.02, 0.02, 0.02]; }}; }} {} );)",
+            bubble
+        );
+    };
+    const auto open = renderScene(scene(""));
+    const auto covered = renderScene(scene(
+        R"(, { type = "sphere"; center = [0.0, 1.5, -1.0]; radius = 1.4;
+               material = { type = "glass"; thin = true; refractiveIndex = 1.0; }; })"
+    ));
+
+    auto difference = 0.0F;
+
+    for (std::size_t pixel = 0; pixel < open.pixels.size(); ++pixel)
+    {
+        difference += std::abs(luminance(open.pixels[pixel]) - luminance(covered.pixels[pixel]));
+    }
+
+    EXPECT_LT(
+        difference / static_cast<float>(open.pixels.size()), 0.1F * luminance(averageOf(open))
+    );
 }
 
 TEST_P(

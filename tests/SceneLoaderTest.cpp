@@ -304,8 +304,8 @@ TEST(
     EXPECT_EQ(scene.objects[3].first, 6);
     EXPECT_EQ(scene.objects[3].name, "copy-4");
 
-    expectError(
-        withObject(R"({ type = "copy"; of = "box-1"; })"),
+    EXPECT_EQ(
+        errorFrom(withObject(R"({ type = "copy"; of = "box-1"; })")),
         "scene.cfg:1: no object is named \"box-1\""
     );
 }

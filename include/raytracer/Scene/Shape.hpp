@@ -18,10 +18,13 @@ enum class ShapeKind : std::uint32_t
     Cone,
     Torus,
     InfiniteCylinder,
-    InfiniteCone
+    InfiniteCone,
+    Menger,
+    Sierpinski,
+    Tanglecube,
+    Moebius
 };
 
-// * a sphere that a transform keeps round has a radius, which makes it faster to intersect.
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct Shape
 {
@@ -30,7 +33,9 @@ struct Shape
     Transform toWorld;
     Transform toObject;
     ShapeKind kind = ShapeKind::Sphere;
-    float tubeRadius = 0;
+
+    // * the tube radius of a torus, the levels of a fractal or half the width of a ribbon.
+    float parameter = 0;
     std::uint32_t material = 0;
     std::int32_t medium = none;
     std::int32_t light = none;

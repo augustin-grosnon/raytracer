@@ -155,7 +155,7 @@ static float intersect_shape(const __global Shape* shape, const Ray* ray, float 
     }
 
     case TORUS:
-        distance = intersect_torus(o, d, shape->tube_radius);
+        distance = intersect_torus(o, d, shape->parameter);
         break;
 
     case INFINITE_CYLINDER:
@@ -165,6 +165,30 @@ static float intersect_shape(const __global Shape* shape, const Ray* ray, float 
     case INFINITE_CONE:
         distance = nearest_root(cone_roots(o, d));
         break;
+
+#ifdef HAS_MENGER
+    case MENGER:
+        distance = intersect_menger(o, d, (int)shape->parameter);
+        break;
+#endif
+
+#ifdef HAS_SIERPINSKI
+    case SIERPINSKI:
+        distance = intersect_sierpinski(o, d, (int)shape->parameter);
+        break;
+#endif
+
+#ifdef HAS_TANGLECUBE
+    case TANGLECUBE:
+        distance = intersect_tanglecube(o, d);
+        break;
+#endif
+
+#ifdef HAS_MOEBIUS
+    case MOEBIUS:
+        distance = intersect_moebius(o, d, shape->parameter);
+        break;
+#endif
     }
 
     return distance < farthest ? distance : INFINITY;
@@ -245,6 +269,39 @@ static float3 shape_point(
         normal = (float3)(in_object.x, -in_object.y, in_object.z);
         uv->y = in_object.y - floor(in_object.y);
         break;
+
+#ifdef HAS_MENGER
+    case MENGER:
+        in_object = menger_point(in_object, (int)shape->parameter, &normal, &tangent, uv);
+        break;
+#endif
+
+#ifdef HAS_SIERPINSKI
+    case SIERPINSKI:
+        in_object = sierpinski_point(in_object, (int)shape->parameter, &normal, &tangent, uv);
+        break;
+#endif
+
+#ifdef HAS_TANGLECUBE
+    case TANGLECUBE:
+        uv->y = (in_object.y + 1) / 2;
+        normal = tangle_gradient(in_object);
+        in_object -= normal * (tangle_value(in_object) / dot(normal, normal));
+        break;
+#endif
+
+#ifdef HAS_MOEBIUS
+    case MOEBIUS:
+    {
+        const RibbonPlace place = ribbon_place(in_object);
+        *uv = (float2)(
+            (place.angle + PI) / (2 * PI), clamp((place.across / shape->parameter + 1) / 2, 0.0f, 1.0f)
+        );
+        normal = moebius_gradient(in_object);
+        in_object -= normal * (moebius_value(in_object) / dot(normal, normal));
+        break;
+    }
+#endif
     }
 
     if (cap != 0)

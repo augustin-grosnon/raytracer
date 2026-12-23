@@ -57,3 +57,9 @@ static float3 to_local(const Basis* basis, float3 value)
         dot(value, basis->tangent), dot(value, basis->bitangent), dot(value, basis->normal)
     );
 }
+
+static float3 inverse_direction(float3 direction)
+{
+    const float3 tiny = copysign((float3)(1e-18f), direction);
+    return 1 / select(direction, tiny, isless(fabs(direction), (float3)(1e-18f)));
+}

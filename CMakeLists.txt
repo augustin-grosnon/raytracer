@@ -101,6 +101,7 @@ add_library(
     src/Render/Renderer.cpp
     src/Scene/CausticTarget.cpp
     src/Scene/Facet.cpp
+    src/Scene/Fractal.cpp
     src/Scene/Gltf.cpp
     src/Scene/LightTree.cpp
     src/Scene/Loading/FileResolver.cpp
@@ -114,6 +115,7 @@ add_library(
     src/Scene/SceneLoader.cpp
     src/Scene/SceneObject.cpp
     src/Scene/SceneWriter.cpp
+    src/Scene/PolynomialShape.cpp
     src/Scene/Shape.cpp
     src/Scene/ShapeIntersection.cpp
     src/Scene/Sky.cpp
@@ -158,6 +160,8 @@ if (RAYTRACER_BUILD_GPU)
         Types
         Math
         Sampler
+        Fractals
+        Polynomials
         Shapes
         Traversal
         Textures

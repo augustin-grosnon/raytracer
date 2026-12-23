@@ -1,6 +1,7 @@
 #include "raytracer/Scene/Loading/MaterialReader.hpp"
 
 #include "raytracer/Image/ImageFile.hpp"
+#include "raytracer/Scene/Gltf.hpp"
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Material.hpp"
@@ -147,8 +148,9 @@ auto MaterialReader::addImage(
         return known->second;
     }
 
+    const auto inside = gltfImageAt(path);
     auto& images = scene_.images;
-    images.push_back(unwrap(setting, loadImage(path)));
+    images.push_back(unwrap(setting, inside ? loadGltfImage(*inside) : loadImage(path)));
     source_.imagePaths.push_back(path);
 
     const auto index = static_cast<std::uint32_t>(images.size() - 1);

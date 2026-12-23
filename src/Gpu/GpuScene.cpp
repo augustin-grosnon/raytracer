@@ -195,6 +195,9 @@ auto GpuScene::buildOptions(
             define(name, 1);
         }
     };
+    const auto hasShape = [&](ShapeKind kind) -> bool {
+        return std::ranges::contains(scene.shapes, kind, &Shape::kind);
+    };
     const auto hasTexture = [&](auto... kinds) -> bool {
         return std::ranges::any_of(scene.textures, [&](const Texture& texture) -> bool {
             return ((texture.kind == kinds) || ...);
@@ -254,6 +257,10 @@ auto GpuScene::buildOptions(
     }
 
     defineIf("HAS_SHAPES", !scene.shapes.empty());
+    defineIf("HAS_MENGER", hasShape(ShapeKind::Menger));
+    defineIf("HAS_SIERPINSKI", hasShape(ShapeKind::Sierpinski));
+    defineIf("HAS_TANGLECUBE", hasShape(ShapeKind::Tanglecube));
+    defineIf("HAS_MOEBIUS", hasShape(ShapeKind::Moebius));
     defineIf("HAS_MEDIA", !scene.media.empty());
     defineIf("HAS_CHECKER", hasTexture(TextureKind::Checker));
     defineIf(

@@ -4,6 +4,7 @@
 #include "raytracer/Math/Transform.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Facet.hpp"
+#include "raytracer/Scene/Fractal.hpp"
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/MaterialReader.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
@@ -18,6 +19,7 @@
 #include <cstdint>
 #include <format>
 #include <initializer_list>
+#include <numbers>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -103,6 +105,31 @@ auto readTransforms(
     return result;
 }
 
+auto readLevels(
+    const Setting& object, int usual, int most
+) -> float
+{
+    auto levels = usual;
+    readOptional(object, "levels", levels, toCount);
+
+    if (levels > most)
+    {
+        throw SceneError(object["levels"], std::format("expected at most {} levels", most));
+    }
+
+    return static_cast<float>(levels);
+}
+
+auto standingPyramid(
+    float side
+) -> Transform
+{
+    constexpr auto degrees = 54.7356103F;
+    const auto scale = side / (2 * std::numbers::sqrt2_v<float>);
+    return Transform::translate({0, scale * std::numbers::inv_sqrt3_v<float>, 0}) *
+           Transform::rotate({-1, 0, 1}, degrees) * Transform::scale(Vec3{scale});
+}
+
 auto boxMesh(
     const Vec3& a, const Vec3& b
 ) -> Mesh
@@ -171,7 +198,7 @@ auto ObjectReader::read(
     if (type == "sphere")
     {
         expect({"center", "radius"});
-        addShape(object, ShapeKind::Sphere, Vec3{positive("radius")});
+        addShape(object, ShapeKind::Sphere, Transform::scale(Vec3{positive("radius")}));
     }
     else if (type == "cylinder" || type == "cone")
     {
@@ -180,24 +207,68 @@ auto ObjectReader::read(
         addShape(
             object,
             type == "cone" ? ShapeKind::Cone : ShapeKind::Cylinder,
-            {radius, positive("height"), radius}
+            Transform::scale({radius, positive("height"), radius})
         );
     }
     else if (type == "torus")
     {
         expect({"center", "radius", "tubeRadius"});
         const auto radius = positive("radius");
-        addShape(object, ShapeKind::Torus, Vec3{radius}, positive("tubeRadius") / radius);
+        addShape(
+            object,
+            ShapeKind::Torus,
+            Transform::scale(Vec3{radius}),
+            positive("tubeRadius") / radius
+        );
     }
     else if (type == "infiniteCylinder")
     {
         expect({"center", "radius"});
-        addShape(object, ShapeKind::InfiniteCylinder, Vec3{positive("radius")});
+        addShape(object, ShapeKind::InfiniteCylinder, Transform::scale(Vec3{positive("radius")}));
     }
     else if (type == "infiniteCone")
     {
         expect({"center"});
-        addShape(object, ShapeKind::InfiniteCone, Vec3{1});
+        addShape(object, ShapeKind::InfiniteCone, {});
+    }
+    else if (type == "menger")
+    {
+        expect({"center", "size", "levels"});
+        addShape(
+            object,
+            ShapeKind::Menger,
+            Transform::scale(Vec3{positive("size") / 2}),
+            readLevels(object, 4, MengerSponge::mostLevels)
+        );
+    }
+    else if (type == "sierpinski")
+    {
+        expect({"center", "size", "levels"});
+        addShape(
+            object,
+            ShapeKind::Sierpinski,
+            standingPyramid(positive("size")),
+            readLevels(object, 6, SierpinskiPyramid::mostLevels)
+        );
+    }
+    else if (type == "tanglecube")
+    {
+        expect({"center", "size"});
+        addShape(object, ShapeKind::Tanglecube, Transform::scale(Vec3{positive("size") / 2}));
+    }
+    else if (type == "moebius")
+    {
+        expect({"center", "radius", "width"});
+        const auto radius = positive("radius");
+        const auto& width = required(object, "width");
+        const auto halfWidth = toPositive(width) / (2 * radius);
+
+        if (halfWidth >= 1)
+        {
+            throw SceneError(width, "the width must be less than twice the radius");
+        }
+
+        addShape(object, ShapeKind::Moebius, Transform::scale(Vec3{radius}), halfWidth);
     }
     else if (type == "quad")
     {
@@ -315,13 +386,12 @@ auto ObjectReader::addFacets(
 }
 
 auto ObjectReader::addShape(
-    const Setting& object, ShapeKind kind, const Vec3& scale, float tubeRadius
+    const Setting& object, ShapeKind kind, const Transform& toPlace, float parameter
 ) -> void
 {
     const auto appearance = materials_.readAppearance(object, name_);
     const auto center = toVector(required(object, "center"));
-    const auto toWorld =
-        readTransforms(object, center) * Transform::translate(center) * Transform::scale(scale);
+    const auto toWorld = readTransforms(object, center) * Transform::translate(center) * toPlace;
 
     scene_.objects.push_back({
         .name = name_,
@@ -333,7 +403,7 @@ auto ObjectReader::addShape(
         .toWorld = toWorld,
         .toObject = toWorld.inverse(),
         .kind = kind,
-        .tubeRadius = tubeRadius,
+        .parameter = parameter,
         .material = appearance.material,
         .medium = appearance.medium,
     });

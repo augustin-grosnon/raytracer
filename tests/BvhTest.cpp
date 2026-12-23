@@ -89,7 +89,7 @@ auto randomScene(
             .toWorld = toWorld,
             .toObject = toWorld.inverse(),
             .kind = kind,
-            .tubeRadius = kind == ShapeKind::Torus ? 0.3F : 0,
+            .parameter = kind == ShapeKind::Torus ? 0.3F : 0,
         });
     }
 

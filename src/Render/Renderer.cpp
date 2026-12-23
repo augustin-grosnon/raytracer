@@ -26,7 +26,7 @@ namespace
 constexpr auto firstCheck = 32U;
 constexpr auto pixelsPerTile = static_cast<double>(Film::tileSize * Film::tileSize);
 
-// * error of a tile from its even samples, from Dammertz et al. 2010.
+// * from Dammertz et al. 2010.
 auto noiseOf(
     const Film& film, std::uint32_t tile
 ) -> float

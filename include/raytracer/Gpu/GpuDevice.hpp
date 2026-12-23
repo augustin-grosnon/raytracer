@@ -24,7 +24,6 @@ public:
 
     [[nodiscard]] static auto names() -> std::vector<std::string>;
 
-    // * shorter kernels give the screen more chances to update.
     [[nodiscard]] static auto
     create(std::shared_ptr<const PreparedScene> scene, float longestKernel)
         -> Result<std::unique_ptr<Device>>;

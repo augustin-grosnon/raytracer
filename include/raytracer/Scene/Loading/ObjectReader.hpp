@@ -1,6 +1,7 @@
 #ifndef RAYTRACER_SCENE_LOADING_OBJECTREADER_HPP
 #define RAYTRACER_SCENE_LOADING_OBJECTREADER_HPP
 
+#include "raytracer/Math/Transform.hpp"
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Loading/FileResolver.hpp"
 #include "raytracer/Scene/Loading/MaterialReader.hpp"
@@ -31,7 +32,8 @@ private:
     auto addFacets(const Setting& object, const Mesh& mesh, std::optional<Vec3> center = {})
         -> void;
 
-    auto addShape(const Setting& object, ShapeKind kind, const Vec3& scale, float tubeRadius = 0)
+    auto
+    addShape(const Setting& object, ShapeKind kind, const Transform& toPlace, float parameter = 0)
         -> void;
 
     auto addCopy(const Setting& original) -> void;

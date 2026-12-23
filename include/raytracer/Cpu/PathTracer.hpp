@@ -43,7 +43,6 @@ enum class PathEvent : std::uint8_t
     Volume
 };
 
-// * a look at a point of a lamp, to know if its light arrives.
 struct LampCheck
 {
     Vec3 target;
@@ -75,7 +74,6 @@ class PathTracer
 {
 public:
 
-    // * without lamp paths, camera paths count all the light instead of leaving some to them.
     PathTracer(
         const PreparedScene& prepared, const Traversal& traversal, bool hasLampPaths = true
     )
@@ -97,16 +95,14 @@ public:
         std::optional<float> density;
         std::optional<float> wavelength;
         auto isFirst = true;
-        auto startsRough = false;
+
+        // ! traceCaustic gives this share of the lamps seen through glass or mirrors.
+        auto lampShare = 0.0F;
         auto traveled = 0.0F;
 
-        const auto describe = [&](const Vec3& albedo,
-                                  const Vec3& normal,
-                                  float distance,
-                                  bool isRough = false) -> void {
+        const auto describe = [&](const Vec3& albedo, const Vec3& normal, float distance) -> void {
             if (isFirst)
             {
-                startsRough = isRough;
                 result.albedo = albedo;
                 result.normal = normal;
                 result.distance = distance > 0 ? traveled + distance : 0;
@@ -130,7 +126,7 @@ public:
 
                 if (isFirst)
                 {
-                    startsRough = true;
+                    lampShare = hasCaustics_ ? 1 : 0;
                     isFirst = false;
                     describeBehind(result, ray, hit, color);
                     result.distance += result.distance > 0 ? traveled : 0;
@@ -161,7 +157,7 @@ public:
                     density ? balance(
                                   *density, environmentDensity(prepared_, ray.origin, ray.direction)
                               )
-                            : exactWeight(startsRough, scene_.environment.image.has_value());
+                            : exactWeight(lampShare, scene_.environment.image.has_value());
                 describe(minimum(color, Vec3{1}), {}, 0);
                 result.radiance += throughput * color * weight;
                 observe(
@@ -196,7 +192,7 @@ public:
                                       *density,
                                       lightDensity(prepared_, ray.origin, ray.direction, surface)
                                   )
-                                : exactWeight(startsRough, surface.light != none);
+                                : exactWeight(lampShare, surface.light != none);
                     describe(minimum(emitted, Vec3{1}), surface.shading.normal, hit.distance);
                     result.radiance += throughput * emitted * weight;
                     observe(
@@ -212,15 +208,14 @@ public:
                 const auto split = splitColors(material, color, wavelength, sampler);
                 const auto bsdf = Bsdf::from(material, color, surface.isFront, split);
                 const auto out = surface.shading.toLocal(-ray.direction);
+                const auto isStart = isFirst;
                 describe(
                     material.kind == MaterialKind::Glass ? Vec3{1} : color,
                     surface.shading.normal,
-                    hit.distance,
-                    !bsdf.isFocusing
+                    hit.distance
                 );
 
-                // ! traceCaustic counts the lamps seen from here, like in exactWeight.
-                const auto isLeftToLamps = startsRough && bsdf.isFocusing && hasCaustics_;
+                const auto isLeftToLamps = lampShare > 0 && bsdf.isFocusing;
 
                 if (!bsdf.isExact && !isLast && !isLeftToLamps)
                 {
@@ -254,6 +249,11 @@ public:
                     break;
                 }
 
+                if (isStart && hasCaustics_ && !bsdf.isFocusing)
+                {
+                    lampShare = 1 - bsdf.coatShareOf(out, sample->direction);
+                }
+
                 const auto direction = normalize(surface.shading.toWorld(sample->direction));
                 const auto isTransmitted = sample->direction.z < 0;
                 const auto isAcross = (dot(direction, surface.outward) < 0) == surface.isFront;
@@ -284,8 +284,6 @@ public:
         return result;
     }
 
-    // * sends light from a lamp to glass and mirrors, and adds it to the pixels that see where it
-    // * lands. Other threads can add to the same pixels.
     auto traceCaustic(
         const CameraRays& camera,
         Extent size,
@@ -300,7 +298,6 @@ public:
         Hit hit;
     };
 
-    // * the first surface along a ray, past the limits of fog.
     [[nodiscard]] auto look(Ray ray) const -> std::optional<Sight>;
 
 private:
@@ -311,18 +308,16 @@ private:
         LampCheck check;
     };
 
-    // * a direction around the one of the light, from Henyey and Greenstein 1941.
+    // * from Henyey and Greenstein 1941.
     [[nodiscard]] static auto scatter(const Vec3& direction, float forward, const Vec2& random)
         -> Vec3;
 
     [[nodiscard]] static auto scatterDensity(float cosine, float forward) -> float;
 
-    // * the wavelength that glass bends. A path that did not have one takes its color.
     [[nodiscard]] static auto splitColors(
         const Material& material, Vec3& color, std::optional<float> wavelength, Sampler& sampler
     ) -> std::optional<float>;
 
-    // * describes what fog hides, which varies less between samples than the fog itself.
     auto describeBehind(PathResult& result, const Ray& ray, const Hit& hit, const Vec3& fog) const
         -> void;
 
@@ -337,7 +332,6 @@ private:
 
     [[nodiscard]] auto pickMedium(std::uint32_t media, Sampler& sampler) const -> const Medium&;
 
-    // * the light left after a distance, from what the media absorb.
     [[nodiscard]] auto clearness(std::uint32_t media, float distance) const -> Vec3;
 
     // ! aims again from the start, which is not exactly on the surface. With the direction seen
@@ -365,13 +359,11 @@ private:
 
     static constexpr auto roulettePatience = 3;
 
-    // ! traceCaustic already counts the lamps that a camera path reaches off a rough surface
-    // ! and then through glass or mirrors only.
-    [[nodiscard]] auto exactWeight(
-        bool startsRough, bool isSampledLight
-    ) const -> float
+    [[nodiscard]] static auto exactWeight(
+        float lampShare, bool isSampledLight
+    ) -> float
     {
-        return startsRough && isSampledLight && hasCaustics_ ? 0 : 1;
+        return isSampledLight ? 1 - lampShare : 1;
     }
 
     [[nodiscard]] static auto balance(

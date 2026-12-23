@@ -14,8 +14,7 @@ namespace raytracer
 
 struct SceneSource
 {
-    // * in the order of Scene::materials. A material written in an object is named after the
-    // * type and the place of the object, like sphere-3.
+    // * in the order of Scene::materials.
     std::vector<std::string> materialNames;
 
     // * in the order of Scene::images.

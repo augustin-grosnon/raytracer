@@ -11,7 +11,7 @@
 namespace raytracer
 {
 
-// * the reuse comes from Schied et al., Spatiotemporal Variance-Guided Filtering, 2017.
+// * from Schied et al. 2017.
 class History
 {
 public:
@@ -20,7 +20,6 @@ public:
 
     [[nodiscard]] auto add(const Film& frame, const CameraRays& camera) -> const Film&;
 
-    // * lets new frames replace the old ones faster, after a change of the scene.
     auto fade() -> void;
 
     auto forget() -> void;

@@ -10,6 +10,7 @@
 #include <array>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <expected>
 #include <filesystem>
@@ -39,6 +40,15 @@ auto extensionOf(
     return extension;
 }
 
+auto imageFrom(
+    const Decoded<stbi_uc>& data, Extent size
+) -> Image<Rgba8>
+{
+    Image<Rgba8> image(size);
+    std::memcpy(image.pixels.data(), data.get(), image.pixels.size() * sizeof(Rgba8));
+    return image;
+}
+
 } // namespace
 
 auto loadImage(
@@ -58,9 +68,28 @@ auto loadImage(
         );
     }
 
-    Image<Rgba8> image(size);
-    std::memcpy(image.pixels.data(), data.get(), image.pixels.size() * sizeof(Rgba8));
-    return image;
+    return imageFrom(data, size);
+}
+
+auto decodeImage(
+    std::span<const std::uint8_t> bytes
+) -> Result<Image<Rgba8>>
+{
+    Extent size;
+    auto channels = 0;
+    const Decoded<stbi_uc> data(
+        stbi_load_from_memory(
+            bytes.data(), static_cast<int>(bytes.size()), &size.width, &size.height, &channels, 4
+        ),
+        stbi_image_free
+    );
+
+    if (data == nullptr)
+    {
+        return std::unexpected(Error{std::format("Cannot read image: {}", stbi_failure_reason())});
+    }
+
+    return imageFrom(data, size);
 }
 
 auto loadHdrImage(

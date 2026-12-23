@@ -6,12 +6,16 @@
 #include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/Vec3.hpp"
 
+#include <cstdint>
 #include <filesystem>
+#include <span>
 
 namespace raytracer
 {
 
 [[nodiscard]] auto loadImage(const std::filesystem::path& path) -> Result<Image<Rgba8>>;
+
+[[nodiscard]] auto decodeImage(std::span<const std::uint8_t> bytes) -> Result<Image<Rgba8>>;
 
 [[nodiscard]] auto loadHdrImage(const std::filesystem::path& path) -> Result<Image<Vec3>>;
 

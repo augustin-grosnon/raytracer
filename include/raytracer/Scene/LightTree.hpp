@@ -13,7 +13,6 @@ namespace raytracer
 
 struct Scene;
 
-// * lamps close to each other, inside a sphere, that all shine within a cone.
 // ! read by src/Gpu/Kernel/Types.cl, which declares the same layout.
 struct LightNode
 {
@@ -24,17 +23,13 @@ struct LightNode
     Vec3 axis;
     float spreadCosine = 1;
     float power = 0;
-
-    // * the first of two children, or the first of the lights of a leaf.
     std::uint32_t next = 0;
     std::uint32_t count = 0;
 
-    // * how much light the node may send to a point, 0 only when it sends none.
     [[nodiscard]] auto importance(const Vec3& from) const -> float;
 };
 
-// * from Conty Estevez and Kulla 2018. The lights of a leaf form a single surface, such as a mesh,
-// * and are chosen by their power.
+// * from Conty Estevez and Kulla 2018.
 struct LightTree
 {
     std::vector<LightNode> nodes;

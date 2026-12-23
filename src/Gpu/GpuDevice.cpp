@@ -111,7 +111,6 @@ auto programFor(
     }
 }
 
-// * scenes that need the same features share their program, so an edited scene shows at once.
 class Programs
 {
 public:
