@@ -40,6 +40,7 @@ namespace
 constexpr auto itemsPerTile = std::size_t{Film::tileSize} * Film::tileSize;
 constexpr auto sceneBuffers = std::size_t{15};
 constexpr auto filmBuffers = std::size_t{4};
+constexpr auto intelVendor = 0x8086U;
 
 auto gpuDevices() -> std::vector<cl::Device>
 {
@@ -76,6 +77,35 @@ auto gpuDevices() -> std::vector<cl::Device>
     });
 
     return result;
+}
+
+auto programFor(
+    const cl::Context& context,
+    const cl::Device& device,
+    const std::string& code,
+    const std::string& options
+) -> cl::Program
+{
+    const auto built = [&](const std::string& extra) -> cl::Program {
+        const cl::Program program(context, code);
+        program.build(device, (options + extra).c_str());
+        return program;
+    };
+
+    if (device.getInfo<CL_DEVICE_VENDOR_ID>() != intelVendor)
+    {
+        return built("");
+    }
+
+    try
+    {
+        // ! Without it, chips that run execution units in pairs hang at random.
+        return built(" -igc_opts 'DisableEuFusion=1'");
+    }
+    catch (const cl::Error&)
+    {
+        return built("");
+    }
 }
 
 template <typename Task>
@@ -219,8 +249,8 @@ GpuDevice::GpuDevice(
         code += part;
     }
 
-    const cl::Program program(state_->context, code);
-    program.build(state_->device, gpu.buildOptions(*scene_).c_str());
+    const auto program =
+        programFor(state_->context, state_->device, code, gpu.buildOptions(*scene_));
     state_->kernel = cl::Kernel(program, "render");
 
     for (auto index = 0U; index < sceneBuffers; ++index)
