@@ -34,6 +34,18 @@ struct GpuFacet
     [[nodiscard]] static auto from(const Facet& facet) -> GpuFacet;
 };
 
+struct GpuSurroundings
+{
+    Vec3 color;
+    float rotation = 0;
+    Vec3 sunDirection;
+    float sunReach = 0;
+    Vec3 sunRadiance;
+    float sunShare = 0;
+
+    [[nodiscard]] static auto from(const PreparedScene& prepared) -> GpuSurroundings;
+};
+
 struct GpuImage
 {
     std::uint32_t offset = 0;

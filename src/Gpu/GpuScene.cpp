@@ -7,6 +7,7 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Render/CameraRays.hpp"
 #include "raytracer/Scene/CausticTarget.hpp"
+#include "raytracer/Scene/Environment.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
@@ -76,6 +77,23 @@ auto GpuFacet::from(
         .origin = widen(facet.origin, std::bit_cast<float>(facet.kind)),
         .edge1 = widen(facet.edge1),
         .edge2 = widen(facet.edge2),
+    };
+}
+
+auto GpuSurroundings::from(
+    const PreparedScene& prepared
+) -> GpuSurroundings
+{
+    const auto& environment = prepared.scene.environment;
+    const auto& sun = environment.sun;
+
+    return {
+        .color = environment.color,
+        .rotation = environment.rotation,
+        .sunDirection = sun.direction,
+        .sunReach = sun.reach,
+        .sunRadiance = sun.radiance,
+        .sunShare = prepared.sunShare,
     };
 }
 
@@ -210,12 +228,6 @@ auto GpuScene::buildOptions(
         "WEIGHS_LIGHTS", prepared.lights.size() > 1 && prepared.lights.size() <= mostWeighedLights
     );
     defineIf("HAS_LIGHT_TREE", !prepared.lightTree.nodes.empty());
-    options += std::format(
-        " -DENVIRONMENT_COLOR={:.9e}f,{:.9e}f,{:.9e}f",
-        environment.color.x,
-        environment.color.y,
-        environment.color.z
-    );
 
     if (!prepared.causticTargets.empty())
     {
@@ -239,7 +251,6 @@ auto GpuScene::buildOptions(
         define("HAS_ENVIRONMENT_IMAGE", 1);
         define("ENVIRONMENT_WIDTH", environment.image->size.width);
         define("ENVIRONMENT_HEIGHT", environment.image->size.height);
-        options += std::format(" -DENVIRONMENT_ROTATION={:.9e}f", environment.rotation);
     }
 
     defineIf("HAS_SHAPES", !scene.shapes.empty());

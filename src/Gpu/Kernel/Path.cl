@@ -216,16 +216,31 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
            (path->bounce <= ROULETTE_PATIENCE || survives(&path->throughput, sampler));
 }
 
+static float3 shift_on_lens(const __global Camera* camera, float2 random)
+{
+    const float radius = sqrt(random.x);
+    const float angle = 2 * PI * random.y;
+    float2 position = (float2)(cos(angle), sin(angle));
+
+    if (camera->blades > 0)
+    {
+        const float turn = 2 * PI / camera->blades;
+        const float side = floor(random.y * camera->blades);
+        const float2 from = (float2)(cos(side * turn), sin(side * turn));
+        const float2 to = (float2)(cos((side + 1) * turn), sin((side + 1) * turn));
+        position = mix(from, to, random.y * camera->blades - side);
+    }
+
+    return (UNPACK(camera->lens_x) * position.x + UNPACK(camera->lens_y) * position.y) * radius;
+}
+
 static Path start_path(
     const __global Camera* camera, uint media, float2 corner, Sampler* sampler
 )
 {
     const float2 pixel = corner + next_2d(sampler);
     const float2 lens = next_2d(sampler);
-    const float radius = sqrt(lens.x);
-    const float angle = 2 * PI * lens.y;
-    const float3 shift = UNPACK(camera->lens_x) * (radius * cos(angle)) +
-                         UNPACK(camera->lens_y) * (radius * sin(angle));
+    const float3 shift = shift_on_lens(camera, lens);
 
     Path path;
     path.ray.origin = UNPACK(camera->origin) + shift;

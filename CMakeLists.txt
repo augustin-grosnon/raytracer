@@ -98,6 +98,7 @@ add_library(
     src/Scene/SceneLoader.cpp
     src/Scene/Shape.cpp
     src/Scene/ShapeIntersection.cpp
+    src/Scene/Sky.cpp
 )
 target_include_directories(raytracer_core PUBLIC include)
 target_link_libraries(

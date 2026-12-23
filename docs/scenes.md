@@ -40,6 +40,7 @@ A file can override the `image`, `camera`, `environment` and `materials` of the 
 | `up` | `[0, 1, 0]` | Direction of the top of the image |
 | `fieldOfView` | 40 | Vertical angle |
 | `aperture` | 0 | Diameter of the lens. Larger values blur what is out of focus |
+| `blades` | Round lens | Number of sides of the lens. Blurred lamps take its shape |
 | `focusDistance` | Distance to the target | Distance that stays sharp |
 
 ## Environment
@@ -48,7 +49,16 @@ A file can override the `image`, `camera`, `environment` and `materials` of the 
 | --- | --- |
 | `color` | Color of the light. Black when nothing is set |
 | `image` | Path of an equirectangular HDR image, multiplied by `color` |
-| `rotation` | Turns the image around the Y axis |
+| `sky` | Sun and sky of the Earth, multiplied by `color` |
+| `rotation` | Turns the image or the sky around the Y axis |
+
+`sky` is a group. `sky = {};` is a clear morning.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `sunHeight` | 35 | Angle of the sun, from 0 at the horizon to 90 |
+| `sunSize` | 0.53 | Angle that the sun covers, up to 20. A larger one softens the shadows |
+| `haze` | 1 | Dust in the air. 0 is a deep blue sky, 5 a white one |
 
 ## Materials
 

@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <numeric>
 #include <span>
 #include <utility>
 #include <vector>
@@ -33,6 +34,9 @@ namespace
 {
 
 constexpr auto pi = std::numbers::pi_v<float>;
+
+// * the rest looks at the sky, which lights what the sun does not reach.
+constexpr auto mostSunShare = 0.7F;
 
 auto averageLuminance(
     const Scene& scene, std::uint32_t index
@@ -206,7 +210,17 @@ auto PreparedScene::from(
 
     if (source.environment.image)
     {
-        result.environmentTexels = AliasTable(environmentWeights(*source.environment.image));
+        const auto weights = environmentWeights(*source.environment.image);
+        result.environmentTexels = AliasTable(weights);
+
+        if (const auto& sun = source.environment.sun; sun.reach > 0)
+        {
+            const auto sky = std::accumulate(weights.begin(), weights.end(), 0.0) * 2 * pi /
+                             static_cast<double>(weights.size());
+            const auto disc = luminance(sun.radiance) * sun.reach * sun.reach;
+            const auto share = static_cast<float>(disc / std::max(disc + sky, 1e-12));
+            result.sunShare = std::min(share, mostSunShare);
+        }
 
         lights.push_back({.kind = LightKind::Environment});
     }

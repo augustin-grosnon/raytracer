@@ -7,6 +7,7 @@
 #include "raytracer/Scene/Camera.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 
 namespace raytracer
@@ -21,6 +22,7 @@ struct CameraRays
     Vec3 stepY;
     Vec3 lensX;
     Vec3 lensY;
+    std::uint32_t blades = 0;
 
     [[nodiscard]] static auto from(const Camera& camera, Extent size) -> CameraRays;
 
@@ -36,6 +38,10 @@ struct CameraRays
         -> std::optional<View>;
 
     [[nodiscard]] auto through(const Vec2& pixel, const Vec2& lens) const -> Ray;
+
+private:
+
+    [[nodiscard]] auto shiftOnLens(const Vec2& random) const -> Vec3;
 };
 
 } // namespace raytracer

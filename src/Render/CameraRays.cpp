@@ -7,8 +7,10 @@
 #include "raytracer/Math/Vec3.hpp"
 #include "raytracer/Scene/Camera.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <optional>
 
@@ -39,6 +41,7 @@ auto CameraRays::from(
         .stepY = up * -pixel,
         .lensX = right * (camera.aperture / 2),
         .lensY = up * (camera.aperture / 2),
+        .blades = static_cast<std::uint32_t>(camera.blades),
     };
 }
 
@@ -46,9 +49,7 @@ auto CameraRays::through(
     const Vec2& pixel, const Vec2& lens
 ) const -> Ray
 {
-    const auto radius = std::sqrt(lens.x);
-    const auto around = pointOnCircle(lens.y);
-    const auto shift = (lensX * (radius * around.x)) + (lensY * (radius * around.y));
+    const auto shift = shiftOnLens(lens);
 
     return {
         .origin = origin + shift,
@@ -60,9 +61,7 @@ auto CameraRays::towards(
     const Vec3& point, const Vec2& lens, Extent size
 ) const -> std::optional<View>
 {
-    const auto radius = std::sqrt(lens.x);
-    const auto around = pointOnCircle(lens.y);
-    const auto shift = (lensX * (radius * around.x)) + (lensY * (radius * around.y));
+    const auto shift = shiftOnLens(lens);
     const auto forward = normalize(cross(stepX, stepY));
     const auto offset = point - origin - shift;
     const auto depth = dot(offset, forward);
@@ -94,6 +93,29 @@ auto CameraRays::towards(
         .origin = origin + shift,
         .weight = focus * focus * distance / (area * depth * depth * depth),
     };
+}
+
+auto CameraRays::shiftOnLens(
+    const Vec2& random
+) const -> Vec3
+{
+    const auto radius = std::sqrt(random.x);
+    auto point = pointOnCircle(random.y);
+
+    if (blades > 0)
+    {
+        const auto count = static_cast<float>(blades);
+        const auto side = std::floor(random.y * count);
+        const auto share = (random.y * count) - side;
+        const auto from = pointOnCircle(side / count);
+        const auto to = pointOnCircle(std::min(1.0F, (side + 1) / count));
+        point = {
+            .x = std::lerp(from.x, to.x, share),
+            .y = std::lerp(from.y, to.y, share),
+        };
+    }
+
+    return (lensX * (radius * point.x)) + (lensY * (radius * point.y));
 }
 
 } // namespace raytracer

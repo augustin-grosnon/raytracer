@@ -43,7 +43,18 @@ typedef struct
 
 typedef struct
 {
+    Packed color;
+    float rotation;
+    Packed sun_direction;
+    float sun_reach;
+    Packed sun_radiance;
+    float sun_share;
+} Surroundings;
+
+typedef struct
+{
     Packed origin, corner, step_x, step_y, lens_x, lens_y;
+    uint blades;
 } Camera;
 
 typedef struct
@@ -197,6 +208,7 @@ typedef struct
     const __global AliasEntry* light_choice;
     const __global AliasEntry* environment_choice;
     const __global Packed* environment;
+    const __global Surroundings* surroundings;
     const __global ImageInfo* images;
     const __global uchar4* texels;
     const __global NoiseTable* noise;
@@ -212,8 +224,9 @@ typedef struct
         const __global Medium *media_list, const __global Light *lights,                           \
         const __global LightNode *light_tree, const __global AliasEntry *leaf_choice,              \
         const __global AliasEntry *light_choice, const __global AliasEntry *environment_choice,    \
-        const __global Packed *environment, const __global ImageInfo *images,                      \
-        const __global uchar4 *texels, const __global NoiseTable *noise_table
+        const __global Packed *environment, const __global Surroundings *surroundings,             \
+        const __global ImageInfo *images, const __global uchar4 *texels,                           \
+        const __global NoiseTable *noise_table
 
 #ifdef STACK_SIZE
 #define OWN_STACK stacks + get_local_id(0) * STACK_SIZE,
@@ -224,8 +237,8 @@ typedef struct
 #define SCENE_FROM_ARGUMENTS                                                                       \
     {                                                                                              \
     nodes, facets, order, attributes, shapes, materials, textures, media_list, lights,             \
-        light_tree, leaf_choice, light_choice, environment_choice, environment, images, texels,    \
-        noise_table, OWN_STACK                                                                     \
+        light_tree, leaf_choice, light_choice, environment_choice, environment, surroundings,      \
+        images, texels, noise_table, OWN_STACK                                                     \
     }
 
 typedef struct

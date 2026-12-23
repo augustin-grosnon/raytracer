@@ -130,10 +130,7 @@ static bool find_pixel(
     float3* origin, uint* pixel, float* weight
 )
 {
-    const float radius = sqrt(lens.x);
-    const float angle = 2 * PI * lens.y;
-    const float3 shift = UNPACK(camera->lens_x) * (radius * cos(angle)) +
-                         UNPACK(camera->lens_y) * (radius * sin(angle));
+    const float3 shift = shift_on_lens(camera, lens);
     const float3 step_x = UNPACK(camera->step_x);
     const float3 step_y = UNPACK(camera->step_y);
     const float3 corner = UNPACK(camera->corner);

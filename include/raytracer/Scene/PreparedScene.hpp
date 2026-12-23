@@ -21,6 +21,10 @@ struct PreparedScene
     LightTree lightTree;
     AliasTable lightChoice;
     AliasTable environmentTexels;
+
+    // * chance to pick the sun when the light comes from the environment.
+    float sunShare = 0;
+
     std::vector<CausticTarget> causticTargets;
 
     // * from here, the light of the environment enters the whole scene.

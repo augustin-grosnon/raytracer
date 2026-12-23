@@ -144,11 +144,16 @@ auto environmentColor(
     const Environment& environment, const Vec3& direction
 ) -> Vec3
 {
-    return environment.image
-               ? environment.color * environment.image->pixels[environmentTexel(
-                                         environment.image->size, environment.rotation, direction
-                                     )]
-               : environment.color;
+    if (!environment.image)
+    {
+        return environment.color;
+    }
+
+    const auto& image = *environment.image;
+    const auto color = image.pixels[environmentTexel(image.size, environment.rotation, direction)];
+    const auto showsSun = environment.sun.contains(direction);
+
+    return environment.color * (showsSun ? color + environment.sun.radiance : color);
 }
 
 } // namespace raytracer

@@ -9,6 +9,7 @@
 #include "raytracer/Scene/Loading/ObjectReader.hpp"
 #include "raytracer/Scene/Loading/SettingReader.hpp"
 #include "raytracer/Scene/Scene.hpp"
+#include "raytracer/Scene/Sky.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,6 +29,34 @@ namespace raytracer
 
 namespace
 {
+
+auto readSky(
+    const Setting& group
+) -> Sky
+{
+    Sky sky;
+    expectKeys(group, {"sunHeight", "sunSize", "haze"});
+    readOptional(group, "sunHeight", sky.sunHeight, toFloat);
+    readOptional(group, "sunSize", sky.sunSize, toPositive);
+    readOptional(group, "haze", sky.haze, toFloat);
+
+    if (sky.sunHeight < Sky::lowestSun || sky.sunHeight > 90)
+    {
+        throw SceneError(group, std::format("sunHeight goes from {} to 90", Sky::lowestSun));
+    }
+
+    if (sky.sunSize > Sky::widestSun)
+    {
+        throw SceneError(group, std::format("sunSize goes up to {}", Sky::widestSun));
+    }
+
+    if (sky.haze < 0)
+    {
+        throw SceneError(group, "haze cannot be negative");
+    }
+
+    return sky;
+}
 
 auto readSettings(
     Scene& scene, const FileResolver& files, const Setting& root
@@ -76,13 +105,22 @@ auto readSettings(
     if (root.exists("camera"))
     {
         const auto& group = root["camera"];
-        expectKeys(group, {"position", "target", "up", "fieldOfView", "aperture", "focusDistance"});
+        expectKeys(
+            group,
+            {"position", "target", "up", "fieldOfView", "aperture", "blades", "focusDistance"}
+        );
         readOptional(group, "position", camera.position, toVector);
         readOptional(group, "target", camera.target, toVector);
         readOptional(group, "up", camera.up, toVector);
         readOptional(group, "fieldOfView", camera.fieldOfView, toPositive);
         readOptional(group, "aperture", camera.aperture, toFloat);
+        readOptional(group, "blades", camera.blades, toCount);
         readOptional(group, "focusDistance", camera.focusDistance, toPositive);
+
+        if (camera.blades == 1 || camera.blades == 2)
+        {
+            throw SceneError(group, "blades must be at least 3");
+        }
 
         if (camera.up == Vec3{})
         {
@@ -98,16 +136,23 @@ auto readSettings(
     if (root.exists("environment"))
     {
         const auto& group = root["environment"];
-        expectKeys(group, {"color", "image", "rotation"});
+        expectKeys(group, {"color", "image", "sky", "rotation"});
+
+        readOptional(group, "rotation", environment.rotation, toFloat);
 
         if (group.exists("image"))
         {
             environment.color = Vec3{1};
             environment.image = unwrap(group["image"], loadHdrImage(files.resolve(group["image"])));
+            environment.sun = {};
+        }
+
+        if (group.exists("sky"))
+        {
+            environment = readSky(group["sky"]).paint(environment.rotation);
         }
 
         readOptional(group, "color", environment.color, toVector);
-        readOptional(group, "rotation", environment.rotation, toFloat);
     }
 }
 

@@ -3,11 +3,13 @@
 #include "raytracer/Cpu/LightChoice.hpp"
 #include "raytracer/Cpu/Surface.hpp"
 #include "raytracer/Cpu/Textures.hpp"
+#include "raytracer/Image/Extent.hpp"
 #include "raytracer/Image/Image.hpp"
 #include "raytracer/Math/Basis.hpp"
 #include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Sampler.hpp"
 #include "raytracer/Math/Vec3.hpp"
+#include "raytracer/Scene/Environment.hpp"
 #include "raytracer/Scene/Facet.hpp"
 #include "raytracer/Scene/Index.hpp"
 #include "raytracer/Scene/Light.hpp"
@@ -131,12 +133,51 @@ auto sampleSphere(
     };
 }
 
+// * chances to pick a direction by its texel, or by the disc of the sun.
+auto densityTowards(
+    const PreparedScene& prepared, Extent size, const Vec3& direction, std::uint32_t texel
+) -> float
+{
+    const auto& sun = prepared.scene.environment.sun;
+    const auto sine = std::sqrt(std::max(0.0F, 1 - (direction.y * direction.y)));
+    const auto density = prepared.environmentTexels.probability(texel) *
+                         static_cast<float>(size.area()) / (2 * pi * pi * std::max(sine, 1e-6F));
+    const auto disc = sun.contains(direction) ? 1 / (pi * sun.reach * sun.reach) : 0;
+
+    return (density * (1 - prepared.sunShare)) + (disc * prepared.sunShare);
+}
+
+auto sampleSun(
+    const Sun& sun, const Vec2& random
+) -> Vec3
+{
+    // * the height of a cap is half of the square of its reach.
+    const auto height = random.x * sun.reach * sun.reach / 2;
+    const auto sine = std::sqrt(height * (2 - height));
+    const auto around = pointOnCircle(random.y);
+    return Basis::around(sun.direction).toWorld({sine * around.x, sine * around.y, 1 - height});
+}
+
 auto sampleEnvironment(
     const PreparedScene& prepared, const Image<Vec3>& image, float probability, Sampler& sampler
 ) -> LightSample
 {
     const auto& environment = prepared.scene.environment;
     const auto& size = image.size;
+
+    if (prepared.sunShare > 0 && sampler.next1D() < prepared.sunShare)
+    {
+        const auto direction = sampleSun(environment.sun, sampler.next2D());
+        const auto texel = environmentTexel(size, environment.rotation, direction);
+
+        return {
+            .direction = direction,
+            .distance = infinity,
+            .radiance = environmentColor(environment, direction),
+            .density = probability * densityTowards(prepared, size, direction, texel),
+        };
+    }
+
     const auto width = static_cast<std::uint32_t>(size.width);
     const auto texel = prepared.environmentTexels.pick(sampler.next1D());
     const auto random = sampler.next2D();
@@ -154,9 +195,8 @@ auto sampleEnvironment(
     return {
         .direction = direction,
         .distance = infinity,
-        .radiance = environment.color * image.pixels[texel],
-        .density = probability * prepared.environmentTexels.probability(texel) *
-                   static_cast<float>(size.area()) / (2 * pi * pi * std::max(sine, 1e-6F)),
+        .radiance = environmentColor(environment, direction),
+        .density = probability * densityTowards(prepared, size, direction, texel),
     };
 }
 
@@ -233,14 +273,13 @@ auto environmentDensity(
         return 0;
     }
 
-    const auto sine = std::sqrt(std::max(0.0F, 1 - (direction.y * direction.y)));
-
     return lightProbability(prepared, prepared.lights.size() - 1, from) *
-           prepared.environmentTexels.probability(
+           densityTowards(
+               prepared,
+               environment.image->size,
+               direction,
                environmentTexel(environment.image->size, environment.rotation, direction)
-           ) *
-           static_cast<float>(environment.image->size.area()) /
-           (2 * pi * pi * std::max(sine, 1e-6F));
+           );
 }
 
 } // namespace raytracer

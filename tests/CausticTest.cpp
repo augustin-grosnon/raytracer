@@ -8,6 +8,8 @@
 #include "raytracer/Scene/CausticTarget.hpp"
 #include "raytracer/Scene/Scene.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
@@ -57,6 +59,31 @@ TEST(
             }
         }
     }
+}
+
+TEST(
+    CameraRaysTest, BladesCutTheLensInStraightSides
+)
+{
+    const auto rays = CameraRays::from(
+        {.position = {0, 0, 0}, .target = {0, 0, -1}, .aperture = 2, .blades = 4},
+        {.width = 8, .height = 8}
+    );
+    auto farthest = 0.0F;
+
+    for (auto x = 0; x < 32; ++x)
+    {
+        for (auto y = 0; y < 32; ++y)
+        {
+            const raytracer::Vec2 random{
+                .x = (static_cast<float>(x) + 0.5F) / 32, .y = (static_cast<float>(y) + 0.5F) / 32};
+            const auto origin = rays.through({.x = 4, .y = 4}, random).origin;
+            farthest = std::max(farthest, std::abs(origin.x) + std::abs(origin.y));
+        }
+    }
+
+    EXPECT_LE(farthest, 1 + 1e-5F);
+    EXPECT_GT(farthest, 0.95F);
 }
 
 TEST(

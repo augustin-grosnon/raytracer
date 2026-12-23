@@ -28,6 +28,7 @@ add_executable(
     SceneListTest.cpp
     SceneLoaderTest.cpp
     ShapeTest.cpp
+    SkyTest.cpp
     Support.cpp
 )
 target_include_directories(raytracer_tests PRIVATE include)

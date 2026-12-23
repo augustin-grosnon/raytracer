@@ -39,7 +39,7 @@ namespace
 {
 
 constexpr auto itemsPerTile = std::size_t{Film::tileSize} * Film::tileSize;
-constexpr auto sceneBuffers = std::size_t{17};
+constexpr auto sceneBuffers = std::size_t{18};
 constexpr auto filmBuffers = std::size_t{4};
 constexpr auto intelVendor = 0x8086U;
 
@@ -312,6 +312,8 @@ GpuDevice::GpuDevice(
                                  ? std::span<const Vec3>(source.environment.image->pixels)
                                  : std::span<const Vec3>{};
 
+    const auto surroundings = GpuSurroundings::from(*scene_);
+
     state_->scene = {
         state_->upload(gpu.nodes),
         state_->upload(gpu.facets),
@@ -327,6 +329,7 @@ GpuDevice::GpuDevice(
         state_->upload(scene_->lightChoice.entries()),
         state_->upload(scene_->environmentTexels.entries()),
         state_->upload(environment),
+        state_->upload(std::span(&surroundings, 1)),
         state_->upload(gpu.images),
         state_->upload(gpu.texels),
         state_->upload(std::span(&noiseTable(), 1)),

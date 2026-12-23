@@ -170,10 +170,10 @@ static float light_probability(const Scene* scene, uint index, float3 from)
 }
 
 #ifdef HAS_ENVIRONMENT_IMAGE
-static uint environment_texel(float3 direction)
+static uint environment_texel(const Scene* scene, float3 direction)
 {
     const float turn =
-        atan2(-direction.z, direction.x) / (2 * PI) + 0.5f + ENVIRONMENT_ROTATION / 360;
+        atan2(-direction.z, direction.x) / (2 * PI) + 0.5f + scene->surroundings->rotation / 360;
     const float column = (turn - floor(turn)) * ENVIRONMENT_WIDTH;
     const float row = acos(clamp(direction.y, -1.0f, 1.0f)) / PI * ENVIRONMENT_HEIGHT;
 
@@ -181,10 +181,30 @@ static uint environment_texel(float3 direction)
            min((int)column, ENVIRONMENT_WIDTH - 1);
 }
 
-static float environment_scale(const Scene* scene, uint texel, float sine)
+static bool shows_sun(const Scene* scene, float3 direction)
 {
-    return scene->environment_choice[texel].probability *
-           ((float)ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT) / (2 * PI * PI * max(sine, 1e-6f));
+    const float3 offset = direction - UNPACK(scene->surroundings->sun_direction);
+    return dot(offset, offset) < square(scene->surroundings->sun_reach);
+}
+
+static float3 environment_color(const Scene* scene, float3 direction, uint texel)
+{
+    const float3 color = UNPACK(scene->environment[texel]);
+    const float3 sun =
+        shows_sun(scene, direction) ? UNPACK(scene->surroundings->sun_radiance) : (float3)(0);
+    return UNPACK(scene->surroundings->color) * (color + sun);
+}
+
+static float density_towards(const Scene* scene, float3 direction, uint texel)
+{
+    const float share = scene->surroundings->sun_share;
+    const float sine = sqrt(max(0.0f, 1 - direction.y * direction.y));
+    const float density = scene->environment_choice[texel].probability *
+                          ((float)ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT) /
+                          (2 * PI * PI * max(sine, 1e-6f));
+    const float disc =
+        shows_sun(scene, direction) ? 1 / (PI * square(scene->surroundings->sun_reach)) : 0;
+    return density * (1 - share) + disc * share;
 }
 #endif
 
@@ -192,16 +212,14 @@ static float3 environment_light(
     const Scene* scene, float3 from, float3 direction, float* density
 )
 {
-    const float3 color = (float3)(ENVIRONMENT_COLOR);
 #ifdef HAS_ENVIRONMENT_IMAGE
-    const uint texel = environment_texel(direction);
-    const float sine = sqrt(max(0.0f, 1 - direction.y * direction.y));
+    const uint texel = environment_texel(scene, direction);
     *density = light_probability(scene, LIGHT_COUNT - 1, from) *
-               environment_scale(scene, texel, sine);
-    return color * UNPACK(scene->environment[texel]);
+               density_towards(scene, direction, texel);
+    return environment_color(scene, direction, texel);
 #else
     *density = 0;
-    return color;
+    return UNPACK(scene->surroundings->color);
 #endif
 }
 
@@ -250,18 +268,35 @@ static float sample_environment(
     const Scene* scene, Sampler* sampler, float3* direction, float3* radiance
 )
 {
+    const __global Surroundings* surroundings = scene->surroundings;
+
+    if (surroundings->sun_share > 0 && next_1d(sampler) < surroundings->sun_share)
+    {
+        const float2 random = next_2d(sampler);
+        const float height = random.x * square(surroundings->sun_reach) / 2;
+        const float sine = sqrt(height * (2 - height));
+        const float angle = 2 * PI * random.y;
+        const Basis basis = basis_around(UNPACK(surroundings->sun_direction));
+
+        *direction =
+            to_world(&basis, (float3)(sine * cos(angle), sine * sin(angle), 1 - height));
+        const uint texel = environment_texel(scene, *direction);
+        *radiance = environment_color(scene, *direction, texel);
+        return density_towards(scene, *direction, texel);
+    }
+
     const uint texel = pick(
         scene->environment_choice, ENVIRONMENT_WIDTH * ENVIRONMENT_HEIGHT, next_1d(sampler)
     );
     const float2 random = next_2d(sampler);
     const float column = (texel % ENVIRONMENT_WIDTH + random.x) / ENVIRONMENT_WIDTH;
     const float inclination = (texel / ENVIRONMENT_WIDTH + random.y) / ENVIRONMENT_HEIGHT * PI;
-    const float azimuth = (column - 0.5f - ENVIRONMENT_ROTATION / 360) * 2 * PI;
+    const float azimuth = (column - 0.5f - surroundings->rotation / 360) * 2 * PI;
     const float sine = sin(inclination);
 
     *direction = (float3)(sine * cos(azimuth), cos(inclination), -sine * sin(azimuth));
-    *radiance = (float3)(ENVIRONMENT_COLOR) * UNPACK(scene->environment[texel]);
-    return environment_scale(scene, texel, sine);
+    *radiance = environment_color(scene, *direction, texel);
+    return density_towards(scene, *direction, texel);
 }
 #endif
 

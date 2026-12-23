@@ -383,6 +383,37 @@ TEST_P(
 }
 
 TEST_P(
+    DeviceTest, SkyAndSunLightTheGround
+)
+{
+    constexpr auto pi = std::numbers::pi_v<float>;
+    const auto scene = sceneFrom(
+        R"(image = { width = 8; height = 8; samples = 1024; depth = 3; };
+           camera = { position = [0.0, 1.0, 3.0]; target = [0.0, 0.0, 0.0]; fieldOfView = 0.5; };
+           environment = { sky = { sunHeight = 40.0; sunSize = 3.0; }; rotation = 30.0; };
+           objects = ( { type = "quad"; corner = [-5.0, 0.0, 5.0]; u = [10.0, 0.0, 0.0];
+                         v = [0.0, 0.0, -10.0]; material = { type = "diffuse"; }; } );)"
+    );
+    const auto& sun = scene.environment.sun;
+    const auto image = scene.environment.image.value_or(raytracer::Image<Vec3>{});
+    auto expected = sun.radiance * sun.reach * sun.reach * std::sin(40 * pi / 180);
+
+    for (auto y = 0; y < image.size.height / 2; ++y)
+    {
+        const auto angle =
+            (static_cast<float>(y) + 0.5F) * pi / static_cast<float>(image.size.height);
+        const auto weight = pi * std::sin(2 * angle) / static_cast<float>(image.size.area());
+
+        for (auto x = 0; x < image.size.width; ++x)
+        {
+            expected += image[x, y] * weight;
+        }
+    }
+
+    expectNear(averageOf(render(scene, GetParam())), expected, 0.01F * expected.x);
+}
+
+TEST_P(
     DeviceTest, EmissionIsOneSided
 )
 {
