@@ -5,6 +5,7 @@ typedef struct
     float3 radiance;
     float3 albedo;
     float3 normal;
+    float distance;
     float density;
     float wavelength;
     uint media;
@@ -14,12 +15,13 @@ typedef struct
     bool starts_rough;
 } Path;
 
-static void describe(Path* path, float3 albedo, float3 normal, bool is_rough)
+static void describe(Path* path, float3 albedo, float3 normal, float distance, bool is_rough)
 {
     if (path->is_first)
     {
         path->albedo = albedo;
         path->normal = normal;
+        path->distance = distance > 0 ? path->distance + distance : 0;
         path->is_first = false;
         path->starts_rough = is_rough;
     }
@@ -48,6 +50,33 @@ static bool survives(float3* throughput, Sampler* sampler)
     return true;
 }
 
+#ifdef HAS_MEDIA
+// * describes what fog hides, which varies less between samples than the fog itself.
+static void describe_behind(const Scene* scene, Path* path, const Hit* hit, float3 fog)
+{
+    if (isinf(hit->distance))
+    {
+        float density;
+        const float3 color =
+            environment_light(scene, path->ray.origin, path->ray.direction, &density);
+        describe(path, min(color, 1.0f), (float3)(0), 0, true);
+        return;
+    }
+
+    const Surface surface = surface_at(scene, &path->ray, hit);
+    const uint kind = scene->materials[surface.material].kind;
+
+    if (kind == BOUNDARY)
+    {
+        describe(path, fog, (float3)(0), hit->distance, true);
+        return;
+    }
+
+    const float3 color = kind == GLASS ? (float3)(1) : surface_color(scene, &surface);
+    describe(path, color, surface.shading.normal, hit->distance, true);
+}
+#endif
+
 static bool advance(const Scene* scene, Path* path, Sampler* sampler)
 {
     const Hit hit = intersect(scene, &path->ray, INFINITY, false);
@@ -68,7 +97,12 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
         const float3 point = path->ray.origin + direction * free_path;
         const __global Medium* medium = pick_medium(scene, path->media, sampler);
         const float3 color = texture_color(scene, medium->texture, (float2)(0), point);
-        describe(path, color, -direction, true);
+
+        if (path->is_first)
+        {
+            describe_behind(scene, path, &hit, color);
+        }
+
         path->throughput *= color;
 
 #if LIGHT_COUNT > 0
@@ -101,7 +135,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             const float3 color = environment_light(scene, path->ray.origin, direction, &density);
             const float weight =
                 path->is_exact ? exact_weight(path, HAS_IMAGE_LIGHT) : balance(path->density, density);
-            describe(path, min(color, 1.0f), (float3)(0), false);
+            describe(path, min(color, 1.0f), (float3)(0), 0, false);
             path->radiance += path->throughput * color * weight;
             return false;
         }
@@ -114,6 +148,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             path->media = across(&surface, direction, path->media);
             path->ray.origin =
                 offset_point(surface.point, surface.outward, direction, surface.reach);
+            path->distance += path->is_first ? hit.distance : 0;
             return true;
         }
 
@@ -129,7 +164,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
                           path->density,
                           light_density(scene, path->ray.origin, direction, &surface)
                       );
-            describe(path, min(emitted, 1.0f), surface.shading.normal, false);
+            describe(path, min(emitted, 1.0f), surface.shading.normal, hit.distance, false);
             path->radiance += path->throughput * emitted * weight;
             return false;
         }
@@ -141,6 +176,7 @@ static bool advance(const Scene* scene, Path* path, Sampler* sampler)
             path,
             bsdf.kind == GLASS ? (float3)(1) : bsdf.color,
             surface.shading.normal,
+            hit.distance,
             !is_focusing(&bsdf)
         );
 #ifdef TARGET_COUNT
@@ -243,15 +279,16 @@ static Path start_path(
     const float3 shift = shift_on_lens(camera, lens);
 
     Path path;
-    path.ray.origin = UNPACK(camera->origin) + shift;
-    path.ray.direction = normalize(
-        UNPACK(camera->corner) + UNPACK(camera->step_x) * pixel.x +
-        UNPACK(camera->step_y) * pixel.y - shift
-    );
+    const float3 to_focus = UNPACK(camera->corner) + UNPACK(camera->step_x) * pixel.x +
+                            UNPACK(camera->step_y) * pixel.y - shift;
+
+    path.ray.origin = UNPACK(camera->origin) + shift + to_focus * camera->cut_share;
+    path.ray.direction = normalize(to_focus);
     path.throughput = (float3)(1);
     path.radiance = (float3)(0);
     path.albedo = (float3)(0);
     path.normal = (float3)(0);
+    path.distance = 0;
     path.density = 0;
     path.wavelength = -1;
     path.media = media;
@@ -310,7 +347,7 @@ __kernel __attribute__((reqd_work_group_size(GROUP_SIZE, 1, 1))) void render(
         {
             color += (float4)(path.radiance, 1);
             albedo += (float4)(path.albedo, 1);
-            normal += (float4)(path.normal, 1);
+            normal += (float4)(path.normal, path.distance);
             even += sample % 2 == 0 ? (float4)(path.radiance, 1) : (float4)(0);
         }
 

@@ -42,6 +42,7 @@ auto CameraRays::from(
         .lensX = right * (camera.aperture / 2),
         .lensY = up * (camera.aperture / 2),
         .blades = static_cast<std::uint32_t>(camera.blades),
+        .cutShare = camera.cut / focus,
     };
 }
 
@@ -50,10 +51,11 @@ auto CameraRays::through(
 ) const -> Ray
 {
     const auto shift = shiftOnLens(lens);
+    const auto toFocus = corner + (stepX * pixel.x) + (stepY * pixel.y) - shift;
 
     return {
-        .origin = origin + shift,
-        .direction = normalize(corner + (stepX * pixel.x) + (stepY * pixel.y) - shift),
+        .origin = origin + shift + (toFocus * cutShare),
+        .direction = normalize(toFocus),
     };
 }
 
@@ -66,12 +68,14 @@ auto CameraRays::towards(
     const auto offset = point - origin - shift;
     const auto depth = dot(offset, forward);
 
-    if (!(depth > 0))
+    const auto focus = dot(corner, forward);
+    const auto cut = cutShare * focus;
+
+    if (!(depth > cut))
     {
         return std::nullopt;
     }
 
-    const auto focus = dot(corner, forward);
     const auto onPlane = (offset * (focus / depth)) - corner + shift;
     const auto x = dot(onPlane, stepX) / dot(stepX, stepX);
     const auto y = dot(onPlane, stepY) / dot(stepY, stepY);
@@ -90,8 +94,29 @@ auto CameraRays::towards(
     return View{
         .pixel = (static_cast<std::size_t>(y) * static_cast<std::size_t>(size.width)) +
                  static_cast<std::size_t>(x),
-        .origin = origin + shift,
+        .origin = origin + shift + (offset * (cut / depth)),
         .weight = focus * focus * distance / (area * depth * depth * depth),
+    };
+}
+
+auto CameraRays::project(
+    const Vec3& point
+) const -> std::optional<Vec2>
+{
+    const auto forward = cross(stepX, stepY);
+    const auto offset = point - origin;
+    const auto share = dot(offset, forward) / dot(corner, forward);
+
+    if (!(share > cutShare))
+    {
+        return std::nullopt;
+    }
+
+    const auto onPlane = (offset / share) - corner;
+
+    return Vec2{
+        .x = dot(onPlane, stepX) / dot(stepX, stepX),
+        .y = dot(onPlane, stepY) / dot(stepY, stepY),
     };
 }
 

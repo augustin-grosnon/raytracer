@@ -3,6 +3,8 @@
 #include "raytracer/Cpu/Bsdf.hpp"
 #include "raytracer/Cpu/LightSampling.hpp"
 #include "raytracer/Cpu/Surface.hpp"
+#include "raytracer/Cpu/Textures.hpp"
+#include "raytracer/Cpu/Traversal.hpp"
 #include "raytracer/Math/Basis.hpp"
 #include "raytracer/Math/Circle.hpp"
 #include "raytracer/Math/Ray.hpp"
@@ -22,6 +24,22 @@
 
 namespace raytracer
 {
+
+namespace
+{
+
+auto checkOf(
+    const Vec3& from, const LightSample& light, const Vec3& seen
+) -> LampCheck
+{
+    return {
+        .target = from + (light.direction * std::min(light.distance, 1e4F)),
+        .isMade = true,
+        .isReached = largest(seen) > 0,
+    };
+}
+
+} // namespace
 
 auto PathTracer::scatter(
     const Vec3& direction, float forward, const Vec2& random
@@ -75,6 +93,33 @@ auto PathTracer::splitColors(
     const auto result = sampler.next1D();
     color *= colorOf(result);
     return result;
+}
+
+auto PathTracer::describeBehind(
+    PathResult& result, const Ray& ray, const Hit& hit, const Vec3& fog
+) const -> void
+{
+    if (hit.isMiss())
+    {
+        result.albedo = minimum(environmentColor(scene_.environment, ray.direction), Vec3{1});
+        return;
+    }
+
+    const auto surface = Surface::at(scene_, ray, hit);
+    const auto& material = scene_.materials[surface.material];
+    result.distance = hit.distance;
+
+    if (material.kind == MaterialKind::Boundary)
+    {
+        result.albedo = fog;
+        return;
+    }
+
+    result.normal = surface.shading.normal;
+    result.albedo =
+        material.kind == MaterialKind::Glass
+            ? Vec3{1}
+            : textureColor(scene_, material.texture, surface.uv, surface.texturePoint());
 }
 
 auto PathTracer::survives(
@@ -231,7 +276,7 @@ auto PathTracer::visibility(
 
 auto PathTracer::lightInVolume(
     const Vec3& point, const Vec3& direction, float forward, std::uint32_t media, Sampler& sampler
-) const -> Vec3
+) const -> DirectLight
 {
     const auto light = sampleLight(prepared_, point, sampler);
 
@@ -245,12 +290,16 @@ auto PathTracer::lightInVolume(
 
     const auto density = scatterDensity(dot(direction, light->direction), forward);
 
-    return light->radiance * seen * (density * balance(light->density, density) / light->density);
+    return {
+        .color =
+            light->radiance * seen * (density * balance(light->density, density) / light->density),
+        .check = checkOf(point, *light, seen),
+    };
 }
 
 auto PathTracer::lightOnSurface(
     const Surface& surface, const Bsdf& bsdf, const Vec3& out, std::uint32_t media, Sampler& sampler
-) const -> Vec3
+) const -> DirectLight
 {
     const auto light = sampleLight(prepared_, surface.point, sampler);
 
@@ -281,7 +330,35 @@ auto PathTracer::lightOnSurface(
                   shadow.origin, surface.point + (light->direction * light->distance), media
               );
 
-    return light->radiance * reflected * seen * (balance(light->density, density) / light->density);
+    return {
+        .color = light->radiance * reflected * seen *
+                 (balance(light->density, density) / light->density),
+        .check = checkOf(surface.point, *light, seen),
+    };
+}
+
+auto PathTracer::look(
+    Ray ray
+) const -> std::optional<Surface>
+{
+    while (true)
+    {
+        const auto hit = traversal_.closest(bvh_, ray);
+
+        if (hit.isMiss())
+        {
+            return std::nullopt;
+        }
+
+        const auto surface = Surface::at(scene_, ray, hit);
+
+        if (scene_.materials[surface.material].kind != MaterialKind::Boundary)
+        {
+            return surface;
+        }
+
+        ray.origin = surface.leave(ray.direction).origin;
+    }
 }
 
 } // namespace raytracer

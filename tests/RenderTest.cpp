@@ -7,12 +7,14 @@
 #include "raytracer/Scene/PreparedScene.hpp"
 #include "raytracer/Scene/Scene.hpp"
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <format>
 #include <gtest/gtest.h>
 #include <memory>
 #include <numbers>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -429,6 +431,67 @@ TEST_P(
 
     expectNear(averageOf(renderScene(scene("[0.0, 0.0, 5.0]"))), Vec3{1}, 1e-4F);
     expectNear(averageOf(renderScene(scene("[0.0, 0.0, -5.0]"))), Vec3{0}, 1e-4F);
+}
+
+TEST_P(
+    DeviceTest, CutHidesWhatIsClose
+)
+{
+    const auto scene = [](float cut) -> std::string {
+        return std::format(
+            R"({} camera = {{ position = [0.0, 0.0, 9.0]; fieldOfView = 5.0; cut = {:.1f}; }};
+               objects = ( {{ type = "sphere"; center = [0.0, 0.0, 5.0]; radius = 1.0;
+                              material = {{ type = "diffuse"; color = [0.0, 0.0, 0.0]; }}; }},
+                           {{ type = "quad"; corner = [-1.0, -1.0, 0.0]; u = [2.0, 0.0, 0.0];
+                              v = [0.0, 2.0, 0.0]; material = {{ type = "light"; }}; }} );)",
+            smallImage,
+            cut
+        );
+    };
+
+    expectNear(averageOf(renderScene(scene(0))), Vec3{0}, 1e-4F);
+    expectNear(averageOf(renderScene(scene(6))), Vec3{1}, 1e-4F);
+}
+
+TEST_P(
+    DeviceTest, FilmKeepsTheDistanceToWhatIsSeen
+)
+{
+    const auto distances = [](std::string_view fog) -> std::pair<float, float> {
+        const auto scene = std::make_shared<const raytracer::PreparedScene>(
+            raytracer::PreparedScene::from(sceneFrom(
+                std::format(
+                    R"({} camera = {{ position = [0.0, 0.0, 9.0]; fieldOfView = 5.0; }};
+                   objects = ( {{ type = "quad"; corner = [-1.0, -1.0, 0.0]; u = [2.0, 0.0, 0.0];
+                                  v = [0.0, 1.0, 0.0]; material = {{ type = "diffuse"; }}; }}
+                               {} );)",
+                    smallImage,
+                    fog
+                )
+            ))
+        );
+        const auto device = raytracer::createDevice(scene, {.kind = GetParam()});
+
+        if (!device)
+        {
+            throw std::runtime_error(device.error().message);
+        }
+
+        (*device)->start(scene->scene.camera, {.width = 16, .height = 16});
+        (*device)->render(std::array{0U}, {.first = 0, .count = 4});
+        const auto& film = (*device)->film();
+        return {film.normal[film.indexOf(8, 1)].w / 4, film.normal[film.indexOf(8, 14)].w / 4};
+    };
+
+    const auto [above, wall] = distances("");
+    EXPECT_FLOAT_EQ(above, 0);
+    EXPECT_NEAR(wall, 9, 0.02F);
+
+    const auto inFog = distances(
+        R"(, { type = "sphere"; center = [0.0, 0.0, 9.0]; radius = 20.0;
+               medium = { density = 0.2; }; })"
+    );
+    EXPECT_NEAR(inFog.second, 9, 0.02F);
 }
 
 TEST_P(

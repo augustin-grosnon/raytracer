@@ -140,15 +140,17 @@ static bool find_pixel(
     const float3 offset = point - *origin;
     const float depth = dot(offset, forward);
     const float focus = dot(corner, forward);
+    const float cut = camera->cut_share * focus;
     const float3 on_plane = offset * (focus / depth) - corner + shift;
     const float x = dot(on_plane, step_x) / dot(step_x, step_x);
     const float y = dot(on_plane, step_y) / dot(step_y, step_y);
 
-    if (!(depth > 0 && x >= 0 && y >= 0 && x < width && y < height))
+    if (!(depth > cut && x >= 0 && y >= 0 && x < width && y < height))
     {
         return false;
     }
 
+    *origin += offset * (cut / depth);
     *pixel = (uint)y * width + (uint)x;
     *weight = square(focus) * length(offset) /
               (length(step_x) * length(step_y) * depth * depth * depth);

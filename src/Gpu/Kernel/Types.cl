@@ -55,6 +55,7 @@ typedef struct
 {
     Packed origin, corner, step_x, step_y, lens_x, lens_y;
     uint blades;
+    float cut_share;
 } Camera;
 
 typedef struct

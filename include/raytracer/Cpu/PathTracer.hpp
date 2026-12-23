@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 
@@ -30,6 +31,7 @@ struct PathResult
     Vec3 radiance;
     Vec3 albedo;
     Vec3 normal;
+    float distance = 0;
 };
 
 enum class PathEvent : std::uint8_t
@@ -41,13 +43,23 @@ enum class PathEvent : std::uint8_t
     Volume
 };
 
+// * a look at a point of a lamp, to know if its light arrives.
+struct LampCheck
+{
+    Vec3 target;
+    bool isMade = false;
+    bool isReached = false;
+};
+
 struct PathVertex
 {
     PathEvent event = PathEvent::Escape;
-    MaterialKind material = MaterialKind::Diffuse;
+    std::uint32_t material = 0;
     Vec3 point;
+    Vec3 normal;
     Vec3 throughput;
     Vec3 added;
+    LampCheck check;
 };
 
 struct NoObserver
@@ -63,10 +75,12 @@ class PathTracer
 {
 public:
 
+    // * without lamp paths, camera paths count all the light instead of leaving some to them.
     PathTracer(
-        const PreparedScene& prepared, const Traversal& traversal
+        const PreparedScene& prepared, const Traversal& traversal, bool hasLampPaths = true
     )
-        : prepared_(prepared)
+        : hasCaustics_(hasLampPaths && !prepared.causticTargets.empty())
+        , prepared_(prepared)
         , scene_(prepared.scene)
         , bvh_(CpuBvh::from(prepared.scene))
         , traversal_(traversal)
@@ -84,14 +98,18 @@ public:
         std::optional<float> wavelength;
         auto isFirst = true;
         auto startsRough = false;
+        auto traveled = 0.0F;
 
-        const auto describe =
-            [&](const Vec3& albedo, const Vec3& normal, bool isRough = false) -> void {
+        const auto describe = [&](const Vec3& albedo,
+                                  const Vec3& normal,
+                                  float distance,
+                                  bool isRough = false) -> void {
             if (isFirst)
             {
                 startsRough = isRough;
                 result.albedo = albedo;
                 result.normal = normal;
+                result.distance = distance > 0 ? traveled + distance : 0;
                 isFirst = false;
             }
         };
@@ -109,14 +127,28 @@ public:
                 const auto point = ray.at(distance);
                 const auto& medium = pickMedium(media, sampler);
                 const auto color = textureColor(scene_, medium.texture, {}, point);
-                describe(color, -ray.direction, true);
+
+                if (isFirst)
+                {
+                    startsRough = true;
+                    isFirst = false;
+                    describeBehind(result, ray, hit, color);
+                    result.distance += result.distance > 0 ? traveled : 0;
+                }
+
                 throughput *= color;
 
-                const auto added =
-                    isLast ? Vec3{}
+                const auto [added, check] =
+                    isLast ? DirectLight{}
                            : lightInVolume(point, ray.direction, medium.forward, media, sampler);
                 result.radiance += throughput * added;
-                observe({PathEvent::Volume, {}, point, throughput, throughput * added});
+                observe(
+                    {.event = PathEvent::Volume,
+                     .point = point,
+                     .throughput = throughput,
+                     .added = throughput * added,
+                     .check = check}
+                );
 
                 const auto next = scatter(ray.direction, medium.forward, sampler.next2D());
                 density = scatterDensity(dot(ray.direction, next), medium.forward);
@@ -130,10 +162,13 @@ public:
                                   *density, environmentDensity(prepared_, ray.origin, ray.direction)
                               )
                             : exactWeight(startsRough, scene_.environment.image.has_value());
-                describe(minimum(color, Vec3{1}), {});
+                describe(minimum(color, Vec3{1}), {}, 0);
                 result.radiance += throughput * color * weight;
                 observe(
-                    {PathEvent::Escape, {}, ray.at(1e4F), throughput, throughput * color * weight}
+                    {.event = PathEvent::Escape,
+                     .point = ray.at(1e4F),
+                     .throughput = throughput,
+                     .added = throughput * color * weight}
                 );
                 break;
             }
@@ -146,6 +181,7 @@ public:
                 {
                     media = across(surface, ray.direction, media);
                     ray.origin = surface.leave(ray.direction).origin;
+                    traveled += hit.distance;
                     continue;
                 }
 
@@ -161,14 +197,14 @@ public:
                                       lightDensity(prepared_, ray.origin, ray.direction, surface)
                                   )
                                 : exactWeight(startsRough, surface.light != none);
-                    describe(minimum(emitted, Vec3{1}), surface.shading.normal);
+                    describe(minimum(emitted, Vec3{1}), surface.shading.normal, hit.distance);
                     result.radiance += throughput * emitted * weight;
                     observe(
-                        {PathEvent::Light,
-                         material.kind,
-                         surface.point,
-                         throughput,
-                         throughput * emitted * weight}
+                        {.event = PathEvent::Light,
+                         .material = surface.material,
+                         .point = surface.point,
+                         .throughput = throughput,
+                         .added = throughput * emitted * weight}
                     );
                     break;
                 }
@@ -179,27 +215,36 @@ public:
                 describe(
                     material.kind == MaterialKind::Glass ? Vec3{1} : color,
                     surface.shading.normal,
+                    hit.distance,
                     !bsdf.isFocusing
                 );
 
                 // ! traceCaustic counts the lamps seen from here, like in exactWeight.
-                const auto isLeftToLamps = startsRough && bsdf.isFocusing && hasCaustics();
+                const auto isLeftToLamps = startsRough && bsdf.isFocusing && hasCaustics_;
 
                 if (!bsdf.isExact && !isLast && !isLeftToLamps)
                 {
-                    const auto added = lightOnSurface(surface, bsdf, out, media, sampler);
+                    const auto [added, check] = lightOnSurface(surface, bsdf, out, media, sampler);
                     result.radiance += throughput * added;
                     observe(
-                        {PathEvent::Scatter,
-                         material.kind,
-                         surface.point,
-                         throughput,
-                         throughput * added}
+                        {.event = PathEvent::Scatter,
+                         .material = surface.material,
+                         .point = surface.point,
+                         .normal = surface.outward,
+                         .throughput = throughput,
+                         .added = throughput * added,
+                         .check = check}
                     );
                 }
                 else
                 {
-                    observe({PathEvent::Specular, material.kind, surface.point, throughput, {}});
+                    observe(
+                        {.event = PathEvent::Specular,
+                         .material = surface.material,
+                         .point = surface.point,
+                         .normal = surface.outward,
+                         .throughput = throughput}
+                    );
                 }
 
                 const auto sample = bsdf.sample(out, sampler);
@@ -242,10 +287,23 @@ public:
     // * sends light from a lamp to glass and mirrors, and adds it to the pixels that see where it
     // * lands. Other threads can add to the same pixels.
     auto traceCaustic(
-        const CameraRays& camera, Extent size, Sampler& sampler, std::span<Vec4> pixels
+        const CameraRays& camera,
+        Extent size,
+        Sampler& sampler,
+        std::span<Vec4> pixels,
+        const std::function<void(const PathVertex&)>& observe = {}
     ) const -> void;
 
+    // * the first surface along a ray, past the limits of fog.
+    [[nodiscard]] auto look(Ray ray) const -> std::optional<Surface>;
+
 private:
+
+    struct DirectLight
+    {
+        Vec3 color;
+        LampCheck check;
+    };
 
     // * a direction around the one of the light, from Henyey and Greenstein 1941.
     [[nodiscard]] static auto scatter(const Vec3& direction, float forward, const Vec2& random)
@@ -257,6 +315,10 @@ private:
     [[nodiscard]] static auto splitColors(
         const Material& material, Vec3& color, std::optional<float> wavelength, Sampler& sampler
     ) -> std::optional<float>;
+
+    // * describes what fog hides, which varies less between samples than the fog itself.
+    auto describeBehind(PathResult& result, const Ray& ray, const Hit& hit, const Vec3& fog) const
+        -> void;
 
     [[nodiscard]] static auto survives(Vec3& throughput, Sampler& sampler) -> bool;
 
@@ -285,7 +347,7 @@ private:
         float forward,
         std::uint32_t media,
         Sampler& sampler
-    ) const -> Vec3;
+    ) const -> DirectLight;
 
     [[nodiscard]] auto lightOnSurface(
         const Surface& surface,
@@ -293,14 +355,9 @@ private:
         const Vec3& out,
         std::uint32_t media,
         Sampler& sampler
-    ) const -> Vec3;
+    ) const -> DirectLight;
 
     static constexpr auto roulettePatience = 3;
-
-    [[nodiscard]] auto hasCaustics() const -> bool
-    {
-        return !prepared_.causticTargets.empty();
-    }
 
     // ! traceCaustic already counts the lamps that a camera path reaches off a rough surface
     // ! and then through glass or mirrors only.
@@ -308,7 +365,7 @@ private:
         bool startsRough, bool isSampledLight
     ) const -> float
     {
-        return startsRough && isSampledLight && hasCaustics() ? 0 : 1;
+        return startsRough && isSampledLight && hasCaustics_ ? 0 : 1;
     }
 
     [[nodiscard]] static auto balance(
@@ -319,6 +376,7 @@ private:
         return 1 / (1 + (ratio * ratio));
     }
 
+    bool hasCaustics_;
     const PreparedScene& prepared_;
     const Scene& scene_;
     CpuBvh bvh_;

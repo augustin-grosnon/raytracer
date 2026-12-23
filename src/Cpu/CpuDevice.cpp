@@ -34,13 +34,13 @@ namespace
 {
 
 auto accumulate(
-    Vec4& total, const Vec3& value
+    Vec4& total, const Vec3& value, float weight = 1
 ) -> void
 {
     total.x += value.x;
     total.y += value.y;
     total.z += value.z;
-    total.w += 1;
+    total.w += weight;
 }
 
 auto isFinite(
@@ -94,7 +94,7 @@ auto CpuDevice::start(
 {
     film_ = Film(size);
     camera_ = CameraRays::from(camera, size);
-    media_ = scene_->mediaAround(camera.position);
+    media_ = scene_->mediaAround(camera.start());
 
     if (!scene_->causticTargets.empty())
     {
@@ -184,7 +184,7 @@ auto CpuDevice::renderTile(
 
                 accumulate(film_.color[pixel], path.radiance);
                 accumulate(film_.albedo[pixel], path.albedo);
-                accumulate(film_.normal[pixel], path.normal);
+                accumulate(film_.normal[pixel], path.normal, path.distance);
 
                 if (index % 2 == 0)
                 {

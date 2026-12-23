@@ -20,6 +20,7 @@ add_executable(
     DenoiserTest.cpp
     FallbackDeviceTest.cpp
     FlyCameraTest.cpp
+    HistoryTest.cpp
     ImageTest.cpp
     LightTreeTest.cpp
     MathTest.cpp

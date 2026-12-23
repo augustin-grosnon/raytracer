@@ -24,6 +24,7 @@ struct DeviceOptions
 {
     DeviceKind kind = DeviceKind::Automatic;
     int threads = 0;
+    float longestKernel = 0.05F;
 };
 
 [[nodiscard]] auto

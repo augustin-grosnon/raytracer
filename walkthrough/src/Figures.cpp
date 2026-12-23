@@ -91,9 +91,14 @@ auto averageOf(
 {
     Image<Vec3> result(film.size);
 
-    std::ranges::transform(totals, result.pixels.begin(), [](const Vec4& total) -> Vec3 {
-        return Vec3{total.x, total.y, total.z} * (1 / total.w);
-    });
+    std::ranges::transform(
+        totals,
+        film.color,
+        result.pixels.begin(),
+        [](const Vec4& total, const Vec4& color) -> Vec3 {
+            return Vec3{total.x, total.y, total.z} / color.w;
+        }
+    );
 
     return result;
 }

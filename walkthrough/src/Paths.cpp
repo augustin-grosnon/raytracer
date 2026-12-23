@@ -87,20 +87,17 @@ auto positionOnImage(
     const CameraRays& camera, Extent size, const Vec3& point
 ) -> std::string
 {
-    const auto forward = cross(camera.stepX, camera.stepY);
-    const auto toPoint = point - camera.origin;
-    const auto depth = dot(toPoint, forward) / dot(camera.corner, forward);
+    const auto pixel = camera.project(point);
 
-    if (depth <= 0)
+    if (!pixel)
     {
         return "null,null";
     }
 
-    const auto onPlane = (toPoint * (1 / depth)) - camera.corner;
-    const auto x = dot(onPlane, camera.stepX) / dot(camera.stepX, camera.stepX);
-    const auto y = dot(onPlane, camera.stepY) / dot(camera.stepY, camera.stepY);
     return std::format(
-        "{:.3f},{:.3f}", x / static_cast<float>(size.width), y / static_cast<float>(size.height)
+        "{:.3f},{:.3f}",
+        pixel->x / static_cast<float>(size.width),
+        pixel->y / static_cast<float>(size.height)
     );
 }
 
@@ -110,14 +107,18 @@ auto pathsOf(
     const raytracer::Scene& scene
 ) -> std::string
 {
-    auto prepared = raytracer::PreparedScene::from(scene);
-    // * without targets, camera paths count all their light instead of leaving some to lamp paths.
-    prepared.causticTargets.clear();
+    const auto prepared = raytracer::PreparedScene::from(scene);
     const auto size = scene.settings.size;
     const auto camera = CameraRays::from(scene.camera, size);
     const auto media = prepared.mediaAround(scene.camera.position);
-    const raytracer::PathTracer tracer(prepared, raytracer::supportedTraversals().front());
+    const raytracer::PathTracer tracer(prepared, raytracer::supportedTraversals().front(), false);
     std::string pixels;
+
+    const auto kindOf = [&](const PathVertex& vertex) -> MaterialKind {
+        const auto isSurface =
+            vertex.event != PathEvent::Escape && vertex.event != PathEvent::Volume;
+        return isSurface ? prepared.scene.materials[vertex.material].kind : MaterialKind::Diffuse;
+    };
 
     const auto trace = [&](int x, int y, std::uint32_t sample) -> std::string {
         raytracer::Sampler sampler(static_cast<std::uint32_t>((y * size.width) + x), sample);
@@ -133,7 +134,7 @@ auto pathsOf(
                 R"({}["{}","{}",{},{},{}])",
                 steps.empty() ? "" : ",",
                 nameOf(vertex.event),
-                nameOf(vertex.material),
+                nameOf(kindOf(vertex)),
                 positionOnImage(camera, size, vertex.point),
                 toJson(vertex.throughput),
                 toJson(vertex.added)

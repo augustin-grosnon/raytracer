@@ -19,18 +19,22 @@ GROUPS = ["gallery", "image", "camera", "environment", "lights", "materials", "t
 
 # The code shown for each event, as pairs of the first and last lines to show.
 CODE = {
-    "volume": [("if (const auto distance = mediumDistance", "density = uniformDensity;")],
-    "escape": [("else if (hit.isMiss())", "break;")],
-    "light": [("if (material.kind == MaterialKind::Light)", "break;")],
+    "volume": [
+        ("const auto point = ray.at(distance);", "const auto color ="),
+        ("throughput *= color;", "result.radiance +="),
+        ("const auto next = scatter", "ray = "),
+    ],
+    "escape": [("const auto color = environmentColor", "result.radiance +=")],
+    "light": [("const auto emitted =", "result.radiance +=")],
     "scatter": [
-        ("if (!bsdf.isExact && !isLast)", "result.radiance +="),
+        ("const auto [added, check] = lightOnSurface", "result.radiance +="),
         ("const auto sample = bsdf.sample", "const auto sample = bsdf.sample"),
-        ("throughput *= sample->weight;", "density = sample->isExact"),
+        ("throughput *= sample->weight;", "std::optional(sample->density)"),
     ],
     "specular": [
-        ("const auto bsdf = Bsdf::from", "const auto out ="),
+        ("const auto split = splitColors", "const auto out ="),
         ("const auto sample = bsdf.sample", "const auto sample = bsdf.sample"),
-        ("throughput *= sample->weight;", "density = sample->isExact"),
+        ("throughput *= sample->weight;", "std::optional(sample->density)"),
     ],
 }
 

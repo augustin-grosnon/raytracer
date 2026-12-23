@@ -62,10 +62,17 @@ using Lighting = Planes<4>;
 using Guides = Planes<6>;
 
 auto averageOf(
+    const Vec4& total, float count
+) -> Vec3
+{
+    return count > 0 ? Vec3{total.x, total.y, total.z} / count : Vec3{};
+}
+
+auto averageOf(
     const Vec4& total
 ) -> Vec3
 {
-    return total.w > 0 ? Vec3{total.x, total.y, total.z} / total.w : Vec3{};
+    return averageOf(total, total.w);
 }
 
 template <typename Task>
@@ -97,8 +104,7 @@ auto split(
     forEachRow(film.size, [&](int y) -> void {
         for (auto x = std::size_t{0}; std::cmp_less(x, film.size.width); ++x)
         {
-            const auto index =
-                (static_cast<std::size_t>(y) * static_cast<std::size_t>(film.size.width)) + x;
+            const auto index = film.indexOf(static_cast<int>(x), y);
             const auto& all = film.color[index];
             const auto& even = film.evenColor[index];
             const Vec4 odd{
@@ -108,7 +114,7 @@ auto split(
                 .w = all.w - even.w,
             };
             const auto albedo = maximum(averageOf(film.albedo[index]), Vec3{darkestAlbedo});
-            const auto normal = averageOf(film.normal[index]);
+            const auto normal = averageOf(film.normal[index], all.w);
             const Vec3 scale{1 / albedo.x, 1 / albedo.y, 1 / albedo.z};
             const auto color = averageOf(all) * scale;
             const auto gap = odd.w > 0 ? luminance((averageOf(even) - averageOf(odd)) * scale) / 2
@@ -122,6 +128,53 @@ auto split(
             }
 
             light.row(varianceChannel, y)[x] = gap * gap;
+        }
+    });
+}
+
+// * a few samples say little about their own noise, so their neighbors tell it.
+auto guessNoise(
+    const Film& film, Lighting& light
+) -> void
+{
+    static constexpr auto fewSamples = 4.0F;
+    static constexpr auto radius = 2;
+    const auto [width, height] = film.size;
+
+    forEachRow(film.size, [&](int y) -> void {
+        const auto variance = light.row(varianceChannel, y);
+
+        for (auto x = 0; x < width; ++x)
+        {
+            const auto count = film.color[film.indexOf(x, y)].w;
+
+            if (count >= fewSamples)
+            {
+                continue;
+            }
+
+            auto sum = 0.0F;
+            auto total = 0.0F;
+
+            for (auto row = std::max(y - radius, 0); row <= std::min(y + radius, height - 1); ++row)
+            {
+                for (auto column = std::max(x - radius, 0);
+                     column <= std::min(x + radius, width - 1);
+                     ++column)
+                {
+                    const auto index = static_cast<std::size_t>(column);
+                    sum += luminance(
+                        {light.row(0, row)[index],
+                         light.row(1, row)[index],
+                         light.row(2, row)[index]}
+                    );
+                    total += 1;
+                }
+            }
+
+            const auto level = sum / total;
+            auto& value = variance[static_cast<std::size_t>(x)];
+            value = std::max(value, level * level / std::max(count, 1.0F));
         }
     });
 }
@@ -358,6 +411,7 @@ auto denoise(
     Lighting light(film.size);
     Guides guides(film.size);
     split(film, light, guides);
+    guessNoise(film, light);
     light = withoutFireflies(light, film.size);
 
     for (auto pass = 0; pass < passes; ++pass)

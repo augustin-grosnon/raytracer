@@ -23,6 +23,7 @@ struct CameraRays
     Vec3 lensX;
     Vec3 lensY;
     std::uint32_t blades = 0;
+    float cutShare = 0;
 
     [[nodiscard]] static auto from(const Camera& camera, Extent size) -> CameraRays;
 
@@ -38,6 +39,9 @@ struct CameraRays
         -> std::optional<View>;
 
     [[nodiscard]] auto through(const Vec2& pixel, const Vec2& lens) const -> Ray;
+
+    // * where a point in front of the camera appears, in pixels. It can be outside of the image.
+    [[nodiscard]] auto project(const Vec3& point) const -> std::optional<Vec2>;
 
 private:
 

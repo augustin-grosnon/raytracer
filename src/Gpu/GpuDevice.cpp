@@ -25,7 +25,9 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -109,6 +111,69 @@ auto programFor(
     }
 }
 
+// * scenes that need the same features share their program, so an edited scene shows at once.
+class Programs
+{
+public:
+
+    struct Entry
+    {
+        cl::Context context;
+        cl::Program program;
+    };
+
+    [[nodiscard]] auto find(
+        const cl::Device& device, const std::string& options
+    ) -> Entry
+    {
+        const auto context = contextOf(device);
+        const auto key = std::pair{device(), options};
+
+        {
+            const std::scoped_lock lock(mutex_);
+
+            if (const auto known = programs_.find(key); known != programs_.end())
+            {
+                return {.context = context, .program = known->second};
+            }
+        }
+
+        std::string code;
+
+        for (const auto part : pathTracerSource)
+        {
+            code += part;
+        }
+
+        const auto program = programFor(context, device, code, options);
+        const std::scoped_lock lock(mutex_);
+        return {.context = context, .program = programs_.try_emplace(key, program).first->second};
+    }
+
+private:
+
+    [[nodiscard]] auto contextOf(
+        const cl::Device& device
+    ) -> cl::Context
+    {
+        const std::scoped_lock lock(mutex_);
+        const auto known = contexts_.find(device());
+        return known != contexts_.end()
+                   ? known->second
+                   : contexts_.emplace(device(), cl::Context(device)).first->second;
+    }
+
+    std::mutex mutex_;
+    std::map<cl_device_id, cl::Context> contexts_;
+    std::map<std::pair<cl_device_id, std::string>, cl::Program> programs_;
+};
+
+auto programs() -> Programs&
+{
+    static Programs instance;
+    return instance;
+}
+
 template <typename Task>
 auto withClearErrors(
     const Task& task
@@ -148,13 +213,15 @@ struct GpuDevice::State
     cl::Buffer causticTargets;
     std::array<cl::Buffer, filmBuffers> film;
     std::array<cl::Buffer, 2> causticFilm;
+    double longestKernel;
 
-    explicit State(
-        cl::Device chosen
+    State(
+        cl::Device chosen, cl::Context shared, float longest
     )
         : device(std::move(chosen))
-        , context(device)
+        , context(std::move(shared))
         , queue(context, device)
+        , longestKernel(longest)
     {
     }
 
@@ -201,8 +268,6 @@ struct GpuDevice::State
         Pass& pass, std::size_t tileCount, SampleRange samples
     ) const -> void
     {
-        // ! long kernels freeze the desktop, and some drivers stop them.
-        constexpr auto longestKernel = 0.05;
         using Clock = std::chrono::steady_clock;
 
         auto& [kernel, rangeArgument, speed] = pass;
@@ -268,12 +333,12 @@ auto GpuDevice::names() -> std::vector<std::string>
 }
 
 auto GpuDevice::create(
-    std::shared_ptr<const PreparedScene> scene
+    std::shared_ptr<const PreparedScene> scene, float longestKernel
 ) -> Result<std::unique_ptr<Device>>
 {
     try
     {
-        return std::unique_ptr<Device>(new GpuDevice(std::move(scene)));
+        return std::unique_ptr<Device>(new GpuDevice(std::move(scene), longestKernel));
     }
     catch (const cl::BuildError& error)
     {
@@ -293,7 +358,7 @@ auto GpuDevice::create(
 }
 
 GpuDevice::GpuDevice(
-    std::shared_ptr<const PreparedScene> scene
+    std::shared_ptr<const PreparedScene> scene, float longestKernel
 )
     : scene_(std::move(scene))
 {
@@ -304,10 +369,11 @@ GpuDevice::GpuDevice(
         throw std::runtime_error("No OpenCL GPU found");
     }
 
-    state_ = std::make_unique<State>(devices.front());
-
     const auto& source = scene_->scene;
     const auto gpu = GpuScene::from(source);
+    const auto [context, program] = programs().find(devices.front(), gpu.buildOptions(*scene_));
+    state_ = std::make_unique<State>(devices.front(), context, longestKernel);
+
     const auto environment = source.environment.image
                                  ? std::span<const Vec3>(source.environment.image->pixels)
                                  : std::span<const Vec3>{};
@@ -335,15 +401,6 @@ GpuDevice::GpuDevice(
         state_->upload(std::span(&noiseTable(), 1)),
     };
 
-    std::string code;
-
-    for (const auto part : pathTracerSource)
-    {
-        code += part;
-    }
-
-    const auto program =
-        programFor(state_->context, state_->device, code, gpu.buildOptions(*scene_));
     state_->load(state_->paths, program, "render");
 
     if (hasCaustics())
@@ -412,7 +469,7 @@ auto GpuDevice::start(
         normal,
         size.width,
         size.height,
-        scene_->mediaAround(camera.position)
+        scene_->mediaAround(camera.start())
     );
 
     if (hasCaustics())

@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -266,7 +267,11 @@ auto emit(
 } // namespace
 
 auto PathTracer::traceCaustic(
-    const CameraRays& camera, Extent size, Sampler& sampler, std::span<Vec4> pixels
+    const CameraRays& camera,
+    Extent size,
+    Sampler& sampler,
+    std::span<Vec4> pixels,
+    const std::function<void(const PathVertex&)>& observe
 ) const -> void
 {
     const auto& targets = prepared_.causticTargets;
@@ -290,6 +295,16 @@ auto PathTracer::traceCaustic(
     std::optional<float> wavelength;
     auto isFocused = false;
 
+    const auto report = [&](PathVertex vertex) -> void {
+        if (observe)
+        {
+            vertex.throughput = throughput;
+            observe(vertex);
+        }
+    };
+
+    report({.event = PathEvent::Light, .point = ray.origin});
+
     const auto connect = [&](const Vec3& point, const auto& reflect) -> void {
         const auto lens = sampler.next2D();
         const auto view = camera.towards(point, lens, size);
@@ -309,6 +324,12 @@ auto PathTracer::traceCaustic(
         }
 
         const auto seen = visibility(start, view->origin, around);
+
+        report({
+            .event = PathEvent::Escape,
+            .point = point,
+            .check = {.target = view->origin, .isMade = true, .isReached = largest(seen) > 0},
+        });
 
         if (largest(seen) > 0)
         {
@@ -332,6 +353,7 @@ auto PathTracer::traceCaustic(
 
             const auto point = ray.at(distance);
             const auto& medium = pickMedium(media, sampler);
+            report({.event = PathEvent::Volume, .point = point});
             throughput *= textureColor(scene_, medium.texture, {}, point);
             connect(point, [&](const Vec3& direction) -> Reflection {
                 const auto density = scatterDensity(dot(ray.direction, direction), medium.forward);
@@ -369,6 +391,13 @@ auto PathTracer::traceCaustic(
             const auto toLight = -ray.direction;
             const auto in = surface.shading.toLocal(toLight);
             const auto arrival = std::abs(dot(toLight, surface.outward));
+
+            report({
+                .event = bsdf.isFocusing ? PathEvent::Specular : PathEvent::Scatter,
+                .material = surface.material,
+                .point = surface.point,
+                .normal = surface.outward,
+            });
 
             if (!bsdf.isFocusing)
             {

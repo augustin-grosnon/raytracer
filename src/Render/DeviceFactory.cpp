@@ -25,7 +25,7 @@ auto createDevice(
     if (options.kind != DeviceKind::Cpu)
     {
 #ifdef RAYTRACER_HAS_OPENCL
-        auto gpu = GpuDevice::create(scene);
+        auto gpu = GpuDevice::create(scene, options.longestKernel);
 
         if (options.kind == DeviceKind::Gpu)
         {

@@ -83,6 +83,7 @@ add_library(
     src/Render/DeviceFactory.cpp
     src/Render/FallbackDevice.cpp
     src/Render/Film.cpp
+    src/Render/History.cpp
     src/Render/Renderer.cpp
     src/Scene/CausticTarget.cpp
     src/Scene/Facet.cpp
