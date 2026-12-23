@@ -14,6 +14,7 @@
 #include <optional>
 #include <ranges>
 #include <utility>
+#include <vector>
 
 namespace raytracer
 {
@@ -87,6 +88,27 @@ auto distanceTo(
     return distance > 0 ? std::optional(distance) : std::nullopt;
 }
 
+struct Glow
+{
+    Vec3 clean;
+    Vec3 haze;
+    Vec3 again;
+
+    [[nodiscard]] static auto mix(
+        const Glow& a, const Glow& b, float share
+    ) -> Glow
+    {
+        const auto between = [share](const Vec3& from, const Vec3& to) -> Vec3 {
+            return (from * (1 - share)) + (to * share);
+        };
+        return {
+            .clean = between(a.clean, b.clean),
+            .haze = between(a.haze, b.haze),
+            .again = between(a.again, b.again),
+        };
+    }
+};
+
 class Atmosphere
 {
 public:
@@ -125,8 +147,33 @@ public:
         return exponential(-depth);
     }
 
-    [[nodiscard]] auto light(
+    // * the light of a direction, before the share that each scattering turns towards the viewer.
+    [[nodiscard]] auto glow(
         const Vec3& direction
+    ) const -> Glow
+    {
+        const auto reach = distanceTo(airRadius, viewer, direction).value_or(0);
+        Glow result;
+
+        static_cast<void>(march(
+            viewer,
+            direction,
+            reach,
+            [&](const Vec3& point, const Air& air, const Vec3& weight) -> void {
+                const auto direct = weight * clearness(point);
+                const auto clean = cleanScattering(air);
+                const auto haze = hazeScattering(air);
+                result.clean += direct * clean;
+                result.haze += direct * haze;
+                result.again += weight * (clean + haze) * echoAt(point);
+            }
+        ));
+
+        return result;
+    }
+
+    [[nodiscard]] auto light(
+        const Glow& glow, const Vec3& direction
     ) const -> Vec3
     {
         const auto cosine = dot(direction, toSun_);
@@ -134,23 +181,7 @@ public:
         const auto spread = 1 + (hazeForward * hazeForward) - (2 * hazeForward * cosine);
         const auto hazeShare =
             (1 - (hazeForward * hazeForward)) / (4 * pi * spread * std::sqrt(spread));
-        const auto reach = distanceTo(airRadius, viewer, direction).value_or(0);
-        Vec3 result;
-
-        static_cast<void>(march(
-            viewer,
-            direction,
-            reach,
-            [&](const Vec3& point, const Air& air, const Vec3& weight) -> void {
-                const auto once =
-                    (cleanScattering(air) * cleanShare) + (hazeScattering(air) * hazeShare);
-                const auto again = (cleanScattering(air) + hazeScattering(air)) * echoAt(point);
-
-                result += weight * ((clearness(point) * once) + again);
-            }
-        ));
-
-        return result * sunlight;
+        return ((glow.clean * cleanShare) + (glow.haze * hazeShare) + glow.again) * sunlight;
     }
 
 private:
@@ -217,8 +248,7 @@ private:
         return (echoes_[below] * (1 - share)) + (echoes_[below + 1] * share);
     }
 
-    // * visits a ray with the weight of each step, and returns what is left of the light at its
-    // end.
+    // * visits a ray with the weight of each step, and returns the share of light left at the end.
     template <typename Visit>
     [[nodiscard]] auto march(
         const Vec3& from, const Vec3& direction, float reach, const Visit& visit
@@ -281,6 +311,52 @@ auto directionAt(
     return {sine * std::cos(azimuth), std::cos(row * pi), -sine * std::sin(azimuth)};
 }
 
+// * half of the sky, the other half mirrors it. The glow changes slowly except near the horizon,
+// * where the rows get closer.
+class GlowMap
+{
+public:
+
+    explicit GlowMap(
+        const Atmosphere& atmosphere
+    )
+        : glows_(static_cast<std::size_t>((columns + 1) * (rows + 1)))
+    {
+        parallelFor(rows + 1, hardwareThreads(), [&](std::size_t line) -> void {
+            const auto height = static_cast<float>(line) / rows;
+
+            for (auto x = 0; x <= columns; ++x)
+            {
+                const auto column = static_cast<float>(x) / (2 * columns);
+                glows_[(line * (columns + 1)) + static_cast<std::size_t>(x)] =
+                    atmosphere.glow(directionAt(column, (1 - (height * height)) / 2));
+            }
+        });
+    }
+
+    [[nodiscard]] auto at(
+        float column, float row
+    ) const -> Glow
+    {
+        const auto x = column * 2 * columns;
+        const auto y = std::sqrt(std::max(0.0F, 1 - (2 * row))) * rows;
+        const auto left = std::min(static_cast<std::size_t>(x), std::size_t{columns - 1});
+        const auto low = std::min(static_cast<std::size_t>(y), std::size_t{rows - 1});
+        const auto line = [&](std::size_t index) -> Glow {
+            const auto* const start = &glows_[(index * (columns + 1)) + left];
+            return Glow::mix(start[0], start[1], x - static_cast<float>(left));
+        };
+        return Glow::mix(line(low), line(low + 1), y - static_cast<float>(low));
+    }
+
+private:
+
+    static constexpr auto columns = 48;
+    static constexpr auto rows = 80;
+
+    std::vector<Glow> glows_;
+};
+
 } // namespace
 
 auto Sky::paint(
@@ -289,6 +365,7 @@ auto Sky::paint(
 {
     const auto toSun = directionAt(0.5F, (90 - sunHeight) / 180);
     const Atmosphere atmosphere(toSun, haze);
+    const GlowMap glows(atmosphere);
     const auto horizon = imageSize.height / 2;
 
     Image<Vec3> image(imageSize);
@@ -299,10 +376,12 @@ auto Sky::paint(
 
             for (auto x = 0; x < imageSize.width / 2; ++x)
             {
-                const auto color = atmosphere.light(directionAt(
-                    (static_cast<float>(x) + 0.5F) / static_cast<float>(imageSize.width),
-                    (static_cast<float>(y) + 0.5F) / static_cast<float>(imageSize.height)
-                ));
+                const auto column =
+                    (static_cast<float>(x) + 0.5F) / static_cast<float>(imageSize.width);
+                const auto row =
+                    (static_cast<float>(y) + 0.5F) / static_cast<float>(imageSize.height);
+                const auto color =
+                    atmosphere.light(glows.at(column, row), directionAt(column, row));
                 image[x, y] = color;
                 image[imageSize.width - 1 - x, y] = color;
             }
