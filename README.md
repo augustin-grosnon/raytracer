@@ -76,6 +76,11 @@ cmake --build --preset release
 
 ## Window
 
+<p>
+  <img src="docs/renders/window/objects.jpg" width="49%" alt="A selected teapot, with sliders to move it and change its material">
+  <img src="docs/renders/window/paths.jpg" width="49%" alt="A path of light that leaves the camera, bounces three times in a Cornell box and looks at the lamp">
+</p>
+
 The icons on the left open its pages, and so do the keys 1 to 6.
 
 | Page | What it does |
